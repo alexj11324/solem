@@ -6,104 +6,50 @@ private enum DurationField: String, Identifiable {
     var id: String { rawValue }
 }
 
+private enum SettingsPalette {
+    static var ivory: Color { Color(red: 0.955, green: 0.925, blue: 0.865) }
+    static var surfaceRaised: Color { Color(red: 1.0, green: 0.988, blue: 0.958) }
+}
+
+private struct SettingsTone {
+    let accent: Color
+    let ink: Color
+    let secondary: Color
+
+    init(theme: SolemTheme) {
+        accent = theme.accent
+        ink = theme.foreground
+        secondary = theme.secondaryForeground
+    }
+}
+
 struct SettingsView: View {
     @EnvironmentObject private var store: TimerStore
     @Environment(\.dismiss) private var dismiss
     @State private var editingDuration: DurationField?
 
-    private let ivory = Color(red: 0.965, green: 0.925, blue: 0.835)
-    private let ink = Color(red: 0.22, green: 0.13, blue: 0.07)
-    private let amber = Color(red: 0.76, green: 0.30, blue: 0.02)
-    private let row = Color(red: 0.995, green: 0.955, blue: 0.885)
+    private var tone: SettingsTone {
+        SettingsTone(theme: store.settings.theme)
+    }
 
     var body: some View {
-        Form {
-            Section {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 2), spacing: 10) {
-                    ForEach(SolemTheme.allCases) { theme in
-                        themeTile(theme)
-                    }
-                }
-                .padding(.vertical, 4)
-                .listRowBackground(Color.clear)
-            } header: {
-                sectionHeader("Appearance")
+        ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
+                appearanceSection
+                timerSection
+                preferencesSection
             }
-
-            Section {
-                durationRow(
-                    field: .focus,
-                    icon: "timer",
-                    title: "Focus duration",
-                    value: "\(store.settings.focusMinutes) min",
-                    subtitle: "How long each focus session lasts.",
-                    unit: "minutes",
-                    range: 5...180,
-                    presets: [15, 25, 45, 60],
-                    valueBinding: binding(\.focusMinutes)
-                )
-                durationRow(
-                    field: .shortBreak,
-                    icon: "cup.and.saucer",
-                    title: "Short break",
-                    value: "\(store.settings.shortBreakMinutes) min",
-                    subtitle: "How long each short break lasts.",
-                    unit: "minutes",
-                    range: 1...60,
-                    presets: [3, 5, 10, 15],
-                    valueBinding: binding(\.shortBreakMinutes)
-                )
-                durationRow(
-                    field: .longBreak,
-                    icon: "moon",
-                    title: "Long break",
-                    value: "\(store.settings.longBreakMinutes) min",
-                    subtitle: "How long each long break lasts.",
-                    unit: "minutes",
-                    range: 1...120,
-                    presets: [10, 15, 20, 30],
-                    valueBinding: binding(\.longBreakMinutes)
-                )
-                durationRow(
-                    field: .sessions,
-                    icon: "square.stack.3d.up",
-                    title: "Sessions before long break",
-                    value: "\(store.settings.sessionsBeforeLongBreak)",
-                    subtitle: "Focus sessions completed before a long break.",
-                    unit: "sessions",
-                    range: 1...12,
-                    presets: [2, 4, 6, 8],
-                    valueBinding: binding(\.sessionsBeforeLongBreak)
-                )
-            } header: {
-                sectionHeader("Timer")
-            }
-
-            Section {
-                Toggle(isOn: binding(\.autoStartBreaks)) {
-                    Label("Auto-start breaks", systemImage: "play.circle")
-                }
-                .listRowBackground(row)
-                Toggle(isOn: binding(\.autoStartFocus)) {
-                    Label("Auto-start focus", systemImage: "play.circle")
-                }
-                .listRowBackground(row)
-                Toggle(isOn: binding(\.soundAndHaptics)) {
-                    Label("Sounds & haptics", systemImage: "speaker.wave.2")
-                }
-                .listRowBackground(row)
-            } header: {
-                sectionHeader("Preferences")
-            }
+            .padding(.horizontal, 20)
+            .padding(.top, 4)
+            .padding(.bottom, 36)
         }
-        .tint(amber)
-        .foregroundStyle(ink)
-        .scrollContentBackground(.hidden)
-        .background(BrandedScreenBackground(ivory: ivory))
+        .scrollIndicators(.hidden)
+        .background(BrandedScreenBackground(theme: store.settings.theme))
         .sheet(item: $editingDuration) { field in
             durationEditor(for: field)
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
+                .presentationBackground(store.settings.theme.base)
         }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.large)
@@ -118,6 +64,86 @@ struct SettingsView: View {
                 .accessibilityLabel("Back to timer")
             }
         }
+        .tint(tone.accent)
+        .foregroundStyle(tone.ink)
+    }
+
+    private var appearanceSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionHeader("Appearance")
+
+            ScrollView(.horizontal) {
+                HStack(spacing: 12) {
+                    ForEach(SolemTheme.allCases) { theme in
+                        themeTile(theme)
+                            .frame(width: 172)
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 3)
+            }
+            .padding(.horizontal, -20)
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    private var timerSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionHeader("Timer")
+
+            settingsCard {
+                VStack(spacing: 0) {
+                    durationRow(
+                        field: .focus,
+                        title: "Focus duration",
+                        value: "\(store.settings.focusMinutes) min"
+                    )
+                    rowDivider
+                    durationRow(
+                        field: .shortBreak,
+                        title: "Short break",
+                        value: "\(store.settings.shortBreakMinutes) min"
+                    )
+                    rowDivider
+                    durationRow(
+                        field: .longBreak,
+                        title: "Long break",
+                        value: "\(store.settings.longBreakMinutes) min"
+                    )
+                    rowDivider
+                    durationRow(
+                        field: .sessions,
+                        title: "Sessions before long break",
+                        value: "\(store.settings.sessionsBeforeLongBreak)"
+                    )
+                }
+            }
+        }
+    }
+
+    private var preferencesSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionHeader("Preferences")
+
+            settingsCard {
+                VStack(spacing: 0) {
+                    preferenceRow(
+                        title: "Auto-start breaks",
+                        isOn: binding(\.autoStartBreaks)
+                    )
+                    rowDivider
+                    preferenceRow(
+                        title: "Auto-start focus",
+                        isOn: binding(\.autoStartFocus)
+                    )
+                    rowDivider
+                    preferenceRow(
+                        title: "Sounds & haptics",
+                        isOn: binding(\.soundAndHaptics)
+                    )
+                }
+            }
+        }
     }
 
     private func binding<T>(_ keyPath: WritableKeyPath<PomodoroSettings, T>) -> Binding<T> {
@@ -127,28 +153,68 @@ struct SettingsView: View {
         )
     }
 
+    private func settingsCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        content()
+            .solemGlassEffect(in: RoundedRectangle(cornerRadius: 24, style: .continuous), fallback: .regularMaterial)
+            .overlay {
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .stroke(Color.white.opacity(0.34), lineWidth: 1)
+            }
+            .shadow(color: tone.ink.opacity(0.075), radius: 16, x: 0, y: 8)
+    }
+
+    private var rowDivider: some View {
+        Rectangle()
+            .fill(tone.ink.opacity(0.065))
+            .frame(height: 1)
+            .padding(.horizontal, 18)
+    }
+
     private func durationRow(
         field: DurationField,
-        icon: String,
         title: String,
-        value: String,
-        subtitle: String,
-        unit: String,
-        range: ClosedRange<Int>,
-        presets: [Int],
-        valueBinding: Binding<Int>
+        value: String
     ) -> some View {
         Button {
             editingDuration = field
         } label: {
-            HStack {
-                Label(title, systemImage: icon)
-                Spacer()
+            HStack(spacing: 12) {
+                Text(title)
+                    .font(.system(.body, weight: .medium))
+                    .foregroundStyle(tone.ink)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.75)
+                    .multilineTextAlignment(.leading)
+
+                Spacer(minLength: 10)
+
                 Text(value)
-                    .foregroundStyle(.secondary)
+                    .font(.system(.subheadline, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(tone.secondary)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(tone.ink.opacity(0.24))
             }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 14)
+            .frame(minHeight: 60)
+            .contentShape(Rectangle())
         }
-        .listRowBackground(row)
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens duration adjustment options")
+    }
+
+    private func preferenceRow(title: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            Text(title)
+                .font(.system(.body, weight: .medium))
+                .foregroundStyle(tone.ink)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 13)
+        .frame(minHeight: 60)
     }
 
     private func themeTile(_ theme: SolemTheme) -> some View {
@@ -157,39 +223,35 @@ struct SettingsView: View {
         return Button {
             store.settings.theme = theme
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(spacing: 8) {
                 ThemePreview(theme: theme)
-                    .frame(height: 74)
+                    .frame(height: 94)
                     .frame(maxWidth: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .stroke(isSelected ? tone.accent : tone.ink.opacity(0.055), lineWidth: isSelected ? 1.7 : 1)
+                    }
+                    .shadow(color: tone.ink.opacity(isSelected ? 0.10 : 0.045), radius: isSelected ? 12 : 7, x: 0, y: isSelected ? 5 : 3)
                     .accessibilityHidden(true)
 
-                HStack(spacing: 6) {
-                    Text(theme.displayName)
-                        .font(.system(.subheadline, weight: .medium))
+                HStack(spacing: 5) {
+                    Text(theme.shortName)
+                        .font(.system(.subheadline, weight: .semibold))
+                        .foregroundStyle(tone.ink)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.72)
-                    Spacer(minLength: 4)
+
                     if isSelected {
-                        Image(systemName: "checkmark")
-                            .font(.system(.caption, weight: .bold))
-                            .foregroundStyle(amber)
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 15))
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(.white, tone.accent)
                     }
                 }
-                .padding(.horizontal, 4)
-            }
-            .padding(8)
-            .frame(maxWidth: .infinity)
-            .background {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(row.opacity(0.80))
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(isSelected ? amber : ink.opacity(0.06), lineWidth: isSelected ? 1.5 : 1)
+                .frame(maxWidth: .infinity)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SolemPressableStyle())
         .accessibilityLabel(theme.displayName)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
@@ -199,6 +261,7 @@ struct SettingsView: View {
         switch field {
         case .focus:
             DurationEditView(
+                theme: store.settings.theme,
                 title: "Focus duration",
                 subtitle: "How long each focus session lasts.",
                 unit: "minutes",
@@ -208,6 +271,7 @@ struct SettingsView: View {
             )
         case .shortBreak:
             DurationEditView(
+                theme: store.settings.theme,
                 title: "Short break",
                 subtitle: "How long each short break lasts.",
                 unit: "minutes",
@@ -217,6 +281,7 @@ struct SettingsView: View {
             )
         case .longBreak:
             DurationEditView(
+                theme: store.settings.theme,
                 title: "Long break",
                 subtitle: "How long each long break lasts.",
                 unit: "minutes",
@@ -226,6 +291,7 @@ struct SettingsView: View {
             )
         case .sessions:
             DurationEditView(
+                theme: store.settings.theme,
                 title: "Sessions before long break",
                 subtitle: "Focus sessions completed before a long break.",
                 unit: "sessions",
@@ -238,15 +304,17 @@ struct SettingsView: View {
 
     private func sectionHeader(_ title: String) -> some View {
         Text(title.uppercased())
-            .font(.system(.caption, weight: .medium))
-            .tracking(1.2)
-            .foregroundStyle(ink.opacity(0.50))
+            .font(.system(.caption, weight: .semibold))
+            .tracking(1.35)
+            .foregroundStyle(tone.ink.opacity(0.46))
+            .padding(.leading, 4)
     }
 }
 
 struct DurationEditView: View {
     @Environment(\.dismiss) private var dismiss
 
+    let theme: SolemTheme
     let title: String
     let subtitle: String
     let unit: String
@@ -254,44 +322,64 @@ struct DurationEditView: View {
     let presets: [Int]
     @Binding var value: Int
 
-    private let ivory = Color(red: 0.965, green: 0.925, blue: 0.835)
-    private let ink = Color(red: 0.22, green: 0.13, blue: 0.07)
-    private let amber = Color(red: 0.76, green: 0.30, blue: 0.02)
+    private var tone: SettingsTone {
+        SettingsTone(theme: theme)
+    }
 
     private var singularUnit: String {
         unit == "minutes" ? "minute" : "session"
     }
 
+    private func presetButton(for preset: Int) -> some View {
+        let isSelected = preset == value
+
+        return Button {
+            value = preset
+        } label: {
+            Text("\(preset)")
+                .font(.system(.body, weight: .semibold))
+                .monospacedDigit()
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .foregroundStyle(isSelected ? Color.white : tone.ink)
+                .background {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(isSelected ? tone.accent : Color.white.opacity(0.42))
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(tone.ink.opacity(isSelected ? 0 : 0.07), lineWidth: 1)
+                }
+        }
+        .buttonStyle(SolemPressableStyle())
+        .accessibilityLabel("Set to \(preset) \(unit)")
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+
     var body: some View {
         VStack(spacing: 20) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.system(.title3, weight: .semibold))
-                        .foregroundStyle(ink)
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button("Done") {
-                    dismiss()
-                }
-                .font(.system(.body, weight: .semibold))
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title)
+                    .font(.system(.title3, weight: .semibold))
+                    .foregroundStyle(tone.ink)
+                Text(subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(tone.secondary)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 22)
+            .padding(.top, 14)
 
             VStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Current")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(tone.secondary)
                     Spacer()
                     Text("\(value) \(unit)")
                         .font(.system(.title2, weight: .semibold))
                         .monospacedDigit()
-                        .foregroundStyle(ink)
+                        .foregroundStyle(tone.ink)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Current value")
@@ -299,23 +387,7 @@ struct DurationEditView: View {
 
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
                     ForEach(presets, id: \.self) { preset in
-                        Button {
-                            value = preset
-                        } label: {
-                            Text("\(preset)")
-                                .font(.system(.body, weight: .semibold))
-                                .monospacedDigit()
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 13)
-                                .foregroundStyle(preset == value ? Color.white : ink)
-                                .background {
-                                    Capsule()
-                                        .fill(preset == value ? amber : Color(red: 0.90, green: 0.79, blue: 0.64).opacity(0.34))
-                                }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Set to \(preset) \(unit)")
-                        .accessibilityAddTraits(preset == value ? [.isSelected] : [])
+                        presetButton(for: preset)
                     }
                 }
 
@@ -323,9 +395,10 @@ struct DurationEditView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Fine tune")
                             .font(.subheadline)
+                            .foregroundStyle(tone.ink)
                         Text("Adjust one \(singularUnit) at a time")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(tone.secondary)
                     }
                     Spacer()
                     Stepper("Fine tune", value: $value, in: range)
@@ -334,39 +407,63 @@ struct DurationEditView: View {
                 .padding(14)
                 .background {
                     RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(Color(red: 0.995, green: 0.955, blue: 0.885).opacity(0.78))
+                        .fill(Color.white.opacity(0.30))
+                        .stroke(tone.ink.opacity(0.055), lineWidth: 1)
                 }
             }
             .padding(18)
-            .background {
+            .solemGlassEffect(in: RoundedRectangle(cornerRadius: 28, style: .continuous), fallback: .regularMaterial)
+            .overlay {
                 RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .fill(Color(red: 0.985, green: 0.925, blue: 0.82).opacity(0.72))
-                    .stroke(ink.opacity(0.06), lineWidth: 1)
+                    .stroke(Color.white.opacity(0.34), lineWidth: 1)
             }
             .padding(.horizontal, 20)
 
-            Spacer()
+            Spacer(minLength: 0)
+
+            Button {
+                dismiss()
+            } label: {
+                Text("Done")
+                    .font(.system(.body, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .tint(tone.accent)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 12)
         }
-        .padding(.top, 8)
-        .background(BrandedScreenBackground(ivory: ivory))
+        .padding(.top, 6)
+        .background(BrandedScreenBackground(theme: theme))
+    }
+}
+
+private struct SolemPressableStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.88 : 1)
+            .animation(.easeOut(duration: 0.16), value: configuration.isPressed)
     }
 }
 
 private struct BrandedScreenBackground: View {
-    let ivory: Color
+    let theme: SolemTheme
 
     var body: some View {
         ZStack {
-            ivory
-            MetalThemeBackground(theme: .flutedGlass, reduceMotion: true, isAnimating: false)
-                .opacity(0.18)
-                .mask {
-                    LinearGradient(
-                        colors: [.white.opacity(0.9), .clear],
-                        startPoint: .topTrailing,
-                        endPoint: .center
-                    )
-                }
+            theme.base
+            MetalThemeBackground(theme: theme, reduceMotion: true, isAnimating: false)
+                .blur(radius: 30)
+                .scaleEffect(1.15)
+            LinearGradient(
+                colors: [Color.white.opacity(0.10), Color.white.opacity(0.02)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
         }
         .ignoresSafeArea()
     }
@@ -376,16 +473,7 @@ struct ThemePreview: View {
     let theme: SolemTheme
 
     var body: some View {
-        GeometryReader { geometry in
-            let portraitWidth = geometry.size.height
-            let scale = max(geometry.size.width / max(portraitWidth, 1), 1)
-
-            MetalThemeBackground(theme: theme, reduceMotion: true, isAnimating: false)
-                .frame(width: portraitWidth, height: geometry.size.height)
-                .scaleEffect(scale)
-                .frame(width: geometry.size.width, height: geometry.size.height)
-                .clipped()
-                .allowsHitTesting(false)
-        }
+        MetalThemeBackground(theme: theme, reduceMotion: true, isAnimating: false)
+            .allowsHitTesting(false)
     }
 }

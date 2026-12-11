@@ -69,6 +69,12 @@ struct TimerHomeView: View {
                             total: max(store.settings.sessionsBeforeLongBreak, 1),
                             foreground: theme.foreground
                         )
+
+                        if showsDurationPresets {
+                            FocusDurationPresetsView(settings: $store.settings, foreground: theme.foreground, accent: theme.accent)
+                                .padding(.top, 4)
+                                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                        }
                     }
                 }
                 .accessibilityElement(children: .contain)
@@ -112,7 +118,7 @@ struct TimerHomeView: View {
                 value: store.completionNotice
             )
         }
-        .confirmationDialog("Reset current session?", isPresented: $isShowingResetConfirmation) {
+        .alert("Reset current session?", isPresented: $isShowingResetConfirmation) {
             Button("Reset", role: .destructive) {
                 store.reset()
             }
@@ -192,6 +198,10 @@ struct TimerHomeView: View {
         return CGSize(width: cos(angle) * radius, height: sin(angle) * radius)
     }
 
+    private var showsDurationPresets: Bool {
+        store.mode == .focus && !store.hasStarted && !store.isRunning
+    }
+
     private var usesAccessibilityTextSize: Bool {
         switch dynamicTypeSize {
         case .accessibility1, .accessibility2, .accessibility3, .accessibility4, .accessibility5:
@@ -218,6 +228,52 @@ struct TimerHomeView: View {
             return "\(minutes) minutes"
         }
         return "\(minutes) minutes \(seconds) seconds"
+    }
+}
+
+private struct HomeChipPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
+    }
+}
+
+private struct FocusDurationPresetsView: View {
+    @Binding var settings: PomodoroSettings
+    let foreground: Color
+    let accent: Color
+
+    private let presets = [15, 25, 45, 60]
+
+    var body: some View {
+        HStack(spacing: 9) {
+            ForEach(presets, id: \.self) { preset in
+                let isSelected = settings.focusMinutes == preset
+
+                Button {
+                    settings.focusMinutes = preset
+                } label: {
+                    Text("\(preset)")
+                        .font(.system(.subheadline, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(isSelected ? .white : foreground.opacity(0.72))
+                        .frame(width: 44, height: 32)
+                        .background {
+                            Capsule()
+                                .fill(isSelected ? accent : foreground.opacity(0.10))
+                        }
+                        .overlay {
+                            Capsule()
+                                .stroke(isSelected ? .clear : foreground.opacity(0.08), lineWidth: 1)
+                        }
+                }
+                .buttonStyle(HomeChipPressStyle())
+                .accessibilityLabel("Set focus duration to \(preset) minutes")
+                .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+            }
+        }
+        .accessibilityElement(children: .contain)
     }
 }
 
