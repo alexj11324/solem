@@ -55,9 +55,11 @@ struct TimerHomeView: View {
                     Image(systemName: "slider.horizontal.3")
                         .font(.title3.weight(.medium))
                         .frame(width: 30, height: 30)
+                        .contentShape(Rectangle())
                 }
                 .foregroundStyle(theme.foreground)
                 .timerButtonStyle(shape: .circle)
+                .controlSize(.large)
                 .accessibilityLabel("Settings")
                 .padding(.trailing, 22)
                 .padding(.top, 10)
@@ -158,14 +160,18 @@ struct TimerHomeView: View {
                 Button {
                     isEditingFocus = false
                 } label: {
-                    Image(systemName: "xmark").frame(width: 54, height: 44)
+                    Image(systemName: "xmark")
+                        .frame(width: 54, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Cancel")
                 Button {
                     store.settings.focusMinutes = Int(focusMinutes)
                     isEditingFocus = false
                 } label: {
-                    Image(systemName: "checkmark").frame(width: 54, height: 44)
+                    Image(systemName: "checkmark")
+                        .frame(width: 54, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Save duration")
             }

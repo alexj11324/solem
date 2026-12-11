@@ -101,15 +101,16 @@ struct SettingsView: View {
             .frame(minHeight: 110)
             .background {
                 MetalThemeBackground(theme: theme, reduceMotion: true, isAnimating: false)
-                    .allowsHitTesting(false)
                     .overlay {
                         LinearGradient(
                             colors: [.black.opacity(0.82), .black.opacity(0.50), .black.opacity(0.15)],
                             startPoint: .leading, endPoint: .trailing
                         )
                     }
+                    .allowsHitTesting(false)
             }
             .clipShape(RoundedRectangle(cornerRadius: 24))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -121,13 +122,12 @@ struct SettingsView: View {
                 .accessibilityAddTraits(.isHeader)
                 .padding(.leading, 14)
             VStack(spacing: 0, content: rows)
-                .padding(.horizontal, 16)
                 .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
         }
     }
 
     private var divider: some View {
-        Divider().padding(.leading, 38)
+        Divider().padding(.leading, 38).padding(.horizontal, 16)
     }
 
     private func rowLabel(_ title: String, symbol: String) -> some View {
@@ -164,8 +164,9 @@ struct SettingsView: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }
+            .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .frame(minHeight: 58)
+            .frame(maxWidth: .infinity, minHeight: 58)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -174,12 +175,25 @@ struct SettingsView: View {
     }
 
     private func preference(_ title: String, symbol: String, value: Binding<Bool>) -> some View {
-        Toggle(isOn: value) {
-            rowLabel(title, symbol: symbol)
+        HStack(spacing: 0) {
+            Button {
+                value.wrappedValue.toggle()
+            } label: {
+                rowLabel(title, symbol: symbol)
+                    .padding(.leading, 16)
+                    .padding(.trailing, 8)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHidden(true)
+
+            Toggle(title, isOn: value)
+                .labelsHidden()
+                .tint(colorScheme == .dark && theme != .dusk ? theme.base : theme.accent)
+                .padding(.trailing, 16)
         }
-        .tint(colorScheme == .dark && theme != .dusk ? theme.base : theme.accent)
-        .padding(.vertical, 12)
-        .frame(minHeight: 60)
     }
 }
 
@@ -192,6 +206,7 @@ private struct ThemePicker: View {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 14)], spacing: 22) {
                     ForEach(SolemTheme.allCases) { theme in
+                        let isSelected = theme == selection
                         Button {
                             selection = theme
                             dismiss()
@@ -200,19 +215,23 @@ private struct ThemePicker: View {
                                 MetalThemeBackground(theme: theme, reduceMotion: true, isAnimating: false)
                                     .aspectRatio(0.82, contentMode: .fit)
                                     .clipShape(RoundedRectangle(cornerRadius: 22))
-                                    .allowsHitTesting(false)
-                                HStack {
-                                    Text(theme.displayName)
-                                    if theme == selection {
-                                        Image(systemName: "checkmark")
+                                    .overlay {
+                                        if isSelected {
+                                            RoundedRectangle(cornerRadius: 27)
+                                                .strokeBorder(.primary, lineWidth: 2)
+                                                .padding(-5)
+                                        }
                                     }
-                                }
-                                .font(.subheadline.weight(.medium))
+                                    .allowsHitTesting(false)
+                                Text(theme.displayName)
+                                    .font(.subheadline.weight(.medium))
+                                    .multilineTextAlignment(.center)
                             }
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(theme.displayName)
-                        .accessibilityAddTraits(theme == selection ? .isSelected : [])
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
                     }
                 }
                 .padding(18)
@@ -244,7 +263,7 @@ private struct DurationEditView: View {
                     Button("Done") { dismiss() }
                         .buttonStyle(.bordered)
                         .buttonBorderShape(.capsule)
-                        .frame(minHeight: 44)
+                        .controlSize(.large)
                 }
                 Stepper(value: $value, in: field.range) {
                     Text(field.formatted(value))
@@ -262,6 +281,7 @@ private struct DurationEditView: View {
                                 .frame(maxWidth: .infinity, minHeight: 46)
                                 .foregroundStyle(preset == value ? Color(uiColor: .systemBackground) : .primary)
                                 .background(Color.primary.opacity(preset == value ? 1 : 0.09), in: Capsule())
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(field.formatted(preset))
