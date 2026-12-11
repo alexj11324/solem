@@ -35,9 +35,9 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
+                editorialHeader
                 appearanceSection
-                timerSection
-                preferencesSection
+                bentoPanel
             }
             .padding(.horizontal, 20)
             .padding(.top, 4)
@@ -51,8 +51,8 @@ struct SettingsView: View {
                 .presentationDragIndicator(.visible)
                 .presentationBackground(store.settings.theme.base)
         }
-        .navigationTitle("Settings")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarColorScheme(.light, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button {
@@ -68,15 +68,36 @@ struct SettingsView: View {
         .foregroundStyle(tone.ink)
     }
 
+    private var editorialHeader: some View {
+        VStack(spacing: 10) {
+            ThemePreview(theme: store.settings.theme)
+                .frame(width: 148, height: 148)
+                .clipShape(Circle())
+                .overlay {
+                    Circle()
+                        .stroke(Color.white.opacity(0.65), lineWidth: 1.5)
+                }
+                .shadow(color: tone.ink.opacity(0.18), radius: 24, x: 0, y: 12)
+                .accessibilityHidden(true)
+
+            Text(store.settings.theme.displayName)
+                .font(.system(.title3, weight: .bold))
+                .tracking(-0.3)
+                .foregroundStyle(tone.ink)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 6)
+    }
+
     private var appearanceSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             sectionHeader("Appearance")
 
             ScrollView(.horizontal) {
-                HStack(spacing: 12) {
+                HStack(spacing: 14) {
                     ForEach(SolemTheme.allCases) { theme in
                         themeTile(theme)
-                            .frame(width: 172)
+                            .frame(width: 62)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -87,63 +108,141 @@ struct SettingsView: View {
         }
     }
 
-    private var timerSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionHeader("Timer")
+    private var bentoPanel: some View {
+        VStack(spacing: 12) {
+            focusTile
 
-            settingsCard {
-                VStack(spacing: 0) {
-                    durationRow(
-                        field: .focus,
-                        title: "Focus duration",
-                        value: "\(store.settings.focusMinutes) min"
-                    )
-                    rowDivider
-                    durationRow(
-                        field: .shortBreak,
-                        title: "Short break",
-                        value: "\(store.settings.shortBreakMinutes) min"
-                    )
-                    rowDivider
-                    durationRow(
-                        field: .longBreak,
-                        title: "Long break",
-                        value: "\(store.settings.longBreakMinutes) min"
-                    )
-                    rowDivider
-                    durationRow(
-                        field: .sessions,
-                        title: "Sessions before long break",
-                        value: "\(store.settings.sessionsBeforeLongBreak)"
-                    )
-                }
+            HStack(spacing: 12) {
+                durationTile(
+                    label: "short break",
+                    value: binding(\.shortBreakMinutes),
+                    range: 1...60,
+                    unit: "min"
+                )
+                durationTile(
+                    label: "long break",
+                    value: binding(\.longBreakMinutes),
+                    range: 1...120,
+                    unit: "min"
+                )
+            }
+
+            HStack(spacing: 12) {
+                durationTile(
+                    label: "sessions",
+                    value: binding(\.sessionsBeforeLongBreak),
+                    range: 1...12,
+                    unit: "×"
+                )
+                toggleTile(label: "sound", systemImage: "speaker.wave.2", isOn: binding(\.soundAndHaptics))
+            }
+
+            HStack(spacing: 12) {
+                toggleTile(label: "auto breaks", systemImage: "play.circle", isOn: binding(\.autoStartBreaks))
+                toggleTile(label: "auto focus", systemImage: "bolt.circle", isOn: binding(\.autoStartFocus))
             }
         }
     }
 
-    private var preferencesSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionHeader("Preferences")
-
-            settingsCard {
-                VStack(spacing: 0) {
-                    preferenceRow(
-                        title: "Auto-start breaks",
-                        isOn: binding(\.autoStartBreaks)
-                    )
-                    rowDivider
-                    preferenceRow(
-                        title: "Auto-start focus",
-                        isOn: binding(\.autoStartFocus)
-                    )
-                    rowDivider
-                    preferenceRow(
-                        title: "Sounds & haptics",
-                        isOn: binding(\.soundAndHaptics)
-                    )
+    private var focusTile: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("focus")
+                    .font(.system(.subheadline, weight: .semibold))
+                    .foregroundStyle(tone.secondary)
+                Spacer()
+                Button {
+                    editingDuration = .focus
+                } label: {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(tone.ink)
+                        .frame(width: 30, height: 30)
+                        .background(Color.white.opacity(0.42), in: Circle())
                 }
+                .buttonStyle(SolemPressableStyle())
+                .accessibilityLabel("Focus duration presets")
+            }
+
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("\(store.settings.focusMinutes)")
+                    .font(.system(size: 54, weight: .bold))
+                    .monospacedDigit()
+                    .tracking(-1)
+                    .foregroundStyle(tone.ink)
+                Text("min")
+                    .font(.system(.title3, weight: .semibold))
+                    .foregroundStyle(tone.secondary)
+                Spacer()
+                Stepper("Focus minutes", value: binding(\.focusMinutes), in: 5...180)
+                    .labelsHidden()
             }
         }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .solemGlassEffect(in: RoundedRectangle(cornerRadius: 28, style: .continuous), fallback: .regularMaterial)
+        .overlay {
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .stroke(Color.white.opacity(0.45), lineWidth: 1)
+        }
+        .shadow(color: tone.ink.opacity(0.10), radius: 18, x: 0, y: 9)
+    }
+
+    private func durationTile(label: String, value: Binding<Int>, range: ClosedRange<Int>, unit: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(label)
+                .font(.system(.caption, weight: .semibold))
+                .foregroundStyle(tone.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text("\(value.wrappedValue)")
+                    .font(.system(size: 32, weight: .bold))
+                    .monospacedDigit()
+                    .tracking(-0.5)
+                    .foregroundStyle(tone.ink)
+                Text(unit)
+                    .font(.system(.footnote, weight: .semibold))
+                    .foregroundStyle(tone.secondary)
+            }
+
+            Stepper(label, value: value, in: range)
+                .labelsHidden()
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .solemGlassEffect(in: RoundedRectangle(cornerRadius: 24, style: .continuous), fallback: .regularMaterial)
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Color.white.opacity(0.4), lineWidth: 1)
+        }
+        .shadow(color: tone.ink.opacity(0.08), radius: 12, x: 0, y: 6)
+    }
+
+    private func toggleTile(label: String, systemImage: String, isOn: Binding<Bool>) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Image(systemName: systemImage)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(isOn.wrappedValue ? tone.accent : tone.secondary)
+
+            Text(label)
+                .font(.system(.caption, weight: .semibold))
+                .foregroundStyle(tone.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+
+            Toggle(label, isOn: isOn)
+                .labelsHidden()
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .solemGlassEffect(in: RoundedRectangle(cornerRadius: 24, style: .continuous), fallback: .regularMaterial)
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Color.white.opacity(0.4), lineWidth: 1)
+        }
+        .shadow(color: tone.ink.opacity(0.08), radius: 12, x: 0, y: 6)
     }
 
     private func binding<T>(_ keyPath: WritableKeyPath<PomodoroSettings, T>) -> Binding<T> {
@@ -155,19 +254,19 @@ struct SettingsView: View {
 
     private func settingsCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         content()
-            .solemGlassEffect(in: RoundedRectangle(cornerRadius: 24, style: .continuous), fallback: .regularMaterial)
+            .padding(.vertical, 6)
+            .solemGlassEffect(in: RoundedRectangle(cornerRadius: 30, style: .continuous), fallback: .regularMaterial)
             .overlay {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .stroke(Color.white.opacity(0.34), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
+                    .stroke(Color.white.opacity(0.45), lineWidth: 1)
             }
-            .shadow(color: tone.ink.opacity(0.075), radius: 16, x: 0, y: 8)
+            .shadow(color: tone.ink.opacity(0.10), radius: 20, x: 0, y: 10)
     }
 
     private var rowDivider: some View {
         Rectangle()
-            .fill(tone.ink.opacity(0.065))
+            .fill(tone.ink.opacity(0.08))
             .frame(height: 1)
-            .padding(.horizontal, 18)
     }
 
     private func durationRow(
@@ -180,7 +279,7 @@ struct SettingsView: View {
         } label: {
             HStack(spacing: 12) {
                 Text(title)
-                    .font(.system(.body, weight: .medium))
+                    .font(.system(.body, weight: .semibold))
                     .foregroundStyle(tone.ink)
                     .lineLimit(2)
                     .minimumScaleFactor(0.75)
@@ -189,9 +288,9 @@ struct SettingsView: View {
                 Spacer(minLength: 10)
 
                 Text(value)
-                    .font(.system(.subheadline, weight: .semibold))
+                    .font(.system(.body, weight: .bold))
                     .monospacedDigit()
-                    .foregroundStyle(tone.secondary)
+                    .foregroundStyle(tone.ink)
 
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .bold))
@@ -209,7 +308,7 @@ struct SettingsView: View {
     private func preferenceRow(title: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             Text(title)
-                .font(.system(.body, weight: .medium))
+                .font(.system(.body, weight: .semibold))
                 .foregroundStyle(tone.ink)
         }
         .padding(.horizontal, 18)
@@ -223,33 +322,15 @@ struct SettingsView: View {
         return Button {
             store.settings.theme = theme
         } label: {
-            VStack(spacing: 8) {
-                ThemePreview(theme: theme)
-                    .frame(height: 94)
-                    .frame(maxWidth: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .stroke(isSelected ? tone.accent : tone.ink.opacity(0.055), lineWidth: isSelected ? 1.7 : 1)
-                    }
-                    .shadow(color: tone.ink.opacity(isSelected ? 0.10 : 0.045), radius: isSelected ? 12 : 7, x: 0, y: isSelected ? 5 : 3)
-                    .accessibilityHidden(true)
-
-                HStack(spacing: 5) {
-                    Text(theme.shortName)
-                        .font(.system(.subheadline, weight: .semibold))
-                        .foregroundStyle(tone.ink)
-                        .lineLimit(1)
-
-                    if isSelected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 15))
-                            .symbolRenderingMode(.palette)
-                            .foregroundStyle(.white, tone.accent)
-                    }
+            ThemePreview(theme: theme)
+                .frame(width: 56, height: 56)
+                .clipShape(Circle())
+                .overlay {
+                    Circle()
+                        .stroke(isSelected ? tone.accent : Color.white.opacity(0.55), lineWidth: isSelected ? 2.5 : 1)
                 }
-                .frame(maxWidth: .infinity)
-            }
+                .scaleEffect(isSelected ? 1.08 : 1)
+                .shadow(color: tone.ink.opacity(isSelected ? 0.16 : 0.06), radius: 8, x: 0, y: 4)
         }
         .buttonStyle(SolemPressableStyle())
         .accessibilityLabel(theme.displayName)
@@ -303,10 +384,9 @@ struct SettingsView: View {
     }
 
     private func sectionHeader(_ title: String) -> some View {
-        Text(title.uppercased())
-            .font(.system(.caption, weight: .semibold))
-            .tracking(1.35)
-            .foregroundStyle(tone.ink.opacity(0.46))
+        Text(title.lowercased())
+            .font(.system(.subheadline, weight: .bold))
+            .foregroundStyle(tone.ink.opacity(0.62))
             .padding(.leading, 4)
     }
 }
@@ -457,10 +537,8 @@ private struct BrandedScreenBackground: View {
         ZStack {
             theme.base
             MetalThemeBackground(theme: theme, reduceMotion: true, isAnimating: false)
-                .blur(radius: 30)
-                .scaleEffect(1.15)
             LinearGradient(
-                colors: [Color.white.opacity(0.10), Color.white.opacity(0.02)],
+                colors: [Color.white.opacity(0.16), Color.white.opacity(0.30)],
                 startPoint: .top,
                 endPoint: .bottom
             )
