@@ -15,14 +15,6 @@ enum TimerMode: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    var compactTitle: String {
-        switch self {
-        case .focus: return "Focus"
-        case .shortBreak: return "Short"
-        case .longBreak: return "Long"
-        }
-    }
-
     func duration(using settings: PomodoroSettings) -> TimeInterval {
         switch self {
         case .focus: return TimeInterval(settings.focusMinutes * 60)
@@ -33,6 +25,7 @@ enum TimerMode: String, Codable, CaseIterable, Identifiable {
 }
 
 enum SolemTheme: String, Codable, CaseIterable, Identifiable {
+    case dusk
     case flutedGlass
     case water
     case dithering
@@ -42,6 +35,7 @@ enum SolemTheme: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
+        case .dusk: return "Dusk"
         case .flutedGlass: return "Fluted Glass"
         case .water: return "Water"
         case .dithering: return "Botanical Dithering"
@@ -49,17 +43,9 @@ enum SolemTheme: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    var shortName: String {
-        switch self {
-        case .flutedGlass: return "Fluted"
-        case .water: return "Water"
-        case .dithering: return "Dithering"
-        case .liquidMetal: return "Metal"
-        }
-    }
-
     var shaderFunctionName: String {
         switch self {
+        case .dusk: return "duskFragment"
         case .flutedGlass: return "flutedGlassFragment"
         case .water: return "waterFragment"
         case .dithering: return "ditheringFragment"
@@ -69,6 +55,7 @@ enum SolemTheme: String, Codable, CaseIterable, Identifiable {
 
     var foreground: Color {
         switch self {
+        case .dusk: return .white
         case .flutedGlass: return Color(red: 0.22, green: 0.13, blue: 0.07)
         case .water: return Color(red: 0.06, green: 0.22, blue: 0.27)
         case .dithering: return Color(red: 0.10, green: 0.20, blue: 0.07)
@@ -82,6 +69,7 @@ enum SolemTheme: String, Codable, CaseIterable, Identifiable {
 
     var accent: Color {
         switch self {
+        case .dusk: return Color(red: 1.0, green: 0.57, blue: 0.41)
         case .flutedGlass: return Color(red: 0.78, green: 0.31, blue: 0.02)
         case .water: return Color(red: 0.10, green: 0.48, blue: 0.56)
         case .dithering: return Color(red: 0.24, green: 0.40, blue: 0.12)
@@ -91,6 +79,7 @@ enum SolemTheme: String, Codable, CaseIterable, Identifiable {
 
     var base: Color {
         switch self {
+        case .dusk: return Color(red: 0.46, green: 0.32, blue: 0.37)
         case .flutedGlass: return Color(red: 0.96, green: 0.91, blue: 0.82)
         case .water: return Color(red: 0.70, green: 0.89, blue: 0.91)
         case .dithering: return Color(red: 0.84, green: 0.90, blue: 0.58)
@@ -104,6 +93,8 @@ enum SolemTheme: String, Codable, CaseIterable, Identifiable {
 }
 
 struct PomodoroSettings: Codable, Equatable {
+    static let focusRange = 5...180
+
     var focusMinutes = 25
     var shortBreakMinutes = 5
     var longBreakMinutes = 15
@@ -111,7 +102,7 @@ struct PomodoroSettings: Codable, Equatable {
     var autoStartBreaks = true
     var autoStartFocus = false
     var soundAndHaptics = true
-    var theme = SolemTheme.flutedGlass
+    var theme = SolemTheme.dusk
 
     static let defaults = PomodoroSettings()
 }

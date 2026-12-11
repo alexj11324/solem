@@ -1,40 +1,56 @@
 import SwiftUI
 
-struct SolemGlassCircleButton<Label: View>: View {
-    let action: () -> Void
-    @ViewBuilder let label: () -> Label
+struct GlassCountdown: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    let seconds: Int
+    let width: CGFloat
+    let theme: SolemTheme
 
     var body: some View {
-        Group {
-            if #available(iOS 26.0, *) {
-                Button(action: action, label: label)
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
-            } else {
-                Button(action: action) {
-                    label()
-                        .background(.ultraThinMaterial, in: Circle())
-                }
-            }
+        let shape = RoundedRectangle(cornerRadius: width * 0.165, style: .continuous)
+        let time = Text(verbatim: String(format: "%02d:%02d", seconds / 60, seconds % 60))
+            .font(.system(size: width * 0.312, weight: .light))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .padding(.horizontal, width * 0.075)
+            .frame(width: width, height: width * 0.40)
+            .accessibilityLabel("Time remaining")
+            .accessibilityValue(Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds])))
+        if reduceTransparency || contrast == .increased {
+            time.foregroundStyle(theme.foreground)
+                .background(theme.base, in: shape)
+        } else if #available(iOS 26.0, *) {
+            time.foregroundStyle(theme.foreground.opacity(theme == .dusk ? 0.76 : 0.96)
+                .shadow(.inner(color: .white.opacity(0.75), radius: 0.4, y: 0.8))
+                .shadow(.inner(color: .black.opacity(0.5), radius: 0.5, y: -0.7)))
+                .shadow(color: .black.opacity(theme == .dusk ? 0.26 : 0), radius: 0.6, y: 0.8)
+                .solemGlassEffect(in: shape)
+        } else {
+            time.foregroundStyle(theme.foreground)
+                .solemGlassEffect(in: shape)
         }
     }
 }
 
 extension View {
     @ViewBuilder
-    func solemGlassEffect<S: Shape>(
-        in shape: S,
-        interactive: Bool = false,
-        fallback material: Material = .ultraThinMaterial
-    ) -> some View {
+    func timerButtonStyle(shape: ButtonBorderShape = .capsule) -> some View {
         if #available(iOS 26.0, *) {
-            if interactive {
-                self.glassEffect(.regular.interactive(), in: shape)
-            } else {
-                self.glassEffect(.regular, in: shape)
-            }
+            buttonStyle(.glass(.clear)).buttonBorderShape(shape)
         } else {
-            self.background(material, in: shape)
+            buttonStyle(.bordered).buttonBorderShape(shape)
+        }
+    }
+
+    @ViewBuilder
+    func solemGlassEffect(in shape: some Shape) -> some View {
+        if #available(iOS 26.0, *) {
+            glassEffect(.clear, in: shape)
+        } else {
+            background(.regularMaterial, in: shape)
         }
     }
 }

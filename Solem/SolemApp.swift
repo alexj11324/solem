@@ -8,7 +8,6 @@ struct SolemApp: App {
         WindowGroup {
             TimerHomeView()
                 .environmentObject(store)
-                .preferredColorScheme(.light)
         }
     }
 }

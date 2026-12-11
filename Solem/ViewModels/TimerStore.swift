@@ -45,6 +45,7 @@ final class TimerStore: ObservableObject {
     }
 
     func toggleRunning() {
+        completionNotice = nil
         if settings.soundAndHaptics {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         }
@@ -76,7 +77,10 @@ final class TimerStore: ObservableObject {
         persistNow()
     }
 
-    func reset() {
+    func giveUp() {
+        refreshFromClock()
+        guard mode == .focus, hasStarted else { return }
+        completionNotice = nil
         ticker?.invalidate()
         ticker = nil
         endDate = nil
@@ -88,22 +92,9 @@ final class TimerStore: ObservableObject {
         persistNow()
     }
 
-    func selectMode(_ newMode: TimerMode) {
-        guard newMode != mode else { return }
-        ticker?.invalidate()
-        ticker = nil
-        mode = newMode
-        endDate = nil
-        isRunning = false
-        hasStarted = false
-        cancelCompletionNotification()
-        remaining = newMode.duration(using: settings)
-        updateIdleTimer()
-        persistNow()
-    }
-
-    func skipToNextSession() {
-        transitionToNextSession(notify: false)
+    func finishBreak() {
+        guard mode != .focus, hasStarted else { return }
+        transitionToNextSession(notify: true)
     }
 
     func refreshFromClock() {
@@ -123,15 +114,6 @@ final class TimerStore: ObservableObject {
         if let data = try? JSONEncoder().encode(snapshot) {
             UserDefaults.standard.set(data, forKey: snapshotKey)
         }
-    }
-
-    var cyclePosition: Int {
-        let total = max(settings.sessionsBeforeLongBreak, 1)
-        let completedInCycle = completedFocusSessions % total
-        if mode == .focus {
-            return min(completedInCycle + 1, total)
-        }
-        return completedInCycle == 0 ? total : completedInCycle
     }
 
     private func scheduleCompletionNotification() {
@@ -224,7 +206,11 @@ final class TimerStore: ObservableObject {
     private func presentCompletionNotice(for completedMode: TimerMode) {
         let token = UUID()
         completionNoticeToken = token
-        completionNotice = completedMode == .focus ? "Focus complete" : "Break complete"
+        if completedMode == .focus {
+            completionNotice = settings.autoStartBreaks ? "Focus complete · Break started" : "Focus complete · Start your break"
+        } else {
+            completionNotice = settings.autoStartFocus ? "Break complete · Focus started" : "Break complete · Ready to focus?"
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { [weak self] in
             guard self?.completionNoticeToken == token else { return }
             self?.completionNotice = nil

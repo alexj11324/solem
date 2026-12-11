@@ -191,6 +191,46 @@ static float2 voronoiCell(float2 x, float time) {
     return float2(sqrt(f1), sqrt(f2) - sqrt(f1));
 }
 
+// Soft bands of evening light. Keep the grain fixed as the light moves.
+fragment half4 duskFragment(VertexOut in [[stage_in]],
+                            constant float &time [[buffer(0)]],
+                            constant float2 &resolution [[buffer(1)]]) {
+    float2 uv = in.uv;
+    float x = uv.x;
+    float y = uv.y;
+    float drift = 0.018 * sin(time * 0.16);
+    float curve = x - 0.99 * sin(1.67 * y) - drift;
+    float3 sky = mix(float3(0.49, 0.51, 0.65), float3(0.91, 0.69, 0.64),
+                     smoothstep(-0.18, 0.66, x + 0.16 * sin(y * 10.0)));
+    float3 coral = mix(float3(0.89, 0.30, 0.16), float3(0.98, 0.67, 0.49),
+                       smoothstep(0.0, 0.47, y));
+    sky = mix(sky, coral, smoothstep(0.36, 0.81, x - y * 0.06));
+    float beam = y - 0.046 - 0.46 * x * x - drift;
+    sky = mix(sky, float3(1.0, 0.72, 0.55), 0.58 * exp(-beam * beam * 170.0));
+    sky = mix(sky, float3(0.86, 0.65, 0.60), 0.80 * exp(-powr(abs(y - 0.38 + 0.12 * x), 2.0) * 115.0));
+
+    float3 teal = mix(float3(0.34, 0.51, 0.51), float3(0.15, 0.27, 0.20),
+                      smoothstep(0.56, 0.98, y));
+    float3 color = mix(sky, teal, smoothstep(0.44, 0.77, y));
+    float greenEdge = 0.51 + 0.65 * x * x + drift;
+    float3 moss = mix(float3(0.37, 0.39, 0.18), float3(0.18, 0.25, 0.065),
+                      smoothstep(0.52, 0.98, y));
+    color = mix(color, moss, smoothstep(greenEdge - 0.035, greenEdge + 0.045, y));
+
+    // Taper the warm reflections into the shadow at the bottom.
+    float fade = smoothstep(0.35, 0.66, y) * (1.0 - smoothstep(0.64, 0.99, y));
+    float rose = curve + 0.49;
+    color = mix(color, float3(0.97, 0.72, 0.68), fade * 0.87 * exp(-rose * rose * 43.0));
+    float cool = curve + 0.26;
+    color = mix(color, float3(0.37, 0.48, 0.52), 0.83 * fade * exp(-cool * cool * 32.0));
+    float shadow = curve - 0.07;
+    color = mix(color, float3(0.14, 0.27, 0.21), 0.90 * fade * exp(-shadow * shadow * 108.0));
+    float edge = curve + 0.08;
+    color = mix(color, float3(1.0, 0.69, 0.52), fade * 0.66 * exp(-edge * edge * 95.0));
+    float grain = hash21(floor(uv * resolution)) - 0.5;
+    return half4(half3(color + grain * 0.055), 1.0);
+}
+
 fragment half4 flutedGlassFragment(VertexOut in [[stage_in]],
                                    constant float &time [[buffer(0)]],
                                    constant float2 &resolution [[buffer(1)]]) {
