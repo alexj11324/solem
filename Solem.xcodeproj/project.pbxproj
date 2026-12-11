@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		89956BBC34032FBD1F654539 /* PaperShaders.txt in Resources */ = {isa = PBXBuildFile; fileRef = 34048823CC6E315F639AC954 /* PaperShaders.txt */; };
 		1654255F2728259E5BA57F24 /* TimerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17C78BCA5CFFBD916F34D1A8 /* TimerStore.swift */; };
 		482B2C661D354BBB4D1DF06D /* SolemApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 588DDA4B5555D1B9E6B62A95 /* SolemApp.swift */; };
 		67BEF391EF3C6D91381DCF93 /* ThemeShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = BEBB15634C6CAD9F0B64B0A6 /* ThemeShaders.metal */; };
@@ -19,6 +20,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		34048823CC6E315F639AC954 /* PaperShaders.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = PaperShaders.txt; sourceTree = "<group>"; };
 		0FB0F385ACC5B522A617144C /* TimerHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerHomeView.swift; sourceTree = "<group>"; };
 		17C78BCA5CFFBD916F34D1A8 /* TimerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerStore.swift; sourceTree = "<group>"; };
 		3820474C3AA054109437263B /* Solem.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Solem.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -46,6 +48,7 @@
 			isa = PBXGroup;
 			children = (
 				E4EA3A6B295E7375F3494114 /* Assets.xcassets */,
+				34048823CC6E315F639AC954 /* PaperShaders.txt */,
 				588DDA4B5555D1B9E6B62A95 /* SolemApp.swift */,
 				3D416518042E4BDD790E56A3 /* Models */,
 				59C2190A3ADA2B8E60090E60 /* Rendering */,
@@ -153,6 +156,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D3F6DEC05E50FB78C6D80B7B /* Assets.xcassets in Resources */,
+				89956BBC34032FBD1F654539 /* PaperShaders.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

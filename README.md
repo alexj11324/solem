@@ -5,7 +5,7 @@ Native iOS Pomodoro / focus timer built with SwiftUI and Metal.
 ## Features
 
 - Automatic Focus, Short Break, and Long Break progression without mode-switching clutter on the home screen
-- Four procedural Metal themes: Fluted Glass, Water, Botanical Dithering, and Liquid Metal
+- Thirteen animated Metal themes with live previews, including eight native adaptations of [Paper Shaders](https://github.com/paper-design/shaders) under [Apache 2.0](Solem/PaperShaders.txt)
 - Lifecycle-correct timer persistence across relaunch and backgrounding
 - Branded settings with shader theme tiles, preset-based duration sheets, cycle length, auto-start, sounds, and haptics
 - iOS 26 Liquid Glass controls with material fallbacks for earlier iOS versions

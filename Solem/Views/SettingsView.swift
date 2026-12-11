@@ -100,7 +100,7 @@ struct SettingsView: View {
             .padding(22)
             .frame(minHeight: 110)
             .background {
-                MetalThemeBackground(theme: theme, reduceMotion: true, isAnimating: false)
+                ThemePreview(theme: theme, isCovered: showingThemes || editingDuration != nil)
                     .overlay {
                         LinearGradient(
                             colors: [.black.opacity(0.82), .black.opacity(0.50), .black.opacity(0.15)],
@@ -191,7 +191,7 @@ struct SettingsView: View {
 
             Toggle(title, isOn: value)
                 .labelsHidden()
-                .tint(colorScheme == .dark && theme != .dusk ? theme.base : theme.accent)
+                .tint(colorScheme == .dark && !theme.isDark ? theme.base : theme.accent)
                 .padding(.trailing, 16)
         }
     }
@@ -212,7 +212,7 @@ private struct ThemePicker: View {
                             dismiss()
                         } label: {
                             VStack(spacing: 9) {
-                                MetalThemeBackground(theme: theme, reduceMotion: true, isAnimating: false)
+                                ThemePreview(theme: theme)
                                     .aspectRatio(0.82, contentMode: .fit)
                                     .clipShape(RoundedRectangle(cornerRadius: 22))
                                     .overlay {

@@ -198,7 +198,7 @@ fragment half4 duskFragment(VertexOut in [[stage_in]],
     float2 uv = in.uv;
     float x = uv.x;
     float y = uv.y;
-    float drift = 0.018 * sin(time * 0.16);
+    float drift = 0.046 * sin(time * 0.30);
     float curve = x - 0.99 * sin(1.67 * y) - drift;
     float3 sky = mix(float3(0.49, 0.51, 0.65), float3(0.91, 0.69, 0.64),
                      smoothstep(-0.18, 0.66, x + 0.16 * sin(y * 10.0)));
@@ -351,7 +351,9 @@ fragment half4 ditheringFragment(VertexOut in [[stage_in]],
     float aspect = resolution.x / max(resolution.y, 1.0);
     float2 p = uv - 0.5;
     p.x *= aspect;
-    float t = time * 0.06;
+    float t = time * 0.18;
+    p.x += 0.018 * sin(2.2 * t + 6.0 * p.y);
+    p.y += 0.008 * sin(1.6 * t - 5.0 * p.x);
 
     float3 paper = mix(float3(0.84, 0.89, 0.55), float3(0.91, 0.93, 0.68), uv.y);
     paper += (noise(uv * 25.0) - 0.5) * 0.022;
@@ -427,4 +429,191 @@ fragment half4 liquidMetalFragment(VertexOut in [[stage_in]],
     color -= float3(0.16) * darkEdge;
 
     return half4(half3(color), 1.0);
+}
+
+// Adapted from @paper-design/shaders 0.0.84 (Lost Coast Labs, Inc., Apache-2.0).
+// https://github.com/paper-design/shaders/tree/main/packages/shaders/src/shaders
+// Metal ports use Solem's procedural noise, fixed palettes and slower motion.
+// See PaperShaders.txt for the upstream notice and license.
+static float2 paperPosition(float2 uv, float2 resolution) {
+    return (uv - 0.5) * float2(resolution.x / resolution.y, 1.0);
+}
+
+static float2 paperRotate(float2 p, float angle) {
+    float c = cos(angle);
+    float s = sin(angle);
+    return float2(c * p.x - s * p.y, s * p.x + c * p.y);
+}
+
+fragment half4 meshGradientFragment(VertexOut in [[stage_in]],
+                                    constant float &time [[buffer(0)]],
+                                    constant float2 &resolution [[buffer(1)]]) {
+    const float3 colors[] = {
+        float3(1.0, 0.60, 0.62), float3(1.0, 0.87, 0.58),
+        float3(0.89, 0.70, 0.97), float3(0.59, 0.78, 0.99)
+    };
+    float t = 20.75 + 0.17 * time;
+    float2 uv = in.uv;
+    float radius = smoothstep(0.0, 1.0, length(uv - 0.5));
+    for (int i = 1; i <= 2; ++i) {
+        float strength = 0.21 * (1.0 - radius) / float(i);
+        float y = float(i) * smoothstep(0.0, 1.0, uv.y);
+        uv.x += strength * sin(t + 0.4 * y) * cos(0.2 * t + 2.4 * y);
+        uv.y += strength * cos(t + 2.0 * float(i) * smoothstep(0.0, 1.0, uv.x));
+    }
+    uv = paperRotate(uv - 0.5, -2.7 * radius) + 0.5;
+
+    float3 color = 0.0;
+    float total = 0.0;
+    for (int i = 0; i < 4; ++i) {
+        float phase = float(i) * 0.37;
+        float x = sin(t * (0.6 + fract(float(i) / 3.0) * 0.9) + phase);
+        float y = cos(t * (0.8 + fract(float(i + 1) / 4.0)) + phase * 1.5);
+        float2 center = 0.5 + 0.5 * float2(x, y);
+        float weight = 1.0 / (powr(distance(uv, center), 3.5) + 0.001);
+        color += colors[i] * weight;
+        total += weight;
+    }
+    float grain = hash21(floor(in.uv * resolution)) - 0.5;
+    return half4(half3(color / total + grain * 0.045), 1.0);
+}
+
+fragment half4 dotOrbitFragment(VertexOut in [[stage_in]],
+                               constant float &time [[buffer(0)]],
+                               constant float2 &resolution [[buffer(1)]]) {
+    float2 uv = paperPosition(in.uv, resolution) * 14.0;
+    float t = 0.65 * time - 10.0;
+    float nearest = 1.0;
+    float2 seed = 0.0;
+    for (int y = -1; y <= 1; ++y) {
+        for (int x = -1; x <= 1; ++x) {
+            float2 tile = float2(x, y);
+            float2 random = hash22(floor(uv) + tile);
+            float2 orbit = 0.25 * cos(t + 2.0 * M_PI_F * random);
+            float2 center = tile + 0.5 + paperRotate(orbit, hash21(random) + 0.1 * t);
+            float d = distance(center, fract(uv));
+            if (d < nearest) {
+                nearest = d;
+                seed = random;
+            }
+        }
+    }
+    float radius = 0.24 - 0.18 * seed.y;
+    float edge = max(fwidth(nearest), 0.001);
+    float dotMask = 1.0 - smoothstep(radius - edge, radius + edge, nearest);
+    float3 ink = mix(float3(0.53, 0.78, 0.74), float3(0.98, 0.59, 0.40), seed.x);
+    return half4(half3(mix(float3(0.99, 0.95, 0.86), ink, dotMask)), 1.0);
+}
+
+fragment half4 godRaysFragment(VertexOut in [[stage_in]],
+                              constant float &time [[buffer(0)]],
+                              constant float2 &resolution [[buffer(1)]]) {
+    // Keep the light above the viewport, so the angular seam never crosses the timer.
+    float2 p = paperPosition(in.uv, resolution) + float2(0.12, 0.59);
+    float angle = atan2(p.y, p.x);
+    float radius = length(p);
+    float t = 0.075 * time;
+    float3 color = mix(float3(0.04, 0.20, 0.29), float3(0.015, 0.05, 0.14), in.uv.y);
+    for (int i = 0; i < 3; ++i) {
+        float frequency = 8.0 + 5.0 * float(i);
+        float a = noise(float2(angle * frequency, radius * (1.0 + 0.4 * float(i)) - 3.0 * t));
+        float b = noise(float2(angle * frequency * 0.8, 1.6 * radius - 2.0 * t));
+        float ray = powr(a * b, 1.45) * exp(-radius * 1.8);
+        color += ray * float3(0.35, 0.62, 0.65);
+    }
+    color += float3(0.75, 0.88, 0.94) * exp(-radius * 6.0);
+    return half4(half3(color), 1.0);
+}
+
+fragment half4 warpFragment(VertexOut in [[stage_in]],
+                            constant float &time [[buffer(0)]],
+                            constant float2 &resolution [[buffer(1)]]) {
+    float2 uv = paperPosition(in.uv, resolution) * 2.8;
+    float t = 7.375 + 0.045 * time;
+    float angle = noise(uv + t) * 2.0 * M_PI_F;
+    uv += 0.38 * noise(2.0 * uv - t) * float2(cos(angle), sin(angle));
+    for (int i = 1; i <= 5; ++i) {
+        float swirl = 0.53 / float(i);
+        uv.x += swirl * cos(t + float(i) * 1.5 * uv.y);
+        uv.y += swirl * cos(t + float(i) * uv.x);
+    }
+    float band = fract(uv.y * 1.15);
+    float shape = smoothstep(0.0, 0.55, band) * (1.0 - smoothstep(0.45, 1.0, band));
+    float3 color = mix(float3(0.66, 0.61, 0.96), float3(0.85, 0.82, 1.0), smoothstep(0.0, 0.55, shape));
+    color = mix(color, float3(0.93, 0.99, 0.81), smoothstep(0.55, 1.0, shape));
+    return half4(half3(color), 1.0);
+}
+
+fragment half4 neuroNoiseFragment(VertexOut in [[stage_in]],
+                                  constant float &time [[buffer(0)]],
+                                  constant float2 &resolution [[buffer(1)]]) {
+    float2 uv = paperPosition(in.uv, resolution) * 1.6;
+    float2 waves = 0.0;
+    float2 result = 0.0;
+    float scale = 8.0;
+    for (int i = 0; i < 12; ++i) {
+        uv = paperRotate(uv, 1.0);
+        waves = paperRotate(waves, 1.0);
+        float2 layer = uv * scale + float(i) + waves - 0.21 * time;
+        waves += sin(layer);
+        result += (0.5 + 0.5 * cos(layer)) / scale;
+        scale *= 1.2;
+    }
+    float energy = result.x + result.y;
+    float intensity = saturate(powr(1.36 * energy * energy, 3.1));
+    float3 color = mix(float3(0.02, 0.075, 0.10), float3(0.10, 0.44, 0.37), intensity);
+    color += float3(0.22, 0.13, 0.02) * smoothstep(0.52, 1.0, intensity);
+    return half4(half3(color), 1.0);
+}
+
+fragment half4 simplexNoiseFragment(VertexOut in [[stage_in]],
+                                    constant float &time [[buffer(0)]],
+                                    constant float2 &resolution [[buffer(1)]]) {
+    float2 uv = paperPosition(in.uv, resolution) * 2.0;
+    float t = 0.12 * time;
+    float shape = 0.5 + 0.25 * (snoise(uv - float2(0.0, 0.30 * t))
+                              + snoise(2.0 * uv + float2(0.0, 0.32 * t)));
+    float steps = saturate(shape) * 6.0;
+    float edge = 0.13 + fwidth(steps);
+    float level = (floor(steps) + smoothstep(0.5 - edge, 0.5 + edge, fract(steps))) / 6.0;
+    float3 color = mix(float3(0.48, 0.73, 0.89), float3(0.96, 0.98, 1.0), level);
+    return half4(half3(color), 1.0);
+}
+
+fragment half4 swirlFragment(VertexOut in [[stage_in]],
+                             constant float &time [[buffer(0)]],
+                             constant float2 &resolution [[buffer(1)]]) {
+    float2 p = paperPosition(in.uv, resolution) + float2(0.09, 0.23);
+    float radius = max(length(p), 0.001);
+    float angle = 3.0 * atan2(p.y, p.x) + 0.23 * time;
+    float twist = powr(radius, -0.48);
+    float shape = 1.0 - abs(2.0 * fract(twist + angle / (2.0 * M_PI_F)) - 1.0);
+    shape *= smoothstep(0.2, 0.58, 1.0 / twist);
+    float3 color = mix(float3(0.07, 0.04, 0.19), float3(0.32, 0.19, 0.55), smoothstep(0.0, 0.7, shape));
+    color = mix(color, float3(0.63, 0.30, 0.50), smoothstep(0.7, 1.0, shape));
+    return half4(half3(color), 1.0);
+}
+
+fragment half4 metaballsFragment(VertexOut in [[stage_in]],
+                                 constant float &time [[buffer(0)]],
+                                 constant float2 &resolution [[buffer(1)]]) {
+    float2 p = paperPosition(in.uv, resolution);
+    float t = 500.68 + 0.14 * time;
+    float3 color = 0.0;
+    float total = 0.0;
+    for (int i = 0; i < 10; ++i) {
+        float index = float(i) / 10.0;
+        float phase = index * 2.0 * M_PI_F;
+        float motion = t * (1.0 - 0.2 * index);
+        float2 center = float2(noise(float2(10.0 * phase + float(i) + motion, 0.0)),
+                               noise(float2(20.0 * phase + float(i) - motion, 0.0)));
+        center = (center - 0.5) * float2(0.56, 1.05);
+        float shape = powr(saturate(1.0 - 0.5 * distance(p, center)), 20.0);
+        float weight = smoothstep(0.0, 1.0, shape);
+        color += mix(float3(1.0, 0.58, 0.52), float3(0.98, 0.82, 0.35), index) * weight;
+        total += weight;
+    }
+    float edge = max(0.005, fwidth(total));
+    float mask = smoothstep(0.4, 0.4 + edge, total);
+    return half4(half3(mix(float3(1.0, 0.90, 0.86), color / max(total, 0.0001), mask)), 1.0);
 }

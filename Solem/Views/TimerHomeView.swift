@@ -28,7 +28,7 @@ struct TimerHomeView: View {
                     Text(status)
                         .font(.headline)
                         .multilineTextAlignment(.center)
-                        .shadow(color: .black.opacity(theme == .dusk ? 0.3 : 0), radius: 3, y: 1)
+                        .shadow(color: .black.opacity(theme.isDark ? 0.3 : 0), radius: 3, y: 1)
                         .padding(.horizontal, 16)
                         .frame(maxHeight: .infinity, alignment: .bottom)
                         .frame(height: center - width * 0.20 - 22)
