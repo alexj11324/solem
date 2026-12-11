@@ -1,0 +1,43 @@
+name: iOS CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-analyze:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build for iOS Simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Solem.xcodeproj \
+            -scheme Solem \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee build.log
+          if grep -E "warning: .*deprecated" build.log; then
+            echo "Deprecated API warnings are treated as CI failures."
+            exit 1
+          fi
+
+      - name: Run Xcode Static Analyzer
+        run: |
+          xcodebuild \
+            -project Solem.xcodeproj \
+            -scheme Solem \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO \
+            analyze

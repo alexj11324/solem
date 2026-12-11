@@ -4,7 +4,7 @@ Product: Solem, a native iOS Pomodoro / focus timer. Earlier concept images may 
 
 ## Asset transfer status
 
-The design archive has been assembled from the original conversation images. **Binary files are pending upload**: the current GitHub connector can write text and issues but cannot access the local image bytes directly. The paths below are the intended repository paths; do not assume the files exist until the archive has been extracted and committed. Do not replace the approved images with newly generated substitutes. The owner has the `solem-design-handoff.zip` archive.
+The design archive has been assembled from the original conversation images and extracted into the repository. Do not replace the approved images with newly generated substitutes. The owner has the `solem-design-handoff.zip` archive.
 
 ## Authoritative visuals
 

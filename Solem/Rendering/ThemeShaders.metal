@@ -1,0 +1,390 @@
+#include <metal_stdlib>
+using namespace metal;
+
+struct VertexOut {
+    float4 position [[position]];
+    float2 uv;
+};
+
+vertex VertexOut solemVertex(uint vertexID [[vertex_id]]) {
+    float2 position;
+    if (vertexID == 0) {
+        position = float2(-1.0, -1.0);
+    } else if (vertexID == 1) {
+        position = float2(3.0, -1.0);
+    } else {
+        position = float2(-1.0, 3.0);
+    }
+
+    VertexOut out;
+    out.position = float4(position, 0.0, 1.0);
+    out.uv = position * float2(0.5, -0.5) + 0.5;
+    return out;
+}
+
+static float hash21(float2 p) {
+    p = fract(p * float2(234.34, 435.345));
+    p += dot(p, p + 34.23);
+    return fract(p.x * p.y);
+}
+
+static float2 hash22(float2 p) {
+    float3 p3 = fract(float3(p.xyx) * float3(0.1031, 0.1030, 0.0973));
+    p3 += dot(p3, p3.yzx + 19.19);
+    return fract(float2((p3.x + p3.y) * p3.z, (p3.x + p3.z) * p3.y));
+}
+
+static float noise(float2 p) {
+    float2 i = floor(p);
+    float2 f = fract(p);
+    float2 u = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + float2(1.0, 0.0));
+    float c = hash21(i + float2(0.0, 1.0));
+    float d = hash21(i + float2(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+
+static float3 permuteNoise(float3 x) {
+    return fmod(((x * 34.0) + 1.0) * x, 289.0);
+}
+
+static float snoise(float2 v) {
+    const float4 C = float4(0.211324865405187, 0.366025403784439,
+                            -0.577350269189626, 0.024390243902439);
+    float2 i = floor(v + dot(v, C.yy));
+    float2 x0 = v - i + dot(i, C.xx);
+    float2 i1 = (x0.x > x0.y) ? float2(1.0, 0.0) : float2(0.0, 1.0);
+    float4 x12 = x0.xyxy + C.xxzz;
+    x12.x -= i1.x;
+    x12.y -= i1.y;
+    i = fmod(i, 289.0);
+    float3 permuted = permuteNoise(permuteNoise(i.y + float3(0.0, i1.y, 1.0)) + i.x + float3(0.0, i1.x, 1.0));
+    float3 m = max(0.5 - float3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
+    m = m * m;
+    m = m * m;
+    float3 x = 2.0 * fract(permuted * C.www) - 1.0;
+    float3 h = abs(x) - 0.5;
+    float3 ox = floor(x + 0.5);
+    float3 a0 = x - ox;
+    m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
+    float3 g;
+    g.x = a0.x * x0.x + h.x * x0.y;
+    g.y = a0.y * x12.x + h.y * x12.y;
+    g.z = a0.z * x12.z + h.z * x12.w;
+    return 130.0 * dot(m, g);
+}
+
+static float causticNoise(float2 uv, float time, float scale) {
+    float2 n = float2(0.1);
+    float2 N = float2(0.1);
+    float c = cos(0.5);
+    float s = sin(0.5);
+    for (int j = 0; j < 6; j++) {
+        uv = float2(uv.x * c - uv.y * s, uv.x * s + uv.y * c);
+        n = float2(n.x * c - n.y * s, n.x * s + n.y * c);
+        float fj = float(j);
+        float direction = (fmod(fj, 2.0) - 1.0);
+        float2 q = uv * scale + fj + n + (0.5 + 0.5 * fj) * direction * time;
+        n += sin(q);
+        N += cos(q) / scale;
+        scale *= 1.1;
+    }
+    return N.x + N.y + 1.0;
+}
+
+static float fbm(float2 p) {
+    float value = 0.0;
+    float amplitude = 0.5;
+    for (int i = 0; i < 4; i++) {
+        value += amplitude * noise(p);
+        p = p * 2.03 + float2(7.1, 3.7);
+        amplitude *= 0.5;
+    }
+    return value;
+}
+
+static float bayer4(float2 position) {
+    int x = int(fmod(position.x, 4.0));
+    int y = int(fmod(position.y, 4.0));
+    int index = y * 4 + x;
+    float matrix[16] = {
+        0.0, 8.0, 2.0, 10.0,
+        12.0, 4.0, 14.0, 6.0,
+        3.0, 11.0, 1.0, 9.0,
+        15.0, 7.0, 13.0, 5.0
+    };
+    return (matrix[index] + 0.5) / 16.0;
+}
+
+static float softBlob(float2 p, float2 center, float radius) {
+    float d = length(p - center);
+    return 1.0 - smoothstep(radius * 0.22, radius, d);
+}
+
+static float elongatedBlob(float2 p, float2 center, float radius, float verticalStretch) {
+    float2 q = p - center;
+    float d = length(float2(q.x, q.y / max(verticalStretch, 0.001)));
+    return 1.0 - smoothstep(radius * 0.24, radius, d);
+}
+
+static float flowerCluster(float2 p, float2 center, float radius, float rotation) {
+    float bloom = 0.0;
+    for (int i = 0; i < 6; i++) {
+        float angle = rotation + float(i) * 1.04719755;
+        float2 petalCenter = center + float2(cos(angle), sin(angle)) * radius * 0.42;
+        bloom = max(bloom, elongatedBlob(p, petalCenter, radius * 0.32, 1.35));
+    }
+    bloom = max(bloom, elongatedBlob(p, center, radius * 0.30, 1.25) * 0.78);
+    return clamp(bloom, 0.0, 1.0);
+}
+
+
+static float organicMass(float2 p, float2 center, float radius, float seed) {
+    float2 q = p - center;
+    q.x += 0.028 * sin(q.y * 9.0 + seed);
+    q.y += 0.020 * sin(q.x * 13.0 - seed * 0.7);
+
+    float mass = 0.0;
+    mass = max(mass, elongatedBlob(q, float2(0.0, 0.0), radius * 0.72, 1.18));
+    mass = max(mass, elongatedBlob(q, float2(radius * 0.24, radius * 0.20), radius * 0.52, 1.28));
+    mass = max(mass, elongatedBlob(q, float2(-radius * 0.24, radius * 0.12), radius * 0.50, 1.22));
+    mass = max(mass, elongatedBlob(q, float2(radius * 0.12, -radius * 0.25), radius * 0.48, 1.34));
+    mass = max(mass, elongatedBlob(q, float2(-radius * 0.15, -radius * 0.22), radius * 0.44, 1.26));
+    return clamp(mass, 0.0, 1.0);
+}
+
+static float leafShape(float2 p, float2 center, float radius, float angle) {
+    float2 q = p - center;
+    float c = cos(angle);
+    float s = sin(angle);
+    q = float2(q.x * c - q.y * s, q.x * s + q.y * c);
+    float body = 1.0 - smoothstep(radius * 0.45, radius, length(float2(q.x * 1.85, q.y)));
+    float tip = smoothstep(-radius * 0.9, radius * 0.3, q.y);
+    float notch = smoothstep(0.0, radius * 0.30, abs(q.x));
+    return clamp(body * tip * (0.52 + 0.48 * notch), 0.0, 1.0);
+}
+
+static float2 voronoiCell(float2 x, float time) {
+    float2 n = floor(x);
+    float2 f = fract(x);
+    float f1 = 8.0;
+    float f2 = 8.0;
+
+    for (int j = -1; j <= 1; j++) {
+        for (int i = -1; i <= 1; i++) {
+            float2 g = float2(float(i), float(j));
+            float2 o = hash22(n + g);
+            o = 0.5 + 0.38 * sin(time + 6.28318 * o);
+            float2 r = g + o - f;
+            float d = dot(r, r);
+            if (d < f1) {
+                f2 = f1;
+                f1 = d;
+            } else if (d < f2) {
+                f2 = d;
+            }
+        }
+    }
+
+    return float2(sqrt(f1), sqrt(f2) - sqrt(f1));
+}
+
+fragment half4 flutedGlassFragment(VertexOut in [[stage_in]],
+                                   constant float &time [[buffer(0)]],
+                                   constant float2 &resolution [[buffer(1)]]) {
+    float2 uv = in.uv;
+    float aspect = resolution.x / max(resolution.y, 1.0);
+    float2 p = uv - 0.5;
+    p.x *= aspect;
+    float t = time * 0.15;
+
+    float3 ivory = float3(0.955, 0.910, 0.815);
+    float3 cream = float3(0.985, 0.955, 0.885);
+    float3 base = mix(cream, ivory, smoothstep(0.05, 1.0, uv.y));
+
+    float bend = 0.018 * sin(uv.y * 8.0 + t * 1.4);
+    float ribbedX = uv.x + bend;
+    float fineRib = sin(ribbedX * 210.0);
+    float broadRib = sin(ribbedX * 47.0 + 0.35 * sin(t));
+    base += fineRib * 0.0055 + broadRib * 0.009;
+    base += smoothstep(0.94, 1.0, fineRib) * 0.010;
+
+    float2 fp = p;
+    fp.x += 0.040 * sin(fp.y * 8.0 + t * 1.8);
+    fp.y += 0.018 * sin(fp.x * 18.0 - t);
+
+    float orb = 0.0;
+    orb += 1.00 * organicMass(fp, float2(0.185, -0.345), 0.225, 0.7);
+    orb += 0.82 * organicMass(fp, float2(-0.205, -0.045), 0.185, 2.1);
+    orb += 0.95 * organicMass(fp, float2(-0.185, 0.365), 0.225, 3.4);
+    orb += 0.76 * organicMass(fp, float2(0.180, 0.435), 0.172, 4.8);
+    orb = clamp(orb, 0.0, 1.0);
+    orb *= 0.84 + 0.16 * fbm(fp * 7.0 + float2(1.8, -0.6));
+
+    float centers = 0.0;
+    centers += softBlob(fp, float2(0.185, -0.345), 0.060);
+    centers += softBlob(fp, float2(-0.195, -0.045), 0.052);
+    centers += softBlob(fp, float2(-0.175, 0.365), 0.060);
+    centers += softBlob(fp, float2(0.180, 0.435), 0.045);
+    centers = clamp(centers, 0.0, 1.0);
+
+    float centerQuiet = smoothstep(0.025, 0.125, abs(p.x));
+    orb *= 0.30 + 0.70 * centerQuiet;
+
+    float amberRib = 0.82 + 0.18 * sin((uv.x + fp.y * 0.050) * 178.0);
+    float3 amberDeep = float3(0.84, 0.31, 0.010);
+    float3 amberLight = float3(1.0, 0.62, 0.045);
+    float3 amber = mix(amberDeep, amberLight, clamp(fp.y + 0.62, 0.0, 1.0));
+    amber *= amberRib;
+
+    float3 color = mix(base, amber, orb * 0.60);
+    color = mix(color, float3(0.56, 0.11, 0.006), centers * 0.22);
+    color += float3(1.0, 0.55, 0.08) * orb * (1.0 - orb) * 0.065;
+    color += fineRib * 0.006 * (1.0 - orb * 0.45);
+
+    return half4(half3(max(color, float3(0.0))), 1.0);
+}
+
+fragment half4 waterFragment(VertexOut in [[stage_in]],
+                             constant float &time [[buffer(0)]],
+                             constant float2 &resolution [[buffer(1)]]) {
+    float2 uv = in.uv;
+    float aspect = resolution.x / max(resolution.y, 1.0);
+    float2 p = uv - 0.5;
+    p.x *= aspect;
+    float t = time * 0.32;
+
+    float3 shallow = float3(0.72, 0.90, 0.90);
+    float3 middle = float3(0.43, 0.77, 0.82);
+    float3 deep = float3(0.22, 0.59, 0.69);
+    float3 color = mix(shallow, middle, smoothstep(0.0, 0.68, uv.y));
+    color = mix(color, deep, smoothstep(0.55, 1.0, uv.y) * 0.42);
+
+    float2 patternUV = p * 8.2;
+    float wavesNoise = snoise((0.3 + 0.1 * sin(t)) * 0.1 * patternUV + float2(0.0, 0.4 * t));
+    float2 waveOffset = 0.30 * float2(1.0, -1.0) * wavesNoise;
+
+    float caustic = causticNoise(patternUV + waveOffset, 2.0 * t, 1.5);
+    caustic += 0.5 * causticNoise(patternUV + 2.0 * waveOffset, 1.5 * t, 2.0);
+    caustic = caustic * caustic;
+
+    float lens = fbm(p * 3.4 + float2(t * 0.035, -t * 0.025));
+    float broad = smoothstep(0.25, 0.86, lens);
+    float highlight = clamp(caustic * 0.006, 0.0, 0.065);
+    highlight *= 0.56 + 0.44 * broad;
+
+    float2 flow = float2(
+        fbm(p * 3.0 + float2(t * 0.10, 0.0)) - 0.5,
+        fbm(p * 3.0 + float2(4.3, -t * 0.08)) - 0.5
+    ) * 0.34;
+    float2 warped = p + flow + waveOffset * 0.035;
+    float2 cellA = voronoiCell(warped * 4.0 + float2(0.0, t * 0.03), t * 0.28);
+    float2 cellB = voronoiCell(warped * 5.8 + float2(1.7, t * 0.02), t * 0.34 + 2.1);
+    float rimA = 1.0 - smoothstep(0.0, 0.030, cellA.y);
+    float rimB = 1.0 - smoothstep(0.0, 0.018, cellB.y);
+    float dome = (1.0 - smoothstep(0.02, 0.34, cellA.x)) * 0.060;
+    float rimLine = rimA * 0.046 + rimB * 0.018;
+
+    float fineCaustic = smoothstep(5.2, 13.0, caustic) * 0.070;
+    fineCaustic += smoothstep(12.0, 28.0, caustic) * 0.040;
+    fineCaustic *= 0.70 + 0.30 * broad;
+
+    float poolShade = smoothstep(0.36, 0.86, fbm(p * 4.1 + float2(3.1, t * 0.04))) * 0.045;
+    float surfaceGlow = smoothstep(0.78, 0.03, uv.y) * 0.055;
+
+    color += float3(0.62, 0.93, 0.95) * dome;
+    color += float3(1.0, 0.96, 0.80) * (fineCaustic + rimLine);
+    color = mix(color, float3(0.88, 0.98, 0.97), highlight);
+    color += float3(0.54, 0.88, 0.91) * broad * 0.040;
+    color += float3(1.0, 1.0, 0.92) * surfaceGlow;
+    color -= float3(0.00, 0.12, 0.15) * poolShade;
+
+    return half4(half3(color), 1.0);
+}
+
+fragment half4 ditheringFragment(VertexOut in [[stage_in]],
+                                 constant float &time [[buffer(0)]],
+                                 constant float2 &resolution [[buffer(1)]]) {
+    float2 uv = in.uv;
+    float aspect = resolution.x / max(resolution.y, 1.0);
+    float2 p = uv - 0.5;
+    p.x *= aspect;
+    float t = time * 0.06;
+
+    float3 paper = mix(float3(0.84, 0.89, 0.55), float3(0.91, 0.93, 0.68), uv.y);
+    paper += (noise(uv * 25.0) - 0.5) * 0.022;
+
+    float plant = 0.0;
+    plant += 0.92 * flowerCluster(p, float2(0.175, -0.330), 0.205, 0.16);
+    plant += 0.86 * flowerCluster(p, float2(-0.200, 0.015), 0.178, -0.44);
+    plant += 0.95 * flowerCluster(p, float2(-0.145, 0.350), 0.215, 0.58);
+    plant += 0.78 * flowerCluster(p, float2(0.178, 0.350), 0.160, -0.24);
+
+    plant += 0.32 * leafShape(p, float2(0.112, -0.165), 0.070, -0.70);
+    plant += 0.30 * leafShape(p, float2(-0.105, 0.145), 0.078, 0.54);
+    plant += 0.28 * leafShape(p, float2(-0.060, 0.245), 0.064, -0.52);
+
+    float centerQuiet = smoothstep(0.025, 0.130, abs(p.x));
+    plant *= 0.30 + 0.70 * centerQuiet;
+    plant = clamp(plant, 0.0, 1.0);
+
+    float stemLeft = 1.0 - smoothstep(0.0015, 0.0050, abs(p.x + 0.135 + 0.028 * sin(p.y * 4.0 + t)));
+    stemLeft *= smoothstep(0.00, 0.06, p.y) * (1.0 - smoothstep(0.42, 0.50, p.y));
+    float stemRight = 1.0 - smoothstep(0.0015, 0.0045, abs(p.x - 0.135 - 0.025 * sin(p.y * 3.6 - t)));
+    stemRight *= smoothstep(-0.30, -0.22, p.y) * (1.0 - smoothstep(0.30, 0.42, p.y));
+    float stem = max(stemLeft, stemRight) * centerQuiet;
+
+    float2 pixel = floor(uv * resolution.xy / 2.0);
+    float threshold = bayer4(pixel);
+    float grain = noise(p * 34.0 + float2(t * 0.4, -t * 0.2));
+    float density = clamp(plant * (0.45 + 0.55 * grain) + stem * 0.11, 0.0, 1.0);
+    float ditheredPlant = step(threshold, density);
+    float innerTone = clamp(plant * 0.78 + grain * 0.14, 0.0, 1.0);
+
+    float3 darkLeaf = float3(0.065, 0.155, 0.035);
+    float3 midLeaf = float3(0.20, 0.32, 0.085);
+    float3 botanical = mix(midLeaf, darkLeaf, innerTone);
+    float3 color = mix(paper, botanical, ditheredPlant * 0.90);
+
+    return half4(half3(color), 1.0);
+}
+
+fragment half4 liquidMetalFragment(VertexOut in [[stage_in]],
+                                   constant float &time [[buffer(0)]],
+                                   constant float2 &resolution [[buffer(1)]]) {
+    float2 uv = in.uv;
+    float aspect = resolution.x / max(resolution.y, 1.0);
+    float2 p = uv - 0.5;
+    p.x *= aspect;
+    float t = time * 0.14;
+
+    float3 base = mix(float3(0.67, 0.67, 0.66), float3(0.88, 0.87, 0.84), uv.y);
+    base += (noise(uv * 18.0) - 0.5) * 0.018;
+
+    float2 c = float2(0.0, -0.02 + 0.010 * sin(t));
+    float2 q = p - c;
+    q.x += 0.050 * sin(q.y * 5.0 + t * 1.8);
+    q.y += 0.022 * sin(q.x * 8.0 - t);
+    float d = length(q * float2(0.78, 1.08));
+
+    float disc = 1.0 - smoothstep(0.27, 0.40, d);
+    float rim = 1.0 - smoothstep(0.006, 0.034, abs(d - 0.37));
+    float innerShadow = smoothstep(0.28, 0.37, d) * (1.0 - smoothstep(0.40, 0.52, d));
+    float specular = pow(max(0.0, 1.0 - length(q - float2(-0.09, -0.13)) * 3.0), 4.0);
+    float darkEdge = smoothstep(0.28, 0.41, d) * disc;
+
+    float3 silver = mix(float3(0.50, 0.50, 0.50), float3(0.94, 0.94, 0.91), clamp(q.y + 0.62, 0.0, 1.0));
+    silver += float3(0.38) * sin((q.x - q.y) * 8.0 + t) * 0.10;
+
+    float3 color = base;
+    color = mix(color, silver * 0.70, innerShadow * 0.30);
+    color = mix(color, silver, disc * 0.20);
+    color += float3(1.0, 0.98, 0.88) * rim * 0.44;
+    color += float3(0.32, 0.20, 0.07) * rim * smoothstep(0.02, 0.32, q.x + q.y) * 0.75;
+    color += float3(1.0) * specular * 0.34;
+    color -= float3(0.16) * darkEdge;
+
+    return half4(half3(color), 1.0);
+}
