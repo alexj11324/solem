@@ -35,6 +35,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var editingDuration: DurationField?
     @State private var showingThemes = false
+    @State private var showingPricing = false
 
     private var theme: SolemTheme { store.settings.theme }
 
@@ -74,6 +75,21 @@ struct SettingsView: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Close", systemImage: "xmark") { dismiss() }
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showingPricing = true
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "sun.max.fill").foregroundStyle(.orange)
+                        Text("Pro").fontWeight(.semibold)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Solem Pro pricing")
+            }
+        }
+        .fullScreenCover(isPresented: $showingPricing) {
+            PricingView()
         }
         .sheet(item: $editingDuration) { field in
             DurationEditView(field: field, value: $store.settings[dynamicMember: field.key])
@@ -107,7 +123,7 @@ struct SettingsView: View {
             .padding(22)
             .frame(minHeight: 110)
             .background {
-                ThemePreview(theme: theme, isCovered: showingThemes || editingDuration != nil)
+                ThemePreview(theme: theme, isCovered: showingThemes || showingPricing || editingDuration != nil)
                     .overlay {
                         LinearGradient(
                             colors: [.black.opacity(0.82), .black.opacity(0.50), .black.opacity(0.15)],

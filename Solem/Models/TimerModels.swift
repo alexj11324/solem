@@ -25,7 +25,7 @@ enum TimerMode: String, Codable, CaseIterable, Identifiable {
 }
 
 enum SolemTheme: String, Codable, CaseIterable, Identifiable {
-    case dusk
+    case simplexNoise
     case paperTexture
     case flutedGlass
     case water
@@ -49,20 +49,20 @@ enum SolemTheme: String, Codable, CaseIterable, Identifiable {
     case waves
     case neuroNoise
     case perlinNoise
-    case simplexNoise
     case voronoi
     case pulsingBorder
     case metaballs
     case colorPanels
     case smokeRing
     case godRays
+    case dusk
 
     var id: String { rawValue }
 
     init(from decoder: Decoder) throws {
         // Earlier versions stored the botanical theme as "dithering".
         let value = try decoder.singleValueContainer().decode(String.self)
-        self = value == "dithering" ? .imageDithering : SolemTheme(rawValue: value) ?? .dusk
+        self = value == "dithering" ? .imageDithering : SolemTheme(rawValue: value) ?? PomodoroSettings.defaults.theme
     }
 
     var displayName: String {
@@ -177,7 +177,7 @@ struct PomodoroSettings: Codable, Equatable {
     var autoStartBreaks = true
     var autoStartFocus = false
     var soundAndHaptics = true
-    var theme = SolemTheme.dusk
+    var theme = SolemTheme.simplexNoise
 
     static let defaults = PomodoroSettings()
 }
