@@ -11,22 +11,35 @@ struct TimerLiveActivity: Widget {
             let display = context.currentDisplay
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    PhaseIcon(display: display).padding(.leading, 4)
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 5) {
+                            Image(systemName: display.symbol)
+                            Text(display.mode.title)
+                        }
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(display.tint)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+
+                        ClockText(display: display)
+                            .font(.system(size: 32, weight: .semibold, design: .rounded))
+                    }
+                    .frame(width: 112, alignment: .leading)
+                    .padding(.leading, 8)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    ClockText(display: display)
-                        .font(.system(size: 28, weight: .medium, design: .rounded))
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 114, alignment: .trailing)
-                        .padding(.trailing, 4)
+                    IslandTimingDetail(display: display)
+                        .frame(height: 60, alignment: .trailing)
+                        .padding(.trailing, 8)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(alignment: .leading, spacing: 9) {
-                        Text(display.title).font(.headline)
-                        SessionProgress(display: display)
+                    if case .countdown(let start, let end) = display.clock {
+                        ProgressView(timerInterval: start...end, countsDown: false)
+                            .labelsHidden()
+                            .tint(display.tint)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 8)
                 }
             } compactLeading: {
                 Image(systemName: display.symbol).foregroundStyle(display.tint)
@@ -106,26 +119,28 @@ private extension TimerDisplay {
     }
 }
 
-private struct PhaseIcon: View {
+private struct IslandTimingDetail: View {
     let display: TimerDisplay
 
     var body: some View {
-        Image(systemName: display.symbol)
-            .font(.title3.weight(.semibold))
-            .foregroundStyle(display.tint)
-            .frame(width: 40, height: 40)
-            .background(display.tint.opacity(0.17), in: Circle())
-    }
-}
-
-private struct SessionProgress: View {
-    let display: TimerDisplay
-
-    var body: some View {
-        if case .countdown(let start, let end) = display.clock {
-            ProgressView(timerInterval: start...end, countsDown: false)
-                .labelsHidden()
-                .tint(display.tint)
+        VStack(alignment: .trailing, spacing: 4) {
+            switch display.clock {
+            case .countdown(_, let end):
+                Text("Ends at").foregroundStyle(.secondary)
+                Text(end, style: .time).font(.headline)
+            case .elapsed(let start):
+                Text("Started at").foregroundStyle(.secondary)
+                Text(start, style: .time).font(.headline)
+            case .paused:
+                Text("Paused").foregroundStyle(display.tint)
+            case .complete:
+                Text("Complete").foregroundStyle(display.tint)
+            case .ready:
+                EmptyView()
+            }
         }
+        .font(.subheadline)
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
     }
 }
