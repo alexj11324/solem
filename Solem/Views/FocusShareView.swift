@@ -1,0 +1,171 @@
+import SwiftUI
+
+struct FocusShareView: View {
+    @Environment(\.dismiss) private var dismiss
+    let session: FocusSession
+    let history: FocusHistory
+    @State private var milestone: Bool
+    @State private var image: UIImage?
+
+    init(session: FocusSession, history: FocusHistory) {
+        self.session = session
+        self.history = history
+        _milestone = State(initialValue: FocusHistory.milestones.contains(session.id))
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 24) {
+                    if FocusHistory.milestones.contains(session.id) {
+                        Picker("Card", selection: $milestone) {
+                            Text("Milestone").tag(true)
+                            Text("Session").tag(false)
+                        }
+                        .pickerStyle(.segmented)
+                    }
+                    if let image {
+                        let preview = Image(uiImage: image)
+                        preview.resizable()
+                            .scaledToFit()
+                            .clipShape(RoundedRectangle(cornerRadius: 20))
+                            .accessibilityLabel(card.description)
+                        ShareLink(item: preview, preview: SharePreview("Solem", image: preview)) {
+                            Label("Share image", systemImage: "square.and.arrow.up")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.large)
+                        .tint(Color(uiColor: .label))
+                        .foregroundStyle(Color(uiColor: .systemBackground))
+                    } else {
+                        ContentUnavailableView("Couldn’t create card", systemImage: "photo")
+                    }
+                }
+                .frame(maxWidth: 420)
+                .padding(24)
+                .frame(maxWidth: .infinity)
+            }
+            .navigationTitle("Share focus")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close", systemImage: "xmark") { dismiss() }
+                }
+            }
+            .onChange(of: milestone, initial: true) {
+                let renderer = ImageRenderer(content: card)
+                renderer.scale = 3
+                image = renderer.uiImage
+            }
+        }
+    }
+
+    private var card: FocusCard {
+        let sessions = milestone ? Array(history.sessions.prefix { $0.id <= session.id }) : [session]
+        return FocusCard(session: session, sessions: sessions, milestone: milestone)
+    }
+}
+
+private struct FocusCard: View {
+    let session: FocusSession
+    let sessions: [FocusSession]
+    let milestone: Bool
+
+    private var title: String {
+        guard milestone else { return "Focus session" }
+        return session.id == 1 ? "First focus session" : "\(session.id) focus sessions"
+    }
+
+    var description: String {
+        "\(title), \(sessions.focusTime), \(session.end.formatted(date: .abbreviated, time: .omitted))"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Image(.solemMark)
+                    .resizable()
+                    .frame(width: 30, height: 30)
+                    .clipShape(RoundedRectangle(cornerRadius: 7))
+                Text("Solem").font(.system(size: 22, weight: .semibold))
+                Spacer()
+                Text(session.end.formatted(date: .abbreviated, time: .omitted))
+                    .font(.system(size: 15, weight: .medium))
+            }
+            if milestone {
+                Spacer()
+            } else {
+                Spacer().frame(height: 150)
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                Text(timeLabel)
+                Text(title).font(.system(size: 23, weight: .medium))
+                if milestone && sessions.count < session.id {
+                    Text("Time recorded for \(sessions.count) of \(session.id) sessions")
+                        .font(.system(size: 15))
+                }
+            }
+            Spacer()
+            if milestone {
+                collection
+            } else {
+                let sameDay = Calendar.current.isDate(session.start, inSameDayAs: session.end)
+                let format = Date.IntervalFormatStyle().hour().minute()
+                Text((session.start..<session.end).formatted(sameDay ? format : format.month().day()))
+                    .font(.system(size: 16, weight: .medium))
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.42)
+        .foregroundStyle(Color(red: 0.103, green: 0.099, blue: 0.092))
+        .padding(36)
+        .frame(width: 420, height: 525)
+        .background {
+            Color(red: 0.961, green: 0.956, blue: 0.938)
+            if !milestone {
+                if session.theme == .amberSun {
+                    Image(.amberCard).resizable()
+                } else {
+                    ThemeOrb(theme: session.theme, size: 132)
+                        .offset(x: 108, y: -120)
+                }
+            }
+        }
+    }
+
+    private var timeLabel: AttributedString {
+        let seconds = Int(sessions.reduce(0) { $0 + $1.duration })
+        func component(_ value: Int, _ unit: String) -> AttributedString {
+            var number = AttributedString(String(value))
+            number.font = .system(size: 94, weight: .light)
+            number.tracking = -4
+            var suffix = AttributedString(" " + unit)
+            suffix.font = .system(size: 42)
+            return number + suffix
+        }
+        if seconds < 60 { return component(seconds, "sec") }
+        let minutes = seconds / 60 % 60
+        if seconds < 3600 { return component(minutes, "min") }
+        let hours = component(seconds / 3600, "h")
+        if minutes == 0 { return hours }
+        return hours + AttributedString("   ") + component(minutes, "min")
+    }
+
+    private var collection: some View {
+        let columns = sessions.count <= 10 ? 5 : sessions.count <= 50 ? 10 : 15
+        let gap: CGFloat = columns == 5 ? 12 : 4
+        let size = (348 + gap) / CGFloat(columns) - gap
+        return Grid(horizontalSpacing: gap, verticalSpacing: gap) {
+            ForEach(Array(stride(from: 0, to: sessions.count, by: columns)), id: \.self) { start in
+                GridRow {
+                    ForEach(sessions[start...].prefix(columns)) { item in
+                        ThemeOrb(theme: item.theme, size: size)
+                    }
+                }
+            }
+        }
+        .padding(.bottom, 12)
+    }
+}

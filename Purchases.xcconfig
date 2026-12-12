@@ -1,0 +1,2 @@
+// Local public SDK identifiers can also be supplied as Xcode build settings.
+#include? "Purchases.local.xcconfig"
