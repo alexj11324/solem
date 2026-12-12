@@ -62,6 +62,7 @@ extension TimerDisplay {
     private var artwork: (image: ImageResource, accent: UInt32) {
         switch theme ?? .dusk {
         case .dusk: return (.focusOrb, 0xFFA646)
+        case .amberSun: return (.amberSunOrb, 0xFFBC54)
         case .paperTexture: return (.paperTextureOrb, 0xFFC469)
         case .flutedGlass: return (.flutedGlassOrb, 0xFFCD77)
         case .water: return (.waterOrb, 0xAEE5FF)

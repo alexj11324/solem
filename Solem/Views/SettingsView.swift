@@ -103,14 +103,16 @@ struct SettingsView: View {
     }
 
     private var themeBanner: some View {
-        Button {
+        let showsSun = theme == .amberSun
+        let ink = showsSun ? Color.black : Color.white
+        return Button {
             showingThemes = true
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Theme")
                         .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(ink.opacity(0.8))
                     Text(theme.displayName)
                         .font(.title3.weight(.semibold))
                 }
@@ -119,16 +121,18 @@ struct SettingsView: View {
                     .font(.subheadline.weight(.semibold))
             }
             .multilineTextAlignment(.leading)
-            .foregroundStyle(.white)
+            .foregroundStyle(ink)
             .padding(22)
             .frame(minHeight: 110)
             .background {
                 ThemePreview(theme: theme, isCovered: showingThemes || showingPricing || editingDuration != nil)
                     .overlay {
-                        LinearGradient(
-                            colors: [.black.opacity(0.82), .black.opacity(0.50), .black.opacity(0.15)],
-                            startPoint: .leading, endPoint: .trailing
-                        )
+                        if !showsSun {
+                            LinearGradient(
+                                colors: [.black.opacity(0.82), .black.opacity(0.50), .black.opacity(0.15)],
+                                startPoint: .leading, endPoint: .trailing
+                            )
+                        }
                     }
                     .allowsHitTesting(false)
             }

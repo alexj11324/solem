@@ -22,7 +22,7 @@ vertex VertexOut solemVertex(uint vertexID [[vertex_id]]) {
     return out;
 }
 
-static float duskGrain(float2 p) {
+static float filmGrain(float2 p) {
     p = fract(p * float2(234.34, 435.345));
     p += dot(p, p + 34.23);
     return fract(p.x * p.y);
@@ -63,8 +63,44 @@ fragment half4 duskFragment(VertexOut in [[stage_in]],
     color = mix(color, float3(0.14, 0.27, 0.21), 0.90 * fade * exp(-shadow * shadow * 108.0));
     float edge = curve + 0.08;
     color = mix(color, float3(1.0, 0.69, 0.52), fade * 0.66 * exp(-edge * edge * 95.0));
-    float grain = duskGrain(floor(uv * resolution)) - 0.5;
+    float grain = filmGrain(floor(uv * resolution)) - 0.5;
     return half4(half3(color + grain * 0.055), 1.0);
+}
+
+// Amber Sun. Each rib bends the view more strongly near its edges.
+static float3 amberDisc(float3 background, float2 offset, float radius) {
+    float2 p = offset / radius;
+    float warmth = smoothstep(0.0, 1.2, p.y - 0.22 * p.x);
+    float3 amber = mix(float3(1.0, 0.59, 0.015), float3(0.40, 0.25, 0.045), warmth);
+    float2 d = p * float2(1.0, 0.88);
+    return mix(background, amber, 1.0 - smoothstep(0.32, 1.36, length(d)));
+}
+
+fragment half4 amberSunFragment(VertexOut in [[stage_in]],
+                                constant float &time [[buffer(0)]],
+                                constant float2 &resolution [[buffer(1)]]) {
+    float2 uv = in.uv;
+    float2 size = resolution / min(resolution.x, resolution.y);
+    float2 p = uv * size;
+    float drift = 0.043 * sin(time * 0.32);
+    float rib = fract(p.x * (size.x > 1.0 ? 13.0 : 27.0)) * 2.0 - 1.0;
+    float bend = rib * abs(rib);
+    float3 color = mix(float3(0.99, 0.966, 0.953), float3(0.94, 0.88, 0.80), uv.y);
+
+    if (size.x > 1.0) {
+        // Keep one sun on the right of the short Settings banner.
+        p.x += 0.27 * bend;
+        color = amberDisc(float3(0.985, 0.955, 0.94), p - float2(size.x * 0.77 + drift, 0.50), 0.33);
+    } else {
+        p.x += 0.15 * bend;
+        color = amberDisc(color, p - float2(0.82 + drift, size.y * 0.21), 0.225);
+        color = amberDisc(color, p - float2(0.14 - drift, size.y * 0.70), 0.245);
+        color = amberDisc(color, p - float2(0.80 - drift, size.y * 0.58), 0.126);
+        color = amberDisc(color, p - float2(0.73 + drift, size.y * 0.94), 0.235);
+        color += 0.032 * rib;
+    }
+    color += 0.025 * (filmGrain(floor(uv * resolution)) - 0.5);
+    return half4(half3(color), 1.0);
 }
 
 // Paper Shaders 0.0.84, Copyright Lost Coast Labs, Inc. Apache-2.0 (PaperShaders.txt).

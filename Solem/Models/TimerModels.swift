@@ -26,6 +26,7 @@ enum TimerMode: String, Codable, CaseIterable, Identifiable {
 
 enum SolemTheme: String, Codable, CaseIterable, Identifiable {
     case simplexNoise
+    case amberSun
     case paperTexture
     case flutedGlass
     case water
@@ -68,6 +69,7 @@ enum SolemTheme: String, Codable, CaseIterable, Identifiable {
     var displayName: String {
         switch self {
         case .dusk: return "Dusk"
+        case .amberSun: return "Amber Sun"
         case .paperTexture: return "Paper Texture"
         case .flutedGlass: return "Fluted Glass"
         case .water: return "Water"
@@ -116,7 +118,7 @@ enum SolemTheme: String, Codable, CaseIterable, Identifiable {
 
     var isDark: Bool {
         switch self {
-        case .paperTexture, .flutedGlass, .water, .imageDithering, .halftoneDots, .halftoneCmyk,
+        case .amberSun, .paperTexture, .flutedGlass, .water, .imageDithering, .halftoneDots, .halftoneCmyk,
              .lensDistortion, .liquidMetal, .gemSmoke, .meshGradient, .staticMeshGradient, .simplexNoise, .voronoi:
             return false
         default: return true
@@ -130,7 +132,7 @@ enum SolemTheme: String, Codable, CaseIterable, Identifiable {
         case .dusk: return Color(red: 1.0, green: 0.57, blue: 0.41)
         case .meshGradient, .staticMeshGradient, .swirl, .simplexNoise: return .pink
         case .water, .dithering, .neuroNoise, .spiral, .staticRadialGradient: return .blue
-        case .dotOrbit, .waves, .voronoi, .metaballs: return .orange
+        case .amberSun, .dotOrbit, .waves, .voronoi, .metaballs: return .orange
         case .smokeRing, .dotGrid, .liquidMetal, .halftoneDots, .gemSmoke: return .gray
         default: return .purple
         }
@@ -139,6 +141,7 @@ enum SolemTheme: String, Codable, CaseIterable, Identifiable {
     var base: Color {
         switch self {
         case .dusk: return Color(red: 0.46, green: 0.32, blue: 0.37)
+        case .amberSun: return Color(red: 0.98, green: 0.95, blue: 0.92)
         case .meshGradient, .staticMeshGradient: return Color(red: 0.88, green: 0.76, blue: 1)
         case .simplexNoise: return Color(red: 1, green: 0.82, blue: 0.88)
         case .voronoi: return Color(red: 1, green: 0.90, blue: 0.24)
