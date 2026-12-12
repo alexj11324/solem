@@ -50,7 +50,6 @@ struct TimerHomeView: View {
                     controls
                         .font(.title2.weight(.semibold))
                         .foregroundStyle(theme.foreground)
-                        .timerButtonStyle()
                         .position(x: geometry.size.width / 2, y: controlTop + 64)
                 }
             }
@@ -320,26 +319,29 @@ struct TimerHomeView: View {
                     Text("Focus for at least \(PomodoroSettings.minimumFocusMinutes) minutes to count this session. Giving up discards it.")
                 }
             }
+            .timerButtonStyle()
         } else if store.mode == .focus && store.isRunning {
             giveUpButton
+                .timerButtonStyle()
         } else {
             HStack(spacing: 18) {
                 Button(action: store.toggleRunning) {
                     Image(systemName: store.isRunning ? "pause.fill" : "play.fill")
-                        .frame(width: 54, height: 44)
-                        .contentShape(Rectangle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
                 }
                 .accessibilityLabel(store.isRunning ? "Pause timer" : store.hasStarted ? "Resume timer" : "Start timer")
 
                 if store.mode != .focus && store.hasStarted {
                     Button(action: store.finishBreak) {
                         Image(systemName: "checkmark")
-                            .frame(width: 54, height: 44)
-                            .contentShape(Rectangle())
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
                     }
                     .accessibilityLabel("Finish break")
                 }
             }
+            .timerButtonStyle(shape: .circle)
         }
     }
 
