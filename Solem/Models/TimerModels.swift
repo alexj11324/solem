@@ -146,7 +146,8 @@ enum SolemTheme: String, Codable, CaseIterable, Identifiable {
 }
 
 struct PomodoroSettings: Codable, Equatable {
-    static let focusRange = 5...180
+    static let minimumFocusMinutes = 5
+    static let focusRange = minimumFocusMinutes...180
     static let unlimited = 0
 
     static func adjustedFocus(_ minutes: Int, by step: Int) -> Int {

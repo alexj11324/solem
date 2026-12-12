@@ -7,6 +7,7 @@ struct TimerHomeView: View {
     @State private var isShowingSettings = false
     @State private var sharedSession: FocusSession?
     @State private var isConfirmingGiveUp = false
+    @State private var isShowingMinimumDuration = false
     @State private var isEditingFocus = false
     @State private var focusMinutes = 25
     @State private var dragOrigin: Int?
@@ -304,12 +305,20 @@ struct TimerHomeView: View {
         if store.countUpStart != nil {
             HStack(spacing: 18) {
                 giveUpButton
-                Button(action: store.finishCountUp) {
+                Button {
+                    isShowingMinimumDuration = !store.finishCountUp()
+                } label: {
                     Image(systemName: "checkmark")
                         .frame(width: 54, height: 44)
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Complete focus")
+                .alert("Keep focusing?", isPresented: $isShowingMinimumDuration) {
+                    Button("Keep Focusing", role: .cancel) {}
+                    Button("Give Up", role: .destructive, action: store.giveUp)
+                } message: {
+                    Text("Focus for at least \(PomodoroSettings.minimumFocusMinutes) minutes to count this session. Giving up discards it.")
+                }
             }
         } else if store.mode == .focus && store.isRunning {
             giveUpButton

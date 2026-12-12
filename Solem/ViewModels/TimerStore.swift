@@ -108,6 +108,10 @@ final class TimerStore: ObservableObject {
     func giveUp() {
         refreshFromClock()
         guard mode == .focus, hasStarted else { return }
+        resetFocus()
+    }
+
+    private func resetFocus() {
         completionNotice = nil
         countUpStart = nil
         ticker?.invalidate()
@@ -121,9 +125,9 @@ final class TimerStore: ObservableObject {
         persistNow()
     }
 
-    func finishCountUp() {
-        guard countUpStart != nil else { return }
-        transitionToNextSession(notify: true)
+    func finishCountUp(at date: Date = .now) -> Bool {
+        guard countUpStart != nil else { return false }
+        return transitionToNextSession(notify: true, at: date)
     }
 
     func finishBreak() {
@@ -238,14 +242,20 @@ final class TimerStore: ObservableObject {
         }
     }
 
-    private func transitionToNextSession(notify: Bool) {
+    @discardableResult
+    private func transitionToNextSession(notify: Bool, at date: Date = .now) -> Bool {
         let completedMode = mode
         if completedMode == .focus {
-            let end = endDate ?? Date()
+            let end = endDate ?? date
             let duration = countUpStart.map { end.timeIntervalSince($0) } ?? countdownDuration
+            guard duration >= TimeInterval(PomodoroSettings.minimumFocusMinutes * 60) else {
+                // An early count-up can continue. An expired, shorter legacy countdown cannot.
+                if countUpStart == nil { resetFocus() }
+                return false
+            }
             completedFocusSessions += 1
             history.sessions.append(FocusSession(id: completedFocusSessions, end: end,
-                                                 duration: max(0, duration), theme: settings.theme))
+                                                 duration: duration, theme: settings.theme))
         }
         countUpStart = nil
         ticker?.invalidate()
@@ -277,6 +287,7 @@ final class TimerStore: ObservableObject {
             updateIdleTimer()
             persistNow()
         }
+        return true
     }
 
     private func presentCompletionNotice(for completedMode: TimerMode) {
