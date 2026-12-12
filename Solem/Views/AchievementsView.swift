@@ -18,6 +18,7 @@ private struct AchievementList: View {
     let error: String?
     @State private var chosenAward: FocusMilestone?
     @State private var selection: FocusSession?
+    @State private var selectedInterval: DateInterval?
 
     private var featured: FocusMilestone {
         chosenAward ?? FocusMilestone.allCases.last { $0.rawValue <= total } ?? .first
@@ -158,19 +159,19 @@ private struct AchievementList: View {
     }
 
     private var statistics: some View {
-        let week = history.thisWeek(at: .now)
         let days = history.streak(at: .now)
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 22))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
         return VStack(alignment: .leading, spacing: 14) {
+            FocusChart(history: history, selectedInterval: $selectedInterval)
+            Divider()
             layout {
-                statistic("This week", sessions: week, count: week.count)
                 statistic("All time", sessions: history.sessions, count: total)
-            }
-            if days > 0 {
-                Label("\(days)-day streak", systemImage: "flame.fill")
-                    .font(.subheadline.weight(.medium))
-                    .tint(.orange)
+                if days > 0 {
+                    Label("\(days)-day streak", systemImage: "flame.fill")
+                        .font(.subheadline.weight(.medium))
+                        .tint(.orange)
+                }
             }
             if total > history.sessions.count {
                 Text("Earlier sessions count toward milestones. Time, streaks and cards start with your first recorded session.")
@@ -197,15 +198,20 @@ private struct AchievementList: View {
     }
 
     private var sessionHistory: some View {
-        LazyVStack(alignment: .leading, spacing: 18) {
+        let sessions = selectedInterval.map { interval in
+            history.sessions.filter { $0.end >= interval.start && $0.start < interval.end }
+        } ?? history.sessions
+        return LazyVStack(alignment: .leading, spacing: 18) {
             Text("Focus history")
                 .font(.title3.bold())
                 .accessibilityAddTraits(.isHeader)
-            if history.sessions.isEmpty {
+            if selectedInterval != nil && sessions.isEmpty {
+                Text("No focus sessions in this interval.").foregroundStyle(.secondary)
+            } else if sessions.isEmpty {
                 Text("Complete a focus session to see your first card.")
                     .foregroundStyle(.secondary)
             }
-            ForEach(history.sessions.reversed()) { session in
+            ForEach(sessions.reversed()) { session in
                 Button {
                     selection = session
                 } label: {
@@ -272,11 +278,14 @@ private struct AwardMedallion: View {
 
 extension Array where Element == FocusSession {
     var focusTime: String {
-        let seconds = reduce(0) { $0 + $1.duration }
-        let units: Set<Duration.UnitsFormatStyle.Unit> = seconds < 60 ? [.seconds] : [.hours, .minutes]
-        return Duration.seconds(seconds.rounded(.down)).formatted(.units(allowed: units, width: .abbreviated,
-                                                                         fractionalPart: .hide(rounded: .down)))
+        formattedFocusTime(reduce(0) { $0 + $1.duration })
     }
+}
+
+func formattedFocusTime(_ seconds: TimeInterval) -> String {
+    let units: Set<Duration.UnitsFormatStyle.Unit> = seconds > 0 && seconds < 60 ? [.seconds] : [.hours, .minutes]
+    return Duration.seconds(seconds.rounded(.down)).formatted(.units(allowed: units, width: .abbreviated,
+                                                                     fractionalPart: .hide(rounded: .down)))
 }
 
 struct ThemeOrb: View {
