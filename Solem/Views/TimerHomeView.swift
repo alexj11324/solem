@@ -142,7 +142,8 @@ struct TimerHomeView: View {
                 .accessibilityValue(durationLabel(minutes))
                 .accessibilityAction { beginEditing() }
         } else {
-            GlassCountdown(seconds: max(Int(store.remaining.rounded(.up)), 0), width: width, theme: theme)
+            GlassCountdown(seconds: max(Int(store.remaining.rounded(.up)), 0),
+                           remainingFraction: store.remainingFraction, width: width, theme: theme)
         }
     }
 

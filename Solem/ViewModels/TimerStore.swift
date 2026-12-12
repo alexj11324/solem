@@ -139,13 +139,21 @@ final class TimerStore: ObservableObject {
         surfaces.syncActivity(display)
     }
 
+    private var countdownDuration: TimeInterval {
+        sessionDuration ?? mode.duration(using: settings)
+    }
+
+    var remainingFraction: Double? {
+        guard hasStarted, countUpStart == nil, countdownDuration > 0 else { return nil }
+        return min(1, max(0, remaining / countdownDuration))
+    }
+
     private var display: TimerDisplay {
         let clock: TimerDisplay.Clock
         if let countUpStart {
             clock = .elapsed(since: countUpStart)
         } else if let endDate {
-            let duration = sessionDuration ?? mode.duration(using: settings)
-            clock = .countdown(start: endDate.addingTimeInterval(-duration), end: endDate)
+            clock = .countdown(start: endDate.addingTimeInterval(-countdownDuration), end: endDate)
         } else {
             let seconds = max(0, Int(remaining.rounded(.up)))
             clock = hasStarted ? .paused(seconds: seconds) : .ready(seconds: seconds)

@@ -7,6 +7,7 @@ struct GlassCountdown: View {
     let seconds: Int
     var isUnlimited = false
     var isElapsed = false
+    var remainingFraction: Double?
     let width: CGFloat
     let theme: SolemTheme
 
@@ -20,6 +21,13 @@ struct GlassCountdown: View {
             .minimumScaleFactor(0.6)
             .padding(.horizontal, width * 0.075)
             .frame(width: width, height: width * 0.40)
+            .overlay(alignment: .bottom) {
+                if let remainingFraction {
+                    remainingTicks(fraction: remainingFraction)
+                        .padding(.bottom, width * 0.04)
+                        .accessibilityHidden(true)
+                }
+            }
             .accessibilityLabel(isElapsed ? "Elapsed time" : "Time remaining")
             .accessibilityValue(isUnlimited ? "Unlimited" : Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds])))
         if reduceTransparency || contrast == .increased {
@@ -35,6 +43,18 @@ struct GlassCountdown: View {
             time.foregroundStyle(theme.foreground)
                 .solemGlassEffect(in: shape)
         }
+    }
+
+    private func remainingTicks(fraction: Double) -> some View {
+        let count = 40
+        let filled = Int((fraction * Double(count)).rounded(.up))
+        return HStack(spacing: width * 0.0105) {
+            ForEach(0..<count, id: \.self) { index in
+                Capsule()
+                    .fill(theme.foreground.opacity(index < filled ? 0.8 : 0.18))
+            }
+        }
+        .frame(width: width * 0.74, height: width * 0.023)
     }
 }
 
