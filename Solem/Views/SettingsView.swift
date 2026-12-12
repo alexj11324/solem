@@ -11,7 +11,7 @@ private struct DurationField: Identifiable {
 
     static let fields = [
         DurationField(title: "Focus", symbol: "timer", key: \.focusMinutes,
-                      range: PomodoroSettings.focusRange, presets: [15, 25, 45, 60]),
+                      range: PomodoroSettings.focusRange, presets: [PomodoroSettings.unlimited, 15, 25, 45, 60]),
         DurationField(title: "Short break", symbol: "cup.and.saucer.fill", key: \.shortBreakMinutes,
                       range: 1...60, presets: [3, 5, 10, 15]),
         DurationField(title: "Long break", symbol: "leaf.fill", key: \.longBreakMinutes,
@@ -21,6 +21,7 @@ private struct DurationField: Identifiable {
     ]
 
     func formatted(_ value: Int) -> String {
+        if key == \.focusMinutes && value == PomodoroSettings.unlimited { return "Unlimited" }
         if key == \.sessionsBeforeLongBreak {
             return value == 1 ? "1 session" : "\(value) sessions"
         }
@@ -41,13 +42,19 @@ struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
                 themeBanner
-                settingsGroup("Timer") {
-                    ForEach(DurationField.fields) { field in
-                        if field.id != DurationField.fields.first?.id {
-                            divider
+                VStack(alignment: .leading, spacing: 8) {
+                    settingsGroup("Timer") {
+                        ForEach(DurationField.fields) { field in
+                            if field.id != DurationField.fields.first?.id {
+                                divider
+                            }
+                            durationRow(field)
                         }
-                        durationRow(field)
                     }
+                    Text(store.settings.breakSummary)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 14)
                 }
                 settingsGroup("Preferences") {
                     preference("Auto-start breaks", symbol: "cup.and.saucer", value: $store.settings.autoStartBreaks)
@@ -213,7 +220,7 @@ private struct ThemePicker: View {
                         } label: {
                             VStack(spacing: 9) {
                                 ThemePreview(theme: theme)
-                                    .aspectRatio(0.82, contentMode: .fit)
+                                    .aspectRatio(4.0 / 3.0, contentMode: .fit)
                                     .clipShape(RoundedRectangle(cornerRadius: 22))
                                     .overlay {
                                         if isSelected {
@@ -265,18 +272,26 @@ private struct DurationEditView: View {
                         .buttonBorderShape(.capsule)
                         .controlSize(.large)
                 }
-                Stepper(value: $value, in: field.range) {
-                    Text(field.formatted(value))
-                        .font(.title3.weight(.medium))
-                        .monospacedDigit()
+                if field.key == \.focusMinutes {
+                    Stepper {
+                        Text(field.formatted(value)).font(.title3.weight(.medium)).monospacedDigit()
+                    } onIncrement: {
+                        value = PomodoroSettings.adjustedFocus(value, by: 1)
+                    } onDecrement: {
+                        value = PomodoroSettings.adjustedFocus(value, by: -1)
+                    }
+                } else {
+                    Stepper(value: $value, in: field.range) {
+                        Text(field.formatted(value)).font(.title3.weight(.medium)).monospacedDigit()
+                    }
                 }
-                let columns = typeSize.isAccessibilitySize ? 2 : 4
+                let columns = typeSize.isAccessibilitySize ? 2 : field.presets.count
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: columns)) {
                     ForEach(field.presets, id: \.self) { preset in
                         Button {
                             value = preset
                         } label: {
-                            Text("\(preset)")
+                            Text(preset == PomodoroSettings.unlimited ? "∞" : "\(preset)")
                                 .font(.body.weight(.medium))
                                 .frame(maxWidth: .infinity, minHeight: 46)
                                 .foregroundStyle(preset == value ? Color(uiColor: .systemBackground) : .primary)

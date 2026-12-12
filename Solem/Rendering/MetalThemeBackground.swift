@@ -44,16 +44,18 @@ struct MetalThemeBackground: UIViewRepresentable {
         }
 
         let view = MTKView(frame: .zero, device: resources.device)
-        let renderer = MetalThemeRenderer(commandQueue: resources.commandQueue, pipeline: pipeline)
+        let renderer = MetalThemeRenderer(
+            commandQueue: resources.commandQueue,
+            pipeline: pipeline,
+            noiseTexture: resources.noiseTexture
+        )
+        renderer.imageTexture = resources.image(for: theme)
         view.delegate = renderer
         renderer.reduceMotion = reduceMotion
         context.coordinator.renderer = renderer
         view.isOpaque = true
         view.isUserInteractionEnabled = false
         view.preferredFramesPerSecond = isPreview ? 12 : 24
-        if isPreview {
-            view.contentScaleFactor = 1.5
-        }
         configure(view)
         return view
     }
@@ -66,7 +68,10 @@ struct MetalThemeBackground: UIViewRepresentable {
         guard let renderer = context.coordinator.renderer,
               let pipeline = ThemeResources.shared?.pipeline(for: theme) else { return }
         let needsRedraw = renderer.pipeline !== pipeline || renderer.reduceMotion != reduceMotion
-        renderer.pipeline = pipeline
+        if renderer.pipeline !== pipeline {
+            renderer.pipeline = pipeline
+            renderer.imageTexture = ThemeResources.shared?.image(for: theme)
+        }
         renderer.reduceMotion = reduceMotion
         configure(metalView)
         if needsRedraw && metalView.isPaused {
@@ -75,7 +80,12 @@ struct MetalThemeBackground: UIViewRepresentable {
     }
 
     private func configure(_ view: MTKView) {
-        let paused = reduceMotion || !isAnimating
+        // Bound fill cost on 3x displays while keeping the SwiftUI timer at native resolution.
+        let scale = min(view.traitCollection.displayScale, isPreview ? 1.5 : 2)
+        if view.contentScaleFactor != scale {
+            view.contentScaleFactor = scale
+        }
+        let paused = !theme.isAnimated || reduceMotion || !isAnimating
         if view.enableSetNeedsDisplay != paused {
             view.enableSetNeedsDisplay = paused
         }
@@ -101,13 +111,19 @@ private final class ThemeResources {
     static let shared = ThemeResources()
     let device: MTLDevice
     let commandQueue: MTLCommandQueue
+    let noiseTexture: MTLTexture
     private let library: MTLLibrary
     private let vertexFunction: MTLFunction
+    private var images: [String: MTLTexture] = [:]
     private var pipelines: [SolemTheme: MTLRenderPipelineState] = [:]
 
     private init?() {
         guard let device = MTLCreateSystemDefaultDevice(),
               let commandQueue = device.makeCommandQueue(),
+              let url = Bundle.main.url(forResource: "PaperNoise", withExtension: "png"),
+              let noiseTexture = try? MTKTextureLoader(device: device).newTexture(
+                  URL: url, options: [.SRGB: false]
+              ),
               let library = device.makeDefaultLibrary(),
               let vertexFunction = library.makeFunction(name: "solemVertex") else {
             return nil
@@ -115,7 +131,31 @@ private final class ThemeResources {
         self.device = device
         self.commandQueue = commandQueue
         self.library = library
+        self.noiseTexture = noiseTexture
         self.vertexFunction = vertexFunction
+    }
+
+    // The seven filters share one photograph. Each logo shader has its own preprocessed mask.
+    func image(for theme: SolemTheme) -> MTLTexture? {
+        let name: String
+        switch theme {
+        case .paperTexture, .flutedGlass, .water, .imageDithering, .halftoneDots, .halftoneCmyk, .lensDistortion:
+            name = "PaperFlowers"
+        case .heatmap: name = "PaperHeatmap"
+        case .liquidMetal: name = "PaperLiquidMetal"
+        case .gemSmoke: name = "PaperGemSmoke"
+        default: return nil
+        }
+        if let image = images[name] { return image }
+        let fileExtension = name == "PaperFlowers" ? "webp" : "png"
+        guard let url = Bundle.main.url(forResource: name, withExtension: fileExtension),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        let texture = try? MTKTextureLoader(device: device).newTexture(
+            cgImage: image, options: [.SRGB: false, .generateMipmaps: true]
+        )
+        images[name] = texture
+        return texture
     }
 
     func pipeline(for theme: SolemTheme) -> MTLRenderPipelineState? {
@@ -133,12 +173,15 @@ private final class ThemeResources {
 
 final class MetalThemeRenderer: NSObject, MTKViewDelegate {
     var pipeline: MTLRenderPipelineState
+    var imageTexture: MTLTexture?
     var reduceMotion = false
 
     private let commandQueue: MTLCommandQueue
+    private let noiseTexture: MTLTexture
     private let startTime = CACurrentMediaTime()
 
-    init(commandQueue: MTLCommandQueue, pipeline: MTLRenderPipelineState) {
+    init(commandQueue: MTLCommandQueue, pipeline: MTLRenderPipelineState, noiseTexture: MTLTexture) {
+        self.noiseTexture = noiseTexture
         self.commandQueue = commandQueue
         self.pipeline = pipeline
     }
@@ -163,6 +206,8 @@ final class MetalThemeRenderer: NSObject, MTKViewDelegate {
         encoder.setRenderPipelineState(pipeline)
         encoder.setFragmentBytes(&time, length: MemoryLayout<Float>.stride, index: 0)
         encoder.setFragmentBytes(&resolution, length: MemoryLayout<SIMD2<Float>>.stride, index: 1)
+        encoder.setFragmentTexture(noiseTexture, index: 0)
+        encoder.setFragmentTexture(imageTexture, index: 1)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         encoder.endEncoding()
 

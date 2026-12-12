@@ -8,6 +8,11 @@
 
 /* Begin PBXBuildFile section */
 		89956BBC34032FBD1F654539 /* PaperShaders.txt in Resources */ = {isa = PBXBuildFile; fileRef = 34048823CC6E315F639AC954 /* PaperShaders.txt */; };
+		C5A465F033D5B7041596A22E /* PaperNoise.png in Resources */ = {isa = PBXBuildFile; fileRef = 413BA0D662E3C1B3B98CE9B8 /* PaperNoise.png */; };
+		1B0C013896D98D52B8F7D381 /* PaperFlowers.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2408DE9E683908BF23029279 /* PaperFlowers.webp */; };
+		DBD0B07668529E51C2430F3E /* PaperHeatmap.png in Resources */ = {isa = PBXBuildFile; fileRef = D2B8A44F73CED50D91A9A74E /* PaperHeatmap.png */; };
+		0B1828A606381A3AF20780A0 /* PaperLiquidMetal.png in Resources */ = {isa = PBXBuildFile; fileRef = F732FD9CC32B06DCA797EB72 /* PaperLiquidMetal.png */; };
+		201C90ADBEDFA4F3D4418B4A /* PaperGemSmoke.png in Resources */ = {isa = PBXBuildFile; fileRef = A8C0108E5F4C4E2650B556F1 /* PaperGemSmoke.png */; };
 		1654255F2728259E5BA57F24 /* TimerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17C78BCA5CFFBD916F34D1A8 /* TimerStore.swift */; };
 		482B2C661D354BBB4D1DF06D /* SolemApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 588DDA4B5555D1B9E6B62A95 /* SolemApp.swift */; };
 		67BEF391EF3C6D91381DCF93 /* ThemeShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = BEBB15634C6CAD9F0B64B0A6 /* ThemeShaders.metal */; };
@@ -21,6 +26,11 @@
 
 /* Begin PBXFileReference section */
 		34048823CC6E315F639AC954 /* PaperShaders.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = PaperShaders.txt; sourceTree = "<group>"; };
+		413BA0D662E3C1B3B98CE9B8 /* PaperNoise.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperNoise.png; sourceTree = "<group>"; };
+		2408DE9E683908BF23029279 /* PaperFlowers.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = PaperFlowers.webp; sourceTree = "<group>"; };
+		D2B8A44F73CED50D91A9A74E /* PaperHeatmap.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperHeatmap.png; sourceTree = "<group>"; };
+		F732FD9CC32B06DCA797EB72 /* PaperLiquidMetal.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperLiquidMetal.png; sourceTree = "<group>"; };
+		A8C0108E5F4C4E2650B556F1 /* PaperGemSmoke.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperGemSmoke.png; sourceTree = "<group>"; };
 		0FB0F385ACC5B522A617144C /* TimerHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerHomeView.swift; sourceTree = "<group>"; };
 		17C78BCA5CFFBD916F34D1A8 /* TimerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerStore.swift; sourceTree = "<group>"; };
 		3820474C3AA054109437263B /* Solem.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Solem.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -49,6 +59,11 @@
 			children = (
 				E4EA3A6B295E7375F3494114 /* Assets.xcassets */,
 				34048823CC6E315F639AC954 /* PaperShaders.txt */,
+				413BA0D662E3C1B3B98CE9B8 /* PaperNoise.png */,
+				2408DE9E683908BF23029279 /* PaperFlowers.webp */,
+				D2B8A44F73CED50D91A9A74E /* PaperHeatmap.png */,
+				F732FD9CC32B06DCA797EB72 /* PaperLiquidMetal.png */,
+				A8C0108E5F4C4E2650B556F1 /* PaperGemSmoke.png */,
 				588DDA4B5555D1B9E6B62A95 /* SolemApp.swift */,
 				3D416518042E4BDD790E56A3 /* Models */,
 				59C2190A3ADA2B8E60090E60 /* Rendering */,
@@ -157,6 +172,11 @@
 			files = (
 				D3F6DEC05E50FB78C6D80B7B /* Assets.xcassets in Resources */,
 				89956BBC34032FBD1F654539 /* PaperShaders.txt in Resources */,
+				C5A465F033D5B7041596A22E /* PaperNoise.png in Resources */,
+				1B0C013896D98D52B8F7D381 /* PaperFlowers.webp in Resources */,
+				DBD0B07668529E51C2430F3E /* PaperHeatmap.png in Resources */,
+				0B1828A606381A3AF20780A0 /* PaperLiquidMetal.png in Resources */,
+				201C90ADBEDFA4F3D4418B4A /* PaperGemSmoke.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

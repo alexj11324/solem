@@ -22,6 +22,7 @@ final class TimerStore: ObservableObject {
         }
     }
 
+    @Published private(set) var countUpStart: Date?
     private var endDate: Date?
     private var completionNoticeToken = UUID()
     private var ticker: Timer?
@@ -31,8 +32,9 @@ final class TimerStore: ObservableObject {
 
     init() {
         settings = Self.loadSettings(key: settingsKey) ?? .defaults
+        remaining = mode.duration(using: settings)
         restoreSnapshot()
-        if isRunning {
+        if isRunning && countUpStart == nil {
             startTicker()
             tick()
         }
@@ -45,6 +47,7 @@ final class TimerStore: ObservableObject {
     }
 
     func toggleRunning() {
+        guard countUpStart == nil else { return }
         completionNotice = nil
         if settings.soundAndHaptics {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
@@ -52,7 +55,15 @@ final class TimerStore: ObservableObject {
         isRunning ? pause() : start()
     }
 
-    func start() {
+    private func start() {
+        if mode == .focus && !hasStarted && settings.focusMinutes == PomodoroSettings.unlimited {
+            countUpStart = Date()
+            isRunning = true
+            hasStarted = true
+            updateIdleTimer()
+            persistNow()
+            return
+        }
         if remaining <= 0 {
             remaining = mode.duration(using: settings)
         }
@@ -65,7 +76,7 @@ final class TimerStore: ObservableObject {
         persistNow()
     }
 
-    func pause() {
+    private func pause() {
         guard isRunning else { return }
         remaining = max(endDate?.timeIntervalSinceNow ?? remaining, 0)
         isRunning = false
@@ -81,6 +92,7 @@ final class TimerStore: ObservableObject {
         refreshFromClock()
         guard mode == .focus, hasStarted else { return }
         completionNotice = nil
+        countUpStart = nil
         ticker?.invalidate()
         ticker = nil
         endDate = nil
@@ -90,6 +102,11 @@ final class TimerStore: ObservableObject {
         remaining = mode.duration(using: settings)
         updateIdleTimer()
         persistNow()
+    }
+
+    func finishCountUp() {
+        guard countUpStart != nil else { return }
+        transitionToNextSession(notify: true)
     }
 
     func finishBreak() {
@@ -107,6 +124,7 @@ final class TimerStore: ObservableObject {
             mode: mode,
             remaining: remaining,
             endDate: endDate,
+            countUpStart: countUpStart,
             isRunning: isRunning,
             hasStarted: hasStarted,
             completedFocusSessions: completedFocusSessions
@@ -171,6 +189,7 @@ final class TimerStore: ObservableObject {
 
     private func transitionToNextSession(notify: Bool) {
         let completedMode = mode
+        countUpStart = nil
         ticker?.invalidate()
         ticker = nil
         endDate = nil
@@ -240,6 +259,12 @@ final class TimerStore: ObservableObject {
         completedFocusSessions = max(snapshot.completedFocusSessions, 0)
         hasStarted = snapshot.hasStarted
         isRunning = snapshot.isRunning
+
+        if mode == .focus, isRunning, let start = snapshot.countUpStart {
+            countUpStart = start
+            remaining = 0
+            return
+        }
 
         if snapshot.isRunning, let snapshotEndDate = snapshot.endDate {
             let timeLeft = snapshotEndDate.timeIntervalSinceNow

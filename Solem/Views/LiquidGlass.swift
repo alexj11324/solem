@@ -5,20 +5,23 @@ struct GlassCountdown: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     let seconds: Int
+    var isUnlimited = false
+    var isElapsed = false
     let width: CGFloat
     let theme: SolemTheme
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: width * 0.165, style: .continuous)
-        let time = Text(verbatim: String(format: "%02d:%02d", seconds / 60, seconds % 60))
+        let digits = String(format: "%02d:%02d", seconds / 60, seconds % 60)
+        let time = Text(verbatim: isUnlimited ? "∞" : digits)
             .font(.system(size: width * 0.312, weight: .light))
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .padding(.horizontal, width * 0.075)
             .frame(width: width, height: width * 0.40)
-            .accessibilityLabel("Time remaining")
-            .accessibilityValue(Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds])))
+            .accessibilityLabel(isElapsed ? "Elapsed time" : "Time remaining")
+            .accessibilityValue(isUnlimited ? "Unlimited" : Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds])))
         if reduceTransparency || contrast == .increased {
             time.foregroundStyle(theme.foreground)
                 .background(theme.base, in: shape)

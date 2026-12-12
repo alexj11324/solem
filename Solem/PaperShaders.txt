@@ -1,6 +1,10 @@
 Paper Shaders 0.0.84
 Copyright Lost Coast Labs, Inc. (https://paper.design)
-Adapted for Metal with custom palettes, noise and animation speeds in Solem.
+Metal ports of the gallery shaders and presets from https://github.com/paper-design/shaders.
+PaperNoise.png is the upstream noise map converted to RGBA.
+PaperFlowers.webp is docs/public/images/image-filters/0018.webp.
+PaperHeatmap.png, PaperLiquidMetal.png and PaperGemSmoke.png are masks made with
+the upstream preprocessors from docs/public/images/logos/diamond.svg.
 
 Powered by Paper Shaders:
 https://shaders.paper.design

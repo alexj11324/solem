@@ -26,90 +26,123 @@ enum TimerMode: String, Codable, CaseIterable, Identifiable {
 
 enum SolemTheme: String, Codable, CaseIterable, Identifiable {
     case dusk
+    case paperTexture
     case flutedGlass
     case water
-    case dithering
+    case imageDithering
+    case halftoneDots
+    case halftoneCmyk
+    case lensDistortion
+    case heatmap
     case liquidMetal
+    case gemSmoke
     case meshGradient
-    case godRays
-    case warp
+    case staticMeshGradient
+    case staticRadialGradient
+    case dithering = "sphereDithering"
+    case grainGradient
     case dotOrbit
-    case neuroNoise
-    case simplexNoise
+    case dotGrid
+    case warp
+    case spiral
     case swirl
+    case waves
+    case neuroNoise
+    case perlinNoise
+    case simplexNoise
+    case voronoi
+    case pulsingBorder
     case metaballs
+    case colorPanels
+    case smokeRing
+    case godRays
 
     var id: String { rawValue }
+
+    init(from decoder: Decoder) throws {
+        // Earlier versions stored the botanical theme as "dithering".
+        let value = try decoder.singleValueContainer().decode(String.self)
+        self = value == "dithering" ? .imageDithering : SolemTheme(rawValue: value) ?? .dusk
+    }
 
     var displayName: String {
         switch self {
         case .dusk: return "Dusk"
+        case .paperTexture: return "Paper Texture"
         case .flutedGlass: return "Fluted Glass"
         case .water: return "Water"
-        case .dithering: return "Botanical Dithering"
+        case .imageDithering: return "Image Dithering"
+        case .halftoneDots: return "Halftone Dots"
+        case .halftoneCmyk: return "Halftone CMYK"
+        case .lensDistortion: return "Lens Distortion"
+        case .heatmap: return "Heatmap"
         case .liquidMetal: return "Liquid Metal"
+        case .gemSmoke: return "Gem Smoke"
         case .meshGradient: return "Mesh Gradient"
-        case .godRays: return "God Rays"
-        case .warp: return "Warp"
+        case .staticMeshGradient: return "Static Mesh Gradient"
+        case .staticRadialGradient: return "Static Radial Gradient"
+        case .dithering: return "Dithering"
+        case .grainGradient: return "Grain Gradient"
         case .dotOrbit: return "Dot Orbit"
-        case .neuroNoise: return "Neuro Noise"
-        case .simplexNoise: return "Simplex Noise"
+        case .dotGrid: return "Dot Grid"
+        case .warp: return "Warp"
+        case .spiral: return "Spiral"
         case .swirl: return "Swirl"
+        case .waves: return "Waves"
+        case .neuroNoise: return "Neuro Noise"
+        case .perlinNoise: return "Perlin Noise"
+        case .simplexNoise: return "Simplex Noise"
+        case .voronoi: return "Voronoi"
+        case .pulsingBorder: return "Pulsing Border"
         case .metaballs: return "Metaballs"
+        case .colorPanels: return "Color Panels"
+        case .smokeRing: return "Smoke Ring"
+        case .godRays: return "God Rays"
         }
     }
 
     var shaderFunctionName: String {
-        rawValue + "Fragment"
+        self == .dithering ? "ditheringFragment" : rawValue + "Fragment"
+    }
+
+    var isAnimated: Bool {
+        switch self {
+        case .paperTexture, .flutedGlass, .imageDithering, .halftoneDots, .halftoneCmyk, .lensDistortion,
+             .staticMeshGradient, .staticRadialGradient, .dotGrid, .waves:
+            return false
+        default: return true
+        }
     }
 
     var isDark: Bool {
         switch self {
-        case .dusk, .godRays, .neuroNoise, .swirl: return true
-        default: return false
+        case .paperTexture, .flutedGlass, .water, .imageDithering, .halftoneDots, .halftoneCmyk,
+             .lensDistortion, .liquidMetal, .gemSmoke, .meshGradient, .staticMeshGradient, .simplexNoise, .voronoi:
+            return false
+        default: return true
         }
     }
 
-    var foreground: Color {
-        switch self {
-        case .flutedGlass, .dotOrbit: return Color(red: 0.22, green: 0.13, blue: 0.07)
-        case .water: return Color(red: 0.06, green: 0.22, blue: 0.27)
-        case .dithering: return Color(red: 0.10, green: 0.20, blue: 0.07)
-        case .meshGradient, .warp, .metaballs: return Color(red: 0.16, green: 0.08, blue: 0.21)
-        case .liquidMetal, .simplexNoise: return Color(red: 0.13, green: 0.13, blue: 0.14)
-        default: return .white
-        }
-    }
+    var foreground: Color { isDark ? .white : .black }
 
     var accent: Color {
         switch self {
         case .dusk: return Color(red: 1.0, green: 0.57, blue: 0.41)
-        case .flutedGlass: return Color(red: 0.78, green: 0.31, blue: 0.02)
-        case .water: return Color(red: 0.10, green: 0.48, blue: 0.56)
-        case .dithering: return Color(red: 0.24, green: 0.40, blue: 0.12)
-        case .liquidMetal: return Color(red: 0.30, green: 0.30, blue: 0.32)
-        case .meshGradient, .metaballs: return Color(red: 0.69, green: 0.22, blue: 0.43)
-        case .godRays, .neuroNoise: return Color(red: 0.16, green: 0.67, blue: 0.72)
-        case .warp, .swirl: return Color(red: 0.55, green: 0.37, blue: 0.85)
-        case .dotOrbit: return Color(red: 0.75, green: 0.34, blue: 0.15)
-        case .simplexNoise: return Color(red: 0.15, green: 0.40, blue: 0.55)
+        case .meshGradient, .staticMeshGradient, .swirl, .simplexNoise: return .pink
+        case .water, .dithering, .neuroNoise, .spiral, .staticRadialGradient: return .blue
+        case .dotOrbit, .waves, .voronoi, .metaballs: return .orange
+        case .smokeRing, .dotGrid, .liquidMetal, .halftoneDots, .gemSmoke: return .gray
+        default: return .purple
         }
     }
 
     var base: Color {
         switch self {
         case .dusk: return Color(red: 0.46, green: 0.32, blue: 0.37)
-        case .flutedGlass: return Color(red: 0.96, green: 0.91, blue: 0.82)
-        case .water: return Color(red: 0.70, green: 0.89, blue: 0.91)
-        case .dithering: return Color(red: 0.84, green: 0.90, blue: 0.58)
-        case .liquidMetal: return Color(red: 0.77, green: 0.77, blue: 0.76)
-        case .meshGradient, .metaballs: return Color(red: 0.98, green: 0.78, blue: 0.77)
-        case .godRays: return Color(red: 0.04, green: 0.18, blue: 0.24)
-        case .warp: return Color(red: 0.82, green: 0.74, blue: 0.98)
-        case .dotOrbit: return Color(red: 0.98, green: 0.93, blue: 0.82)
-        case .neuroNoise: return Color(red: 0.05, green: 0.17, blue: 0.17)
-        case .simplexNoise: return Color(red: 0.71, green: 0.85, blue: 0.94)
-        case .swirl: return Color(red: 0.19, green: 0.11, blue: 0.32)
+        case .meshGradient, .staticMeshGradient: return Color(red: 0.88, green: 0.76, blue: 1)
+        case .simplexNoise: return Color(red: 1, green: 0.82, blue: 0.88)
+        case .voronoi: return Color(red: 1, green: 0.90, blue: 0.24)
+        default: return isDark ? .black : .white
         }
     }
 
@@ -120,6 +153,22 @@ enum SolemTheme: String, Codable, CaseIterable, Identifiable {
 
 struct PomodoroSettings: Codable, Equatable {
     static let focusRange = 5...180
+    static let unlimited = 0
+
+    static func adjustedFocus(_ minutes: Int, by step: Int) -> Int {
+        let next = minutes + step
+        if next < focusRange.lowerBound {
+            return step > 0 ? focusRange.lowerBound : unlimited
+        }
+        return min(next, focusRange.upperBound)
+    }
+
+    var breakSummary: String {
+        if sessionsBeforeLongBreak == 1 {
+            return "Take a \(longBreakMinutes)-minute long break after every focus session."
+        }
+        return "Take a \(shortBreakMinutes)-minute break after each focus session. Every \(sessionsBeforeLongBreak) sessions, take \(longBreakMinutes) minutes instead."
+    }
 
     var focusMinutes = 25
     var shortBreakMinutes = 5
@@ -137,6 +186,7 @@ struct TimerSnapshot: Codable {
     var mode: TimerMode
     var remaining: TimeInterval
     var endDate: Date?
+    var countUpStart: Date?
     var isRunning: Bool
     var hasStarted: Bool
     var completedFocusSessions: Int
