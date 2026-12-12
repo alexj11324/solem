@@ -3,7 +3,7 @@
 ## 当前状态
 
 - PR #4（draft）：`devin/1797017112-native-pomodoro` → `main`。
-- 最近一次推送前，GitHub CI 为 3 passed、0 failed、0 pending、2 skipped。
+- 当前 GitHub CI 的 build + analyze、GitGuardian 和 Devin Review 均通过。
 - App 是原生 SwiftUI + Metal Pomodoro / focus timer，支持 iPhone 和 iPad 横竖屏。
 - 主要功能：5–180 分钟或 ∞ 正计时、40 格倒计时进度、Give Up 二次确认、短/长休息、自动开始设置、本地通知、防息屏、WidgetKit 小组件、Live Activity / Dynamic Island、统计柱状图、成就徽章、分享卡、RevenueCat Solem Pro。
 - 主题：Amber Sun、Dusk 和 30 个 Paper Shaders 主题，主题球同步到中号组件和灵动岛；系统开启 Reduce Motion 时使用静帧。
