@@ -10,6 +10,8 @@ final class TimerStore: ObservableObject {
     @Published private(set) var isRunning = false
     @Published private(set) var hasStarted = false
     @Published private(set) var completedFocusSessions = 0
+    @Published private(set) var history = FocusHistory()
+    @Published private(set) var historyError: String?
     @Published private(set) var completionNotice: String?
 
     @Published var settings: PomodoroSettings {
@@ -29,7 +31,7 @@ final class TimerStore: ObservableObject {
     private var completionNoticeToken = UUID()
     private var ticker: Timer?
     private let settingsKey = "solem.settings.v1"
-    private let snapshotKey = "solem.timerSnapshot.v1"
+    private var archiveLoaded = false
     private let completionNotificationID = "solem.sessionCompletion"
 
     init() {
@@ -172,8 +174,13 @@ final class TimerStore: ObservableObject {
             hasStarted: hasStarted,
             completedFocusSessions: completedFocusSessions
         )
-        if let data = try? JSONEncoder().encode(snapshot) {
-            UserDefaults.standard.set(data, forKey: snapshotKey)
+        if archiveLoaded {
+            do {
+                try TimerArchive(timer: snapshot, history: history).save()
+                historyError = nil
+            } catch {
+                historyError = "Couldn’t save your timer and focus history. Check your device storage."
+            }
         }
         surfaces.publish(display)
     }
@@ -233,6 +240,13 @@ final class TimerStore: ObservableObject {
 
     private func transitionToNextSession(notify: Bool) {
         let completedMode = mode
+        if completedMode == .focus {
+            let end = endDate ?? Date()
+            let duration = countUpStart.map { end.timeIntervalSince($0) } ?? countdownDuration
+            completedFocusSessions += 1
+            history.sessions.append(FocusSession(id: completedFocusSessions, end: end,
+                                                 duration: max(0, duration), theme: settings.theme))
+        }
         countUpStart = nil
         ticker?.invalidate()
         ticker = nil
@@ -248,7 +262,6 @@ final class TimerStore: ObservableObject {
 
         let shouldAutoStart: Bool
         if mode == .focus {
-            completedFocusSessions += 1
             let total = max(settings.sessionsBeforeLongBreak, 1)
             mode = completedFocusSessions % total == 0 ? .longBreak : .shortBreak
             shouldAutoStart = settings.autoStartBreaks
@@ -294,13 +307,20 @@ final class TimerStore: ObservableObject {
     }
 
     private func restoreSnapshot() {
-        guard let data = UserDefaults.standard.data(forKey: snapshotKey),
-              let snapshot = try? JSONDecoder().decode(TimerSnapshot.self, from: data) else {
+        let archive: TimerArchive?
+        do {
+            archive = try TimerArchive.load()
+            archiveLoaded = true
+        } catch {
+            historyError = "Couldn’t load your focus history. Reopen Solem before starting another session."
             return
         }
+        guard let archive else { return }
+        history = archive.history
+        let snapshot = archive.timer
 
         mode = snapshot.mode
-        sessionDuration = snapshot.sessionDuration
+        sessionDuration = snapshot.sessionDuration ?? mode.duration(using: settings)
         completedFocusSessions = max(snapshot.completedFocusSessions, 0)
         hasStarted = snapshot.hasStarted
         isRunning = snapshot.isRunning
@@ -312,14 +332,11 @@ final class TimerStore: ObservableObject {
         }
 
         if snapshot.isRunning, let snapshotEndDate = snapshot.endDate {
+            endDate = snapshotEndDate
             let timeLeft = snapshotEndDate.timeIntervalSinceNow
             if timeLeft > 0 {
-                endDate = snapshotEndDate
                 remaining = timeLeft
             } else {
-                endDate = nil
-                isRunning = false
-                hasStarted = false
                 transitionToNextSession(notify: false)
                 return
             }

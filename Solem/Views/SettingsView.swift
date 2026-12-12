@@ -43,6 +43,25 @@ struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
                 themeBanner
+                NavigationLink {
+                    AchievementsView()
+                } label: {
+                    HStack {
+                        rowLabel("Achievements", symbol: "trophy")
+                        Spacer()
+                        Text(store.completedFocusSessions.formatted())
+                            .foregroundStyle(.secondary)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .frame(minHeight: 58)
+                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
                 VStack(alignment: .leading, spacing: 8) {
                     settingsGroup("Timer") {
                         ForEach(DurationField.fields) { field in

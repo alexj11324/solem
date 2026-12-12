@@ -5,6 +5,7 @@ struct TimerHomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isShowingSettings = false
+    @State private var sharedSession: FocusSession?
     @State private var isConfirmingGiveUp = false
     @State private var isEditingFocus = false
     @State private var focusMinutes = 25
@@ -19,7 +20,7 @@ struct TimerHomeView: View {
             MetalThemeBackground(
                 theme: theme,
                 reduceMotion: reduceMotion,
-                isAnimating: scenePhase == .active && !isShowingSettings
+                isAnimating: scenePhase == .active && !isShowingSettings && sharedSession == nil
             )
             .ignoresSafeArea()
             .accessibilityHidden(true)
@@ -51,6 +52,23 @@ struct TimerHomeView: View {
                         .timerButtonStyle()
                         .position(x: geometry.size.width / 2, y: controlTop + 64)
                 }
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if store.mode != .focus, let last = store.history.sessions.last {
+                Button {
+                    sharedSession = last
+                } label: {
+                    if FocusHistory.milestones.contains(last.id) {
+                        Label(last.id == 1 ? "First session" : "\(last.id) sessions", systemImage: "trophy")
+                    } else {
+                        Label("Share focus", systemImage: "square.and.arrow.up")
+                    }
+                }
+                .font(.subheadline.weight(.medium))
+                .timerButtonStyle()
+                .controlSize(.large)
+                .padding(.bottom, 24)
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -87,7 +105,11 @@ struct TimerHomeView: View {
                 SettingsView()
             }
         }
+        .sheet(item: $sharedSession) { session in
+            FocusShareView(session: session, history: store.history)
+        }
         .onOpenURL { url in
+            sharedSession = nil
             isShowingSettings = false
             isEditingFocus = false
             store.openTimerURL(url)

@@ -10,6 +10,8 @@ targets:
     sources:
       - path: Solem
       - path: Shared/TimerDisplay.swift
+      - path: Shared/ThemeArtwork.swift
+      - path: SolemWidgets/Assets.xcassets
     dependencies:
       - target: SolemWidgets
         embed: true
@@ -38,6 +40,7 @@ targets:
     sources:
       - path: SolemWidgets
       - path: Shared/TimerDisplay.swift
+      - path: Shared/ThemeArtwork.swift
       - path: Solem/Models/TimerModels.swift
     settings:
       base:
