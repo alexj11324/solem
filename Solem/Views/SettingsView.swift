@@ -1,0 +1,354 @@
+import SwiftUI
+
+private struct DurationField: Identifiable {
+    let title: String
+    let symbol: String
+    let key: WritableKeyPath<PomodoroSettings, Int>
+    let range: ClosedRange<Int>
+    let presets: [Int]
+
+    var id: WritableKeyPath<PomodoroSettings, Int> { key }
+
+    static let fields = [
+        DurationField(title: "Focus", symbol: "timer", key: \.focusMinutes,
+                      range: PomodoroSettings.focusRange, presets: [PomodoroSettings.unlimited, 15, 25, 45, 60]),
+        DurationField(title: "Short break", symbol: "cup.and.saucer.fill", key: \.shortBreakMinutes,
+                      range: 1...60, presets: [3, 5, 10, 15]),
+        DurationField(title: "Long break", symbol: "leaf.fill", key: \.longBreakMinutes,
+                      range: 1...120, presets: [10, 15, 20, 30]),
+        DurationField(title: "Long break after", symbol: "repeat", key: \.sessionsBeforeLongBreak,
+                      range: 1...12, presets: [2, 4, 6, 8])
+    ]
+
+    func formatted(_ value: Int) -> String {
+        if key == \.focusMinutes && value == PomodoroSettings.unlimited { return "Unlimited" }
+        if key == \.sessionsBeforeLongBreak {
+            return value == 1 ? "1 session" : "\(value) sessions"
+        }
+        return "\(value) min"
+    }
+}
+
+struct SettingsView: View {
+    @EnvironmentObject private var store: TimerStore
+    @EnvironmentObject private var pro: ProStore
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dismiss) private var dismiss
+    @State private var editingDuration: DurationField?
+    @State private var showingThemes = false
+    @State private var showingPricing = false
+
+    private var theme: SolemTheme { store.settings.theme }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
+                themeBanner
+                NavigationLink {
+                    AchievementsView()
+                } label: {
+                    HStack {
+                        rowLabel("Achievements", symbol: "trophy")
+                        Spacer()
+                        Text(store.completedFocusSessions.formatted())
+                            .foregroundStyle(.secondary)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .frame(minHeight: 58)
+                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                VStack(alignment: .leading, spacing: 8) {
+                    settingsGroup("Timer") {
+                        ForEach(DurationField.fields) { field in
+                            if field.id != DurationField.fields.first?.id {
+                                divider
+                            }
+                            durationRow(field)
+                        }
+                    }
+                    Text(store.settings.breakSummary)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 14)
+                }
+                settingsGroup("Preferences") {
+                    preference("Auto-start breaks", symbol: "cup.and.saucer", value: $store.settings.autoStartBreaks)
+                    divider
+                    preference("Auto-start focus", symbol: "bolt.fill", value: $store.settings.autoStartFocus)
+                    divider
+                    preference("Sound & haptics", symbol: "speaker.wave.2.fill", value: $store.settings.soundAndHaptics)
+                }
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 18)
+        }
+        .background(Color(uiColor: colorScheme == .dark ? .systemBackground : .systemGroupedBackground))
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Close", systemImage: "xmark") { dismiss() }
+            }
+            if pro.isConfigured {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showingPricing = true
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: pro.isPro ? "checkmark.seal.fill" : "sun.max.fill").foregroundStyle(.orange)
+                            Text("Pro").fontWeight(.semibold)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(pro.isPro ? "Solem Pro active" : "Solem Pro pricing")
+                }
+            }
+        }
+        .fullScreenCover(isPresented: $showingPricing) {
+            PricingView()
+        }
+        .sheet(item: $editingDuration) { field in
+            DurationEditView(field: field, value: $store.settings[dynamicMember: field.key])
+                .presentationDetents([.height(280), .large])
+                .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showingThemes) {
+            ThemePicker(selection: $store.settings.theme)
+        }
+        .tint(.primary)
+    }
+
+    private var themeBanner: some View {
+        let showsSun = theme == .amberSun
+        let ink = showsSun ? Color.black : Color.white
+        return Button {
+            showingThemes = true
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Theme")
+                        .font(.subheadline)
+                        .foregroundStyle(ink.opacity(0.8))
+                    Text(theme.displayName)
+                        .font(.title3.weight(.semibold))
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.subheadline.weight(.semibold))
+            }
+            .multilineTextAlignment(.leading)
+            .foregroundStyle(ink)
+            .padding(22)
+            .frame(minHeight: 110)
+            .background {
+                ThemePreview(theme: theme, isCovered: showingThemes || showingPricing || editingDuration != nil)
+                    .overlay {
+                        if !showsSun {
+                            LinearGradient(
+                                colors: [.black.opacity(0.82), .black.opacity(0.50), .black.opacity(0.15)],
+                                startPoint: .leading, endPoint: .trailing
+                            )
+                        }
+                    }
+                    .allowsHitTesting(false)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 24))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func settingsGroup<Rows: View>(_ title: String, @ViewBuilder rows: () -> Rows) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+                .padding(.leading, 14)
+            VStack(spacing: 0, content: rows)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
+        }
+    }
+
+    private var divider: some View {
+        Divider().padding(.leading, 38).padding(.horizontal, 16)
+    }
+
+    private func rowLabel(_ title: String, symbol: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.body.weight(.medium))
+                .foregroundStyle(.secondary)
+                .frame(width: 26)
+                .accessibilityHidden(true)
+            Text(title)
+                .multilineTextAlignment(.leading)
+        }
+    }
+
+    private func durationRow(_ field: DurationField) -> some View {
+        let value = field.formatted(store.settings[keyPath: field.key])
+        return Button {
+            editingDuration = field
+        } label: {
+            HStack(spacing: 10) {
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        rowLabel(field.title, symbol: field.symbol).fixedSize()
+                        Spacer(minLength: 8)
+                        Text(value).foregroundStyle(.secondary).fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        rowLabel(field.title, symbol: field.symbol)
+                        Text(value).foregroundStyle(.secondary).padding(.leading, 38)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(field.title)
+        .accessibilityValue(value)
+    }
+
+    private func preference(_ title: String, symbol: String, value: Binding<Bool>) -> some View {
+        HStack(spacing: 0) {
+            Button {
+                value.wrappedValue.toggle()
+            } label: {
+                rowLabel(title, symbol: symbol)
+                    .padding(.leading, 16)
+                    .padding(.trailing, 8)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHidden(true)
+
+            Toggle(title, isOn: value)
+                .labelsHidden()
+                .tint(colorScheme == .dark && !theme.isDark ? theme.base : theme.accent)
+                .padding(.trailing, 16)
+        }
+    }
+}
+
+private struct ThemePicker: View {
+    @Environment(\.dismiss) private var dismiss
+    @Binding var selection: SolemTheme
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 14)], spacing: 22) {
+                    ForEach(SolemTheme.allCases) { theme in
+                        let isSelected = theme == selection
+                        Button {
+                            selection = theme
+                            dismiss()
+                        } label: {
+                            VStack(spacing: 9) {
+                                ThemePreview(theme: theme)
+                                    .aspectRatio(4.0 / 3.0, contentMode: .fit)
+                                    .clipShape(RoundedRectangle(cornerRadius: 22))
+                                    .overlay {
+                                        if isSelected {
+                                            RoundedRectangle(cornerRadius: 27)
+                                                .strokeBorder(.primary, lineWidth: 2)
+                                                .padding(-5)
+                                        }
+                                    }
+                                    .allowsHitTesting(false)
+                                Text(theme.displayName)
+                                    .font(.subheadline.weight(.medium))
+                                    .multilineTextAlignment(.center)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(theme.displayName)
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    }
+                }
+                .padding(18)
+            }
+            .navigationTitle("Theme")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close", systemImage: "xmark") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+private struct DurationEditView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let field: DurationField
+    @Binding var value: Int
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
+                HStack {
+                    Text(field.title)
+                        .font(.title2.weight(.semibold))
+                    Spacer()
+                    Button("Done") { dismiss() }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.large)
+                }
+                if field.key == \.focusMinutes {
+                    Stepper {
+                        Text(field.formatted(value)).font(.title3.weight(.medium)).monospacedDigit()
+                    } onIncrement: {
+                        value = PomodoroSettings.adjustedFocus(value, by: 1)
+                    } onDecrement: {
+                        value = PomodoroSettings.adjustedFocus(value, by: -1)
+                    }
+                } else {
+                    Stepper(value: $value, in: field.range) {
+                        Text(field.formatted(value)).font(.title3.weight(.medium)).monospacedDigit()
+                    }
+                }
+                let columns = typeSize.isAccessibilitySize ? 2 : field.presets.count
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: columns)) {
+                    ForEach(field.presets, id: \.self) { preset in
+                        Button {
+                            value = preset
+                        } label: {
+                            Text(preset == PomodoroSettings.unlimited ? "∞" : "\(preset)")
+                                .font(.body.weight(.medium))
+                                .frame(maxWidth: .infinity, minHeight: 46)
+                                .foregroundStyle(preset == value ? Color(uiColor: .systemBackground) : .primary)
+                                .background(Color.primary.opacity(preset == value ? 1 : 0.09), in: Capsule())
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(field.formatted(preset))
+                        .accessibilityAddTraits(preset == value ? .isSelected : [])
+                    }
+                }
+            }
+            .padding(24)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .tint(.primary)
+    }
+}

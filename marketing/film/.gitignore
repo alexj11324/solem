@@ -1,0 +1,12 @@
+node_modules
+dist
+.DS_Store
+.env
+
+# Ignore the output video from Git but not videos you import into src/.
+out
+
+# Local C++ binaries and intermediate render
+desk/render
+desk/titles
+public/desk.mp4
