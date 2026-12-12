@@ -11,38 +11,38 @@ struct TimerLiveActivity: Widget {
             let display = context.currentDisplay
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 5) {
-                            Image(systemName: display.symbol)
+                    HStack(spacing: 4) {
+                        // Leave room for the longer break titles beside the camera cutout.
+                        IslandSymbol(display: display, size: display.mode == .focus ? 54 : 36)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 1) {
                             Text(display.mode.title)
+                                .font(.system(size: 13, weight: .medium))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                            ClockText(display: display)
+                                .font(.system(size: 25, weight: .semibold, design: .rounded))
+                                .foregroundStyle(display.tint)
                         }
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(display.tint)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-
-                        ClockText(display: display)
-                            .font(.system(size: 32, weight: .semibold, design: .rounded))
+                        .frame(width: 75, alignment: .leading)
                     }
-                    .frame(width: 112, alignment: .leading)
-                    .padding(.leading, 8)
+                    .frame(height: 54)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     IslandTimingDetail(display: display)
-                        .frame(height: 60, alignment: .trailing)
+                        .frame(height: 54, alignment: .trailing)
                         .padding(.trailing, 8)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     if case .countdown(let start, let end) = display.clock {
-                        ProgressView(timerInterval: start...end, countsDown: false)
-                            .labelsHidden()
+                        RemainingTicks(interval: start...end)
                             .tint(display.tint)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
+                            .padding(.horizontal, 12)
+                            .padding(.bottom, 4)
                     }
                 }
             } compactLeading: {
-                Image(systemName: display.symbol).foregroundStyle(display.tint)
+                IslandSymbol(display: display, size: 24)
             } compactTrailing: {
                 ClockText(display: display)
                     .font(.system(.subheadline, design: .rounded, weight: .medium))
@@ -50,7 +50,7 @@ struct TimerLiveActivity: Widget {
                     .multilineTextAlignment(.trailing)
                     .frame(width: 56)
             } minimal: {
-                Image(systemName: display.symbol).foregroundStyle(display.tint)
+                IslandSymbol(display: display, size: 24)
             }
             .keylineTint(display.tint)
             .widgetURL(display.tapURL)
@@ -113,9 +113,22 @@ private extension ActivityViewContext where Attributes == SolemActivity {
     }
 }
 
-private extension TimerDisplay {
-    var tint: Color {
-        mode == .focus ? Color(red: 1, green: 0.69, blue: 0.46) : .mint
+private struct IslandSymbol: View {
+    let display: TimerDisplay
+    let size: CGFloat
+
+    @ViewBuilder var body: some View {
+        switch display.clock {
+        case .paused, .complete, .elapsed:
+            Image(systemName: display.symbol)
+                .foregroundStyle(display.tint)
+                .frame(width: size, height: size)
+        case .ready, .countdown:
+            display.orb
+                .resizable()
+                .frame(width: size, height: size)
+                .accessibilityLabel(display.mode.title)
+        }
     }
 }
 

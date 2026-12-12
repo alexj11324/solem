@@ -58,6 +58,32 @@ private struct TimerWidget: Widget {
     }
 }
 
+extension TimerDisplay {
+    var tint: Color {
+        mode == .focus ? Color(red: 1, green: 0.65, blue: 0.27) : .mint
+    }
+
+    var orb: Image {
+        Image(mode == .focus ? .focusOrb : .restOrb)
+    }
+}
+
+struct RemainingTicks: View {
+    let interval: ClosedRange<Date>
+
+    var body: some View {
+        ProgressView(timerInterval: interval, countsDown: true)
+            .labelsHidden()
+            .scaleEffect(x: 1, y: 2.5)
+            .frame(height: 12)
+            .mask {
+                HStack(spacing: 3) {
+                    ForEach(0..<40) { _ in Capsule() }
+                }
+            }
+    }
+}
+
 struct ClockText: View {
     let display: TimerDisplay
 
@@ -104,8 +130,21 @@ private struct TimerWidgetView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .containerBackground(.clear, for: .widget)
+        case .systemMedium:
+            mediumWidget
+                .foregroundStyle(fullColor ? Color.white : Color.primary)
+                .containerBackground(for: .widget) {
+                    Color(white: 0.075)
+                        .overlay {
+                            RadialGradient(
+                                colors: [display.tint.opacity(0.25), .clear],
+                                center: UnitPoint(x: 0.16, y: 0.29),
+                                startRadius: 15, endRadius: 120
+                            )
+                        }
+                }
         default:
-            homeWidget
+            smallWidget
                 .foregroundStyle(fullColor ? Color.white : Color.primary)
                 .containerBackground(for: .widget) {
                     Color(red: 0.16, green: 0.11, blue: 0.17)
@@ -131,38 +170,60 @@ private struct TimerWidgetView: View {
 
     private var fullColor: Bool { showsBackground && renderingMode == .fullColor }
 
-    private var showPresets: Bool {
-        guard family == .systemMedium, display.mode == .focus else { return false }
-        if case .ready = display.clock { return true }
-        return false
+    private var smallWidget: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Label(display.title, systemImage: display.symbol)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            ClockText(display: display)
+                .font(.system(size: 46, weight: .medium, design: .rounded))
+            Spacer(minLength: 2)
+            footer
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var homeWidget: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Label(display.title, systemImage: display.symbol)
-                        .font(.subheadline.weight(.semibold))
+    private var mediumWidget: some View {
+        let accent = fullColor ? display.tint : Color.primary
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                display.orb
+                    .resizable()
+                    .frame(width: 72, height: 72)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(display.title)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(accent)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .minimumScaleFactor(0.75)
                     ClockText(display: display)
-                        .font(.system(size: family == .systemSmall ? 46 : 52, weight: .medium, design: .rounded))
+                        .font(.system(size: 46, weight: .medium, design: .rounded))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if showPresets {
+                if case .ready = display.clock {
                     Image(systemName: "play.fill")
                         .font(.title3.bold())
                         .foregroundStyle(fullColor ? Color.black : Color.primary)
-                        .frame(width: 50, height: 50)
-                        .background(.white.opacity(fullColor ? 0.94 : 0.22), in: Circle())
-                        .accessibilityLabel("Start focus")
+                        .frame(width: 48, height: 48)
+                        .background(fullColor ? display.tint : Color.primary.opacity(0.18), in: Circle())
+                        .accessibilityLabel("Start \(display.mode.title)")
                 }
             }
-            Spacer(minLength: 4)
-            if showPresets {
+            .frame(maxHeight: .infinity)
+            switch display.clock {
+            case .ready where display.mode == .focus:
                 quickStarts
-            } else {
+            case .ready:
+                EmptyView()
+            case .countdown(let start, let end):
+                RemainingTicks(interval: start...end)
+                    .tint(accent)
+                    .padding(.bottom, 10)
+            default:
                 footer
+                    .padding(.leading, 8)
             }
         }
     }
@@ -201,7 +262,7 @@ private struct TimerWidgetView: View {
                         }
                         .font(.system(size: 16, weight: .semibold, design: .rounded))
                         .frame(maxWidth: .infinity, minHeight: 38)
-                        .background(.white.opacity(0.17), in: Capsule())
+                        .background(fullColor ? Color(white: 0.18) : Color.primary.opacity(0.14), in: Capsule())
                         .frame(height: 44)
                         .contentShape(Rectangle())
                     }
