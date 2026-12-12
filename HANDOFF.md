@@ -19,7 +19,7 @@
 ## 验证环境
 - iPhone 17 模拟器 iOS 26.5，UDID `EDD9B083-63F1-44E6-9A7B-0A6964CC2561`
 - 构建：`xcodegen generate && xcodebuild -project Solem.xcodeproj -scheme Solem -destination 'platform=iOS Simulator,id=<udid>' build CODE_SIGNING_ALLOWED=NO`
-- 注入状态：`xcrun simctl spawn <udid> defaults write com.alexj11324.solem <key> -data <hex-json>`；Date 需减 978307200
+- 注入状态：`xcrun simctl spawn <udid> defaults write com.alexjiang.Solem <key> -data <hex-json>`；Date 需减 978307200
 - 截图证据在 `validation/`（mobbin 参考、概念稿、主题矩阵、a11y）
 
 ## 已知待办

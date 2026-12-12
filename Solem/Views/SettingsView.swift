@@ -31,6 +31,7 @@ private struct DurationField: Identifiable {
 
 struct SettingsView: View {
     @EnvironmentObject private var store: TimerStore
+    @EnvironmentObject private var pro: ProStore
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
     @State private var editingDuration: DurationField?
@@ -94,17 +95,19 @@ struct SettingsView: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Close", systemImage: "xmark") { dismiss() }
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    showingPricing = true
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "sun.max.fill").foregroundStyle(.orange)
-                        Text("Pro").fontWeight(.semibold)
+            if pro.isConfigured {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showingPricing = true
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: pro.isPro ? "checkmark.seal.fill" : "sun.max.fill").foregroundStyle(.orange)
+                            Text("Pro").fontWeight(.semibold)
+                        }
+                        .contentShape(Rectangle())
                     }
-                    .contentShape(Rectangle())
+                    .accessibilityLabel(pro.isPro ? "Solem Pro active" : "Solem Pro pricing")
                 }
-                .accessibilityLabel("Solem Pro pricing")
             }
         }
         .fullScreenCover(isPresented: $showingPricing) {

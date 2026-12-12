@@ -1,7 +1,11 @@
 name: Solem
 options:
-  bundleIdPrefix: com.alexj11324
+  bundleIdPrefix: com.alexjiang
   xcodeVersion: "26.0"
+packages:
+  RevenueCat:
+    url: https://github.com/RevenueCat/purchases-ios-spm.git
+    exactVersion: 5.102.3
 targets:
   Solem:
     type: application
@@ -13,11 +17,17 @@ targets:
       - path: Shared/ThemeArtwork.swift
       - path: SolemWidgets/Assets.xcassets
     dependencies:
+      - package: RevenueCat
+        product: RevenueCat
       - target: SolemWidgets
         embed: true
+    configFiles:
+      Debug: Purchases.xcconfig
+      Release: Purchases.xcconfig
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.alexj11324.solem
+        REVENUECAT_PUBLIC_KEY: $(REVENUECAT_APPLE_KEY)
+        PRODUCT_BUNDLE_IDENTIFIER: com.alexjiang.Solem
         PRODUCT_NAME: Solem
         INFOPLIST_FILE: Solem/Info.plist
         CODE_SIGN_ENTITLEMENTS: Shared/Solem.entitlements
@@ -44,7 +54,7 @@ targets:
       - path: Solem/Models/TimerModels.swift
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.alexj11324.solem.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.alexjiang.Solem.widgets
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: SolemWidgets/Info.plist

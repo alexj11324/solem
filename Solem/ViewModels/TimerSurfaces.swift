@@ -5,7 +5,7 @@ import WidgetKit
 
 /// Publish changes at session boundaries. System timer views handle the seconds between them.
 final class TimerSurfaces {
-    private let logger = Logger(subsystem: "com.alexj11324.solem", category: "TimerSurfaces")
+    private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Solem", category: "TimerSurfaces")
     private var lastDisplay: TimerDisplay?
     private var activityUpdate: Task<Void, Never>?
 

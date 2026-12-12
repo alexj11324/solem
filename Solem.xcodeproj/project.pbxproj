@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		135CEC1F5D3DB1B0599D7543 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 69885C06C425BF51C6DE5D44 /* RevenueCat */; };
+		14B6441B89AF3A2E58B5BF79 /* ProStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F95380C23979AEBB161A2707 /* ProStore.swift */; };
 		158D517CAE0A8CD44DCBB3A5 /* TimerWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50970F2B79BDB0CE61D715E0 /* TimerWidget.swift */; };
 		1654255F2728259E5BA57F24 /* TimerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17C78BCA5CFFBD916F34D1A8 /* TimerStore.swift */; };
 		25275883229BBA338E9B65AE /* FocusShareView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC577D71B31B948E1D01301A /* FocusShareView.swift */; };
@@ -93,7 +95,20 @@
 		D9C8E912C8B21BBC8BED87CA /* PaperGemSmoke.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperGemSmoke.png; sourceTree = "<group>"; };
 		DC577D71B31B948E1D01301A /* FocusShareView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusShareView.swift; sourceTree = "<group>"; };
 		E4EA3A6B295E7375F3494114 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E7C74172CBEC40DDDC48670A /* Purchases.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Purchases.xcconfig; sourceTree = "<group>"; };
+		F95380C23979AEBB161A2707 /* ProStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProStore.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		6A55DAD09AABCB94374CD638 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				135CEC1F5D3DB1B0599D7543 /* RevenueCat in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		087CF5D07048D6B313874DD9 /* Views */ = {
@@ -141,6 +156,7 @@
 		3F6E846DC8EFD7B2AC9103EA /* ViewModels */ = {
 			isa = PBXGroup;
 			children = (
+				F95380C23979AEBB161A2707 /* ProStore.swift */,
 				17C78BCA5CFFBD916F34D1A8 /* TimerStore.swift */,
 				86AA123C2FA21DE56A74CF8C /* TimerSurfaces.swift */,
 			);
@@ -170,9 +186,19 @@
 			children = (
 				7AC473717A1AC73C066C7E76 /* Shared */,
 				1C983B7E10D08C6D8279B145 /* Solem */,
+				CFB70E9D610A4E8803188B26 /* solem */,
 				F8CDAFBA68FD201D63B9D938 /* SolemWidgets */,
 				E0C46A2545867C9A937B74C3 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		CFB70E9D610A4E8803188B26 /* solem */ = {
+			isa = PBXGroup;
+			children = (
+				E7C74172CBEC40DDDC48670A /* Purchases.xcconfig */,
+			);
+			name = solem;
+			path = .;
 			sourceTree = "<group>";
 		};
 		E0C46A2545867C9A937B74C3 /* Products */ = {
@@ -222,6 +248,7 @@
 			buildPhases = (
 				635997F4AF249224ADC79C4C /* Sources */,
 				5FC8BECBC542EC2BF48D027E /* Resources */,
+				6A55DAD09AABCB94374CD638 /* Frameworks */,
 				F08548BD9CB73410419C41C9 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -231,6 +258,7 @@
 			);
 			name = Solem;
 			packageProductDependencies = (
+				69885C06C425BF51C6DE5D44 /* RevenueCat */,
 			);
 			productName = Solem;
 			productReference = 3820474C3AA054109437263B /* Solem.app */;
@@ -256,6 +284,9 @@
 			);
 			mainGroup = ABB2DFDE6928C20A88A828C7;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				BF85846880D18A581217A3AE /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = E0C46A2545867C9A937B74C3 /* Products */;
 			projectDirPath = "";
@@ -304,6 +335,7 @@
 				C2BE37BB9965CA6A857091EC /* LiquidGlass.swift in Sources */,
 				97A7086790BB4C8168454605 /* MetalThemeBackground.swift in Sources */,
 				3B95EC3FFE8E68FC17DB3597 /* PricingView.swift in Sources */,
+				14B6441B89AF3A2E58B5BF79 /* ProStore.swift in Sources */,
 				95CE5682BCF27BF322270954 /* SettingsView.swift in Sources */,
 				482B2C661D354BBB4D1DF06D /* SolemApp.swift in Sources */,
 				5DBF321CCB56A6D27B4519A2 /* ThemeArtwork.swift in Sources */,
@@ -341,6 +373,7 @@
 /* Begin XCBuildConfiguration section */
 		195D96DADF47686AED1AE2AD /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = E7C74172CBEC40DDDC48670A /* Purchases.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Shared/Solem.entitlements;
@@ -360,8 +393,9 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.alexj11324.solem;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alexjiang.Solem;
 				PRODUCT_NAME = Solem;
+				REVENUECAT_PUBLIC_KEY = "$(REVENUECAT_APPLE_KEY)";
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -370,6 +404,7 @@
 		};
 		90AD533D5E8E4986FD62CFC1 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = E7C74172CBEC40DDDC48670A /* Purchases.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Shared/Solem.entitlements;
@@ -389,8 +424,9 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.alexj11324.solem;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alexjiang.Solem;
 				PRODUCT_NAME = Solem;
+				REVENUECAT_PUBLIC_KEY = "$(REVENUECAT_APPLE_KEY)";
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -413,7 +449,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.alexj11324.solem.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alexjiang.Solem.widgets;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -499,7 +535,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.alexj11324.solem.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alexjiang.Solem.widgets;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -593,6 +629,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		BF85846880D18A581217A3AE /* XCRemoteSwiftPackageReference "purchases-ios-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/RevenueCat/purchases-ios-spm.git";
+			requirement = {
+				kind = exactVersion;
+				version = 5.102.3;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		69885C06C425BF51C6DE5D44 /* RevenueCat */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BF85846880D18A581217A3AE /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
+			productName = RevenueCat;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = F955A5CBEA270A40470940D7 /* Project object */;
 }

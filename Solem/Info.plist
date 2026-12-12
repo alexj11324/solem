@@ -2,13 +2,15 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>RevenueCatPublicKey</key>
+    <string>$(REVENUECAT_PUBLIC_KEY)</string>
     <key>NSSupportsLiveActivities</key>
     <true/>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>
             <key>CFBundleURLName</key>
-            <string>com.alexj11324.solem.timer</string>
+            <string>$(PRODUCT_BUNDLE_IDENTIFIER).timer</string>
             <key>CFBundleURLSchemes</key>
             <array>
                 <string>solem</string>

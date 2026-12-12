@@ -28,6 +28,14 @@ Open `Solem.xcodeproj` in Xcode to run on a simulator or device. For physical de
 
 Launch Solem once, then add Solem Timer from the widget gallery. Tap a preset on the medium widget to start a session without changing your saved focus duration. When iOS suspends Solem, the system clock runs to the deadline. Reopening Solem advances the session and refreshes its Live Activity.
 
+## Solem Pro
+
+Solem uses RevenueCat's current offering and the `pro` entitlement. Set `REVENUECAT_APPLE_KEY` to the public iOS SDK key for `com.alexjiang.Solem` in an untracked `Purchases.local.xcconfig` in the repository root, or pass the build setting through Xcode.
+
+Both configurations use Apple's product catalog by default. Use a development-signed build on a device for Apple sandbox testing. Only Debug accepts an explicit `REVENUECAT_PUBLIC_KEY` build override for RevenueCat Test Store.
+
+The Pro entry is hidden if the selected configuration has a missing or mismatched public key. Use Settings → Pro to test purchasing and restoring. Only the main app links RevenueCat.
+
 ## CI
 
 GitHub Actions builds the app, fails on deprecated API warnings, and runs `xcodebuild analyze`.
