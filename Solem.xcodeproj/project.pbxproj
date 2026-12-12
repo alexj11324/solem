@@ -7,39 +7,79 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		89956BBC34032FBD1F654539 /* PaperShaders.txt in Resources */ = {isa = PBXBuildFile; fileRef = 34048823CC6E315F639AC954 /* PaperShaders.txt */; };
-		C5A465F033D5B7041596A22E /* PaperNoise.png in Resources */ = {isa = PBXBuildFile; fileRef = 413BA0D662E3C1B3B98CE9B8 /* PaperNoise.png */; };
-		1B0C013896D98D52B8F7D381 /* PaperFlowers.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2408DE9E683908BF23029279 /* PaperFlowers.webp */; };
-		DBD0B07668529E51C2430F3E /* PaperHeatmap.png in Resources */ = {isa = PBXBuildFile; fileRef = D2B8A44F73CED50D91A9A74E /* PaperHeatmap.png */; };
-		0B1828A606381A3AF20780A0 /* PaperLiquidMetal.png in Resources */ = {isa = PBXBuildFile; fileRef = F732FD9CC32B06DCA797EB72 /* PaperLiquidMetal.png */; };
-		201C90ADBEDFA4F3D4418B4A /* PaperGemSmoke.png in Resources */ = {isa = PBXBuildFile; fileRef = A8C0108E5F4C4E2650B556F1 /* PaperGemSmoke.png */; };
+		158D517CAE0A8CD44DCBB3A5 /* TimerWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50970F2B79BDB0CE61D715E0 /* TimerWidget.swift */; };
 		1654255F2728259E5BA57F24 /* TimerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17C78BCA5CFFBD916F34D1A8 /* TimerStore.swift */; };
+		2A212129639DA6192B4CC887 /* TimerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 630A6EC30753F26216F49031 /* TimerModels.swift */; };
+		2D09B1723BABAB86BFBFC1FA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6C1EB74D8CF4DF45A7E96545 /* Assets.xcassets */; };
+		3029C77EC52E1B5B1E6DF76A /* PaperGemSmoke.png in Resources */ = {isa = PBXBuildFile; fileRef = D9C8E912C8B21BBC8BED87CA /* PaperGemSmoke.png */; };
+		3FC77F66AF6894A4DC10F29F /* PaperFlowers.webp in Resources */ = {isa = PBXBuildFile; fileRef = 31E53425DFC7A374D71F0F08 /* PaperFlowers.webp */; };
+		4048A10FE309F7A1D34CDF9E /* TimerDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E65D80F8E5D22EB7450D193 /* TimerDisplay.swift */; };
 		482B2C661D354BBB4D1DF06D /* SolemApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 588DDA4B5555D1B9E6B62A95 /* SolemApp.swift */; };
+		4AB452741C861C0746738469 /* TimerSurfaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86AA123C2FA21DE56A74CF8C /* TimerSurfaces.swift */; };
+		54C8E341E8C602D1A9E6B0A5 /* TimerLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2ADD6AE032FAB224F0175EE /* TimerLiveActivity.swift */; };
+		59C329E89554FD0063BDA062 /* TimerDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E65D80F8E5D22EB7450D193 /* TimerDisplay.swift */; };
 		67BEF391EF3C6D91381DCF93 /* ThemeShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = BEBB15634C6CAD9F0B64B0A6 /* ThemeShaders.metal */; };
 		95CE5682BCF27BF322270954 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C478ECF6E165CD79A37128 /* SettingsView.swift */; };
+		96B2FFFE9D25957B43948CF8 /* PaperNoise.png in Resources */ = {isa = PBXBuildFile; fileRef = A0150C8BBD3402F29D6646CD /* PaperNoise.png */; };
 		97A7086790BB4C8168454605 /* MetalThemeBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1789718E79B41306A69F0A7 /* MetalThemeBackground.swift */; };
 		AF73B2B4E60A0D235A37C1DC /* TimerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 630A6EC30753F26216F49031 /* TimerModels.swift */; };
+		BABDDEDFF22F939EDCD9CCC2 /* PaperLiquidMetal.png in Resources */ = {isa = PBXBuildFile; fileRef = 45C85B7DFFAB10975A8AE246 /* PaperLiquidMetal.png */; };
+		BB711DF2182E40CFA3ECADD1 /* SolemWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5182661382115D02365BA922 /* SolemWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C2BE37BB9965CA6A857091EC /* LiquidGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 623A2AE2FDDB768B2B42917E /* LiquidGlass.swift */; };
+		CAF7FA98BE3746B950C1C102 /* PaperHeatmap.png in Resources */ = {isa = PBXBuildFile; fileRef = 96876C42464ECCAF1922B007 /* PaperHeatmap.png */; };
 		D3F6DEC05E50FB78C6D80B7B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E4EA3A6B295E7375F3494114 /* Assets.xcassets */; };
 		D8A95DE60D314BDE81720BBD /* TimerHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FB0F385ACC5B522A617144C /* TimerHomeView.swift */; };
+		F6A37230166A23DE080813E5 /* PaperShaders.txt in Resources */ = {isa = PBXBuildFile; fileRef = 586EE7F35CB7D5500AE3B961 /* PaperShaders.txt */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		7189B2419AA03860635AD835 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F955A5CBEA270A40470940D7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 197F4918C56A26D2B7630CBC;
+			remoteInfo = SolemWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		F08548BD9CB73410419C41C9 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				BB711DF2182E40CFA3ECADD1 /* SolemWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
-		34048823CC6E315F639AC954 /* PaperShaders.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = PaperShaders.txt; sourceTree = "<group>"; };
-		413BA0D662E3C1B3B98CE9B8 /* PaperNoise.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperNoise.png; sourceTree = "<group>"; };
-		2408DE9E683908BF23029279 /* PaperFlowers.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = PaperFlowers.webp; sourceTree = "<group>"; };
-		D2B8A44F73CED50D91A9A74E /* PaperHeatmap.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperHeatmap.png; sourceTree = "<group>"; };
-		F732FD9CC32B06DCA797EB72 /* PaperLiquidMetal.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperLiquidMetal.png; sourceTree = "<group>"; };
-		A8C0108E5F4C4E2650B556F1 /* PaperGemSmoke.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperGemSmoke.png; sourceTree = "<group>"; };
 		0FB0F385ACC5B522A617144C /* TimerHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerHomeView.swift; sourceTree = "<group>"; };
 		17C78BCA5CFFBD916F34D1A8 /* TimerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerStore.swift; sourceTree = "<group>"; };
+		31E53425DFC7A374D71F0F08 /* PaperFlowers.webp */ = {isa = PBXFileReference; path = PaperFlowers.webp; sourceTree = "<group>"; };
 		3820474C3AA054109437263B /* Solem.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Solem.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		45C85B7DFFAB10975A8AE246 /* PaperLiquidMetal.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperLiquidMetal.png; sourceTree = "<group>"; };
+		4E65D80F8E5D22EB7450D193 /* TimerDisplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerDisplay.swift; sourceTree = "<group>"; };
+		50970F2B79BDB0CE61D715E0 /* TimerWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerWidget.swift; sourceTree = "<group>"; };
+		5182661382115D02365BA922 /* SolemWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = SolemWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		586C79116FA88BDE47EA3C26 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		586EE7F35CB7D5500AE3B961 /* PaperShaders.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = PaperShaders.txt; sourceTree = "<group>"; };
 		588DDA4B5555D1B9E6B62A95 /* SolemApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolemApp.swift; sourceTree = "<group>"; };
 		623A2AE2FDDB768B2B42917E /* LiquidGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidGlass.swift; sourceTree = "<group>"; };
 		630A6EC30753F26216F49031 /* TimerModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerModels.swift; sourceTree = "<group>"; };
+		6C1EB74D8CF4DF45A7E96545 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		86AA123C2FA21DE56A74CF8C /* TimerSurfaces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerSurfaces.swift; sourceTree = "<group>"; };
+		96876C42464ECCAF1922B007 /* PaperHeatmap.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperHeatmap.png; sourceTree = "<group>"; };
+		A0150C8BBD3402F29D6646CD /* PaperNoise.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperNoise.png; sourceTree = "<group>"; };
 		A1C478ECF6E165CD79A37128 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		A2ADD6AE032FAB224F0175EE /* TimerLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerLiveActivity.swift; sourceTree = "<group>"; };
+		A7546BE8068388587CDA25A6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		BEBB15634C6CAD9F0B64B0A6 /* ThemeShaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = ThemeShaders.metal; sourceTree = "<group>"; };
 		D1789718E79B41306A69F0A7 /* MetalThemeBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalThemeBackground.swift; sourceTree = "<group>"; };
+		D9C8E912C8B21BBC8BED87CA /* PaperGemSmoke.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperGemSmoke.png; sourceTree = "<group>"; };
 		E4EA3A6B295E7375F3494114 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -58,12 +98,13 @@
 			isa = PBXGroup;
 			children = (
 				E4EA3A6B295E7375F3494114 /* Assets.xcassets */,
-				34048823CC6E315F639AC954 /* PaperShaders.txt */,
-				413BA0D662E3C1B3B98CE9B8 /* PaperNoise.png */,
-				2408DE9E683908BF23029279 /* PaperFlowers.webp */,
-				D2B8A44F73CED50D91A9A74E /* PaperHeatmap.png */,
-				F732FD9CC32B06DCA797EB72 /* PaperLiquidMetal.png */,
-				A8C0108E5F4C4E2650B556F1 /* PaperGemSmoke.png */,
+				A7546BE8068388587CDA25A6 /* Info.plist */,
+				31E53425DFC7A374D71F0F08 /* PaperFlowers.webp */,
+				D9C8E912C8B21BBC8BED87CA /* PaperGemSmoke.png */,
+				96876C42464ECCAF1922B007 /* PaperHeatmap.png */,
+				45C85B7DFFAB10975A8AE246 /* PaperLiquidMetal.png */,
+				A0150C8BBD3402F29D6646CD /* PaperNoise.png */,
+				586EE7F35CB7D5500AE3B961 /* PaperShaders.txt */,
 				588DDA4B5555D1B9E6B62A95 /* SolemApp.swift */,
 				3D416518042E4BDD790E56A3 /* Models */,
 				59C2190A3ADA2B8E60090E60 /* Rendering */,
@@ -85,6 +126,7 @@
 			isa = PBXGroup;
 			children = (
 				17C78BCA5CFFBD916F34D1A8 /* TimerStore.swift */,
+				86AA123C2FA21DE56A74CF8C /* TimerSurfaces.swift */,
 			);
 			path = ViewModels;
 			sourceTree = "<group>";
@@ -98,10 +140,20 @@
 			path = Rendering;
 			sourceTree = "<group>";
 		};
+		7AC473717A1AC73C066C7E76 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				4E65D80F8E5D22EB7450D193 /* TimerDisplay.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
 		ABB2DFDE6928C20A88A828C7 = {
 			isa = PBXGroup;
 			children = (
+				7AC473717A1AC73C066C7E76 /* Shared */,
 				1C983B7E10D08C6D8279B145 /* Solem */,
+				F8CDAFBA68FD201D63B9D938 /* SolemWidgets */,
 				E0C46A2545867C9A937B74C3 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -110,23 +162,55 @@
 			isa = PBXGroup;
 			children = (
 				3820474C3AA054109437263B /* Solem.app */,
+				5182661382115D02365BA922 /* SolemWidgets.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		F8CDAFBA68FD201D63B9D938 /* SolemWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				6C1EB74D8CF4DF45A7E96545 /* Assets.xcassets */,
+				586C79116FA88BDE47EA3C26 /* Info.plist */,
+				A2ADD6AE032FAB224F0175EE /* TimerLiveActivity.swift */,
+				50970F2B79BDB0CE61D715E0 /* TimerWidget.swift */,
+			);
+			path = SolemWidgets;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		197F4918C56A26D2B7630CBC /* SolemWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3986D8BED852EE2EF1D6C2CB /* Build configuration list for PBXNativeTarget "SolemWidgets" */;
+			buildPhases = (
+				B39D38D88E631D6812DD665B /* Sources */,
+				92636A4D6C2B6F40D6952588 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SolemWidgets;
+			packageProductDependencies = (
+			);
+			productName = SolemWidgets;
+			productReference = 5182661382115D02365BA922 /* SolemWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		E72F0E0B4144972A11CBD51A /* Solem */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 8F3C36D791D729D9B8203B64 /* Build configuration list for PBXNativeTarget "Solem" */;
 			buildPhases = (
 				635997F4AF249224ADC79C4C /* Sources */,
 				5FC8BECBC542EC2BF48D027E /* Resources */,
+				F08548BD9CB73410419C41C9 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				445048A1194E576C06591D26 /* PBXTargetDependency */,
 			);
 			name = Solem;
 			packageProductDependencies = (
@@ -161,6 +245,7 @@
 			projectRoot = "";
 			targets = (
 				E72F0E0B4144972A11CBD51A /* Solem */,
+				197F4918C56A26D2B7630CBC /* SolemWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -171,12 +256,20 @@
 			buildActionMask = 2147483647;
 			files = (
 				D3F6DEC05E50FB78C6D80B7B /* Assets.xcassets in Resources */,
-				89956BBC34032FBD1F654539 /* PaperShaders.txt in Resources */,
-				C5A465F033D5B7041596A22E /* PaperNoise.png in Resources */,
-				1B0C013896D98D52B8F7D381 /* PaperFlowers.webp in Resources */,
-				DBD0B07668529E51C2430F3E /* PaperHeatmap.png in Resources */,
-				0B1828A606381A3AF20780A0 /* PaperLiquidMetal.png in Resources */,
-				201C90ADBEDFA4F3D4418B4A /* PaperGemSmoke.png in Resources */,
+				3FC77F66AF6894A4DC10F29F /* PaperFlowers.webp in Resources */,
+				3029C77EC52E1B5B1E6DF76A /* PaperGemSmoke.png in Resources */,
+				CAF7FA98BE3746B950C1C102 /* PaperHeatmap.png in Resources */,
+				BABDDEDFF22F939EDCD9CCC2 /* PaperLiquidMetal.png in Resources */,
+				96B2FFFE9D25957B43948CF8 /* PaperNoise.png in Resources */,
+				F6A37230166A23DE080813E5 /* PaperShaders.txt in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		92636A4D6C2B6F40D6952588 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2D09B1723BABAB86BFBFC1FA /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -192,23 +285,46 @@
 				95CE5682BCF27BF322270954 /* SettingsView.swift in Sources */,
 				482B2C661D354BBB4D1DF06D /* SolemApp.swift in Sources */,
 				67BEF391EF3C6D91381DCF93 /* ThemeShaders.metal in Sources */,
+				59C329E89554FD0063BDA062 /* TimerDisplay.swift in Sources */,
 				D8A95DE60D314BDE81720BBD /* TimerHomeView.swift in Sources */,
 				AF73B2B4E60A0D235A37C1DC /* TimerModels.swift in Sources */,
 				1654255F2728259E5BA57F24 /* TimerStore.swift in Sources */,
+				4AB452741C861C0746738469 /* TimerSurfaces.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B39D38D88E631D6812DD665B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4048A10FE309F7A1D34CDF9E /* TimerDisplay.swift in Sources */,
+				54C8E341E8C602D1A9E6B0A5 /* TimerLiveActivity.swift in Sources */,
+				2A212129639DA6192B4CC887 /* TimerModels.swift in Sources */,
+				158D517CAE0A8CD44DCBB3A5 /* TimerWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		445048A1194E576C06591D26 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 197F4918C56A26D2B7630CBC /* SolemWidgets */;
+			targetProxy = 7189B2419AA03860635AD835 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		195D96DADF47686AED1AE2AD /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Shared/Solem.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Solem/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Solem;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -232,10 +348,12 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Shared/Solem.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Solem/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Solem;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -250,6 +368,30 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.alexj11324.solem;
 				PRODUCT_NAME = Solem;
 				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		98B768D3F71B4D25F431793E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Shared/Solem.entitlements;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SolemWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Solem;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alexj11324.solem.widgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -317,6 +459,30 @@
 			};
 			name = Debug;
 		};
+		AFC9DB55E32396BD082BDD60 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Shared/Solem.entitlements;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SolemWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Solem;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alexj11324.solem.widgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		B8EF67B045B52F61D79668FC /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -375,6 +541,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		3986D8BED852EE2EF1D6C2CB /* Build configuration list for PBXNativeTarget "SolemWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				98B768D3F71B4D25F431793E /* Debug */,
+				AFC9DB55E32396BD082BDD60 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		8F3C36D791D729D9B8203B64 /* Build configuration list for PBXNativeTarget "Solem" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

@@ -187,6 +187,7 @@ struct TimerSnapshot: Codable {
     var remaining: TimeInterval
     var endDate: Date?
     var countUpStart: Date?
+    var sessionDuration: TimeInterval?
     var isRunning: Bool
     var hasStarted: Bool
     var completedFocusSessions: Int

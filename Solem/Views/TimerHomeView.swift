@@ -46,6 +46,9 @@ struct TimerHomeView: View {
                         .position(x: geometry.size.width / 2, y: controlTop + 98)
                 } else {
                     controls
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(theme.foreground)
+                        .timerButtonStyle()
                         .position(x: geometry.size.width / 2, y: controlTop + 64)
                 }
             }
@@ -84,10 +87,15 @@ struct TimerHomeView: View {
                 SettingsView()
             }
         }
+        .onOpenURL { url in
+            isShowingSettings = false
+            isEditingFocus = false
+            store.openTimerURL(url)
+        }
         .onChange(of: scenePhase) { _, newPhase in
             switch newPhase {
             case .active:
-                store.refreshFromClock()
+                store.didBecomeActive()
             case .inactive, .background:
                 store.persistNow()
             @unknown default:
@@ -279,7 +287,6 @@ struct TimerHomeView: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Complete focus")
-                .timerButtonStyle()
             }
         } else if store.mode == .focus && store.isRunning {
             giveUpButton
@@ -301,9 +308,6 @@ struct TimerHomeView: View {
                     .accessibilityLabel("Finish break")
                 }
             }
-            .font(.title2.weight(.semibold))
-            .foregroundStyle(theme.foreground)
-            .timerButtonStyle()
         }
     }
 
@@ -312,15 +316,9 @@ struct TimerHomeView: View {
             isConfirmingGiveUp = true
         } label: {
             Text("Give Up")
-                .font(.body.weight(.medium))
-                .frame(minWidth: 112, minHeight: 44)
+                .font(.body.weight(.semibold))
+                .frame(minWidth: 96, minHeight: 44)
                 .contentShape(Rectangle())
         }
-        .overlay {
-            RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(theme.foreground.opacity(0.65), lineWidth: 1)
-                .allowsHitTesting(false)
-        }
-        .buttonStyle(.plain)
     }
 }

@@ -1,0 +1,213 @@
+import SwiftUI
+import WidgetKit
+
+@main
+struct SolemWidgets: WidgetBundle {
+    var body: some Widget {
+        TimerWidget()
+        TimerLiveActivity()
+    }
+}
+
+private struct TimerEntry: TimelineEntry {
+    let date: Date
+    let display: TimerDisplay
+}
+
+private struct TimerProvider: TimelineProvider {
+    func placeholder(in context: Context) -> TimerEntry {
+        TimerEntry(date: .now, display: .initial)
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (TimerEntry) -> Void) {
+        completion(context.isPreview ? placeholder(in: context) : current())
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<TimerEntry>) -> Void) {
+        let entry = current()
+        var entries = [entry]
+        if let end = entry.display.deadline {
+            let completed = TimerDisplay(mode: entry.display.mode, clock: .complete)
+            entries.append(TimerEntry(date: end, display: completed))
+        }
+        completion(Timeline(entries: entries, policy: .never))
+    }
+
+    private func current() -> TimerEntry {
+        let now = Date()
+        guard let url = TimerDisplay.sharedURL, let data = try? Data(contentsOf: url),
+              let display = try? JSONDecoder().decode(TimerDisplay.self, from: data) else {
+            return TimerEntry(date: now, display: .initial)
+        }
+        if let end = display.deadline, end <= now {
+            return TimerEntry(date: now, display: TimerDisplay(mode: display.mode, clock: .complete))
+        }
+        return TimerEntry(date: now, display: display)
+    }
+}
+
+private struct TimerWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: TimerDisplay.kind, provider: TimerProvider()) { entry in
+            TimerWidgetView(display: entry.display)
+                .widgetURL(entry.display.tapURL)
+        }
+        .configurationDisplayName("Solem Timer")
+        .description("Start a focus session or check your current timer.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
+    }
+}
+
+struct ClockText: View {
+    let display: TimerDisplay
+
+    var body: some View {
+        clock
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.55)
+    }
+
+    var clock: Text {
+        switch display.clock {
+        case .countdown(let start, let end):
+            Text(timerInterval: start...end, countsDown: true)
+        case .elapsed(let since):
+            Text(since, style: .timer)
+        case .paused(let seconds), .ready(let seconds):
+            Text(verbatim: seconds == 0 ? "∞" : String(format: "%02d:%02d", seconds / 60, seconds % 60))
+        case .complete:
+            Text("00:00")
+        }
+    }
+}
+
+private struct TimerWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.showsWidgetContainerBackground) private var showsBackground
+    let display: TimerDisplay
+
+    var body: some View {
+        switch family {
+        case .accessoryInline:
+            Label {
+                Text("\(display.title) \(ClockText(display: display).clock)")
+            } icon: {
+                Image(systemName: display.symbol)
+            }
+            .containerBackground(.clear, for: .widget)
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 1) {
+                Label(display.title, systemImage: display.symbol).font(.caption.weight(.semibold))
+                ClockText(display: display).font(.title2.weight(.semibold))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .containerBackground(.clear, for: .widget)
+        default:
+            homeWidget
+                .foregroundStyle(fullColor ? Color.white : Color.primary)
+                .containerBackground(for: .widget) {
+                    Color(red: 0.16, green: 0.11, blue: 0.17)
+                        .overlay {
+                            Image(.dusk)
+                                .resizable()
+                                .scaledToFill()
+                        }
+                        .overlay {
+                            LinearGradient(
+                                colors: [Color(red: 0.13, green: 0.08, blue: 0.15).opacity(0.84), .clear],
+                                startPoint: .leading, endPoint: .trailing
+                            )
+                        }
+                        .overlay {
+                            LinearGradient(colors: [.clear, .black.opacity(0.48)],
+                                           startPoint: .center, endPoint: .bottom)
+                        }
+                        .clipped()
+                }
+        }
+    }
+
+    private var fullColor: Bool { showsBackground && renderingMode == .fullColor }
+
+    private var showPresets: Bool {
+        guard family == .systemMedium, display.mode == .focus else { return false }
+        if case .ready = display.clock { return true }
+        return false
+    }
+
+    private var homeWidget: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label(display.title, systemImage: display.symbol)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    ClockText(display: display)
+                        .font(.system(size: family == .systemSmall ? 46 : 52, weight: .medium, design: .rounded))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if showPresets {
+                    Image(systemName: "play.fill")
+                        .font(.title3.bold())
+                        .foregroundStyle(fullColor ? Color.black : Color.primary)
+                        .frame(width: 50, height: 50)
+                        .background(.white.opacity(fullColor ? 0.94 : 0.22), in: Circle())
+                        .accessibilityLabel("Start focus")
+                }
+            }
+            Spacer(minLength: 4)
+            if showPresets {
+                quickStarts
+            } else {
+                footer
+            }
+        }
+    }
+
+    @ViewBuilder private var footer: some View {
+        switch display.clock {
+        case .ready:
+            Label("Start", systemImage: "play.fill")
+                .font(.subheadline.bold())
+                .foregroundStyle(fullColor ? Color.black : Color.primary)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 9)
+                .background(.white.opacity(fullColor ? 0.94 : 0.22), in: Capsule())
+        case .countdown(let start, let end):
+            ProgressView(timerInterval: start...end, countsDown: false)
+                .labelsHidden()
+                .tint(fullColor ? .white : .primary)
+        case .elapsed(let since):
+            Text("Since \(since, style: .time)").font(.caption)
+        case .paused, .complete:
+            Label("Open Solem", systemImage: "arrow.up.right").font(.caption.weight(.medium))
+        }
+    }
+
+    private var quickStarts: some View {
+        HStack(spacing: 8) {
+            ForEach(TimerDisplay.presets, id: \.self) { minutes in
+                if let url = URL(string: "solem://focus/\(minutes)") {
+                    Link(destination: url) {
+                        Group {
+                            if minutes == PomodoroSettings.unlimited {
+                                Image(systemName: "infinity")
+                            } else {
+                                Text(verbatim: "\(minutes)m")
+                            }
+                        }
+                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                        .frame(maxWidth: .infinity, minHeight: 38)
+                        .background(.white.opacity(0.17), in: Capsule())
+                        .frame(height: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(minutes == 0 ? "Start unlimited focus" : "Start \(minutes) minutes")
+                }
+            }
+        }
+    }
+}

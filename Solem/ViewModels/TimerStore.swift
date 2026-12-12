@@ -23,6 +23,8 @@ final class TimerStore: ObservableObject {
     }
 
     @Published private(set) var countUpStart: Date?
+    private let surfaces = TimerSurfaces()
+    private var sessionDuration: TimeInterval?
     private var endDate: Date?
     private var completionNoticeToken = UUID()
     private var ticker: Timer?
@@ -39,6 +41,7 @@ final class TimerStore: ObservableObject {
             tick()
         }
         updateIdleTimer()
+        surfaces.publish(display)
     }
 
     deinit {
@@ -55,24 +58,36 @@ final class TimerStore: ObservableObject {
         isRunning ? pause() : start()
     }
 
-    private func start() {
-        if mode == .focus && !hasStarted && settings.focusMinutes == PomodoroSettings.unlimited {
-            countUpStart = Date()
-            isRunning = true
-            hasStarted = true
-            updateIdleTimer()
-            persistNow()
+    // Widget shortcuts apply to this session only. Ignore a stale start link during a session.
+    func openTimerURL(_ url: URL) {
+        guard url.scheme == "solem", !hasStarted, !isRunning else { return }
+        switch url.host {
+        case "start" where url.path == "/\(mode.rawValue)":
+            toggleRunning()
+        case "focus" where mode == .focus:
+            guard let minutes = Int(url.lastPathComponent), TimerDisplay.presets.contains(minutes) else { return }
+            completionNotice = nil
+            start(focusMinutes: minutes)
+        default:
             return
         }
-        if remaining <= 0 {
-            remaining = mode.duration(using: settings)
+    }
+
+    private func start(focusMinutes: Int? = nil) {
+        if !hasStarted {
+            remaining = focusMinutes.map { TimeInterval($0 * 60) } ?? mode.duration(using: settings)
+            sessionDuration = remaining
         }
-        endDate = Date().addingTimeInterval(remaining)
         isRunning = true
         hasStarted = true
-        startTicker()
+        if mode == .focus && remaining == 0 {
+            countUpStart = Date()
+        } else {
+            endDate = Date().addingTimeInterval(remaining)
+            startTicker()
+            scheduleCompletionNotification()
+        }
         updateIdleTimer()
-        scheduleCompletionNotification()
         persistNow()
     }
 
@@ -119,12 +134,32 @@ final class TimerStore: ObservableObject {
         tick()
     }
 
+    func didBecomeActive() {
+        refreshFromClock()
+        surfaces.syncActivity(display)
+    }
+
+    private var display: TimerDisplay {
+        let clock: TimerDisplay.Clock
+        if let countUpStart {
+            clock = .elapsed(since: countUpStart)
+        } else if let endDate {
+            let duration = sessionDuration ?? mode.duration(using: settings)
+            clock = .countdown(start: endDate.addingTimeInterval(-duration), end: endDate)
+        } else {
+            let seconds = max(0, Int(remaining.rounded(.up)))
+            clock = hasStarted ? .paused(seconds: seconds) : .ready(seconds: seconds)
+        }
+        return TimerDisplay(mode: mode, clock: clock)
+    }
+
     func persistNow() {
         let snapshot = TimerSnapshot(
             mode: mode,
             remaining: remaining,
             endDate: endDate,
             countUpStart: countUpStart,
+            sessionDuration: hasStarted ? sessionDuration : nil,
             isRunning: isRunning,
             hasStarted: hasStarted,
             completedFocusSessions: completedFocusSessions
@@ -132,6 +167,7 @@ final class TimerStore: ObservableObject {
         if let data = try? JSONEncoder().encode(snapshot) {
             UserDefaults.standard.set(data, forKey: snapshotKey)
         }
+        surfaces.publish(display)
     }
 
     private func scheduleCompletionNotification() {
@@ -214,11 +250,11 @@ final class TimerStore: ObservableObject {
         }
 
         remaining = mode.duration(using: settings)
-        updateIdleTimer()
-        persistNow()
-
         if shouldAutoStart {
             start()
+        } else {
+            updateIdleTimer()
+            persistNow()
         }
     }
 
@@ -256,6 +292,7 @@ final class TimerStore: ObservableObject {
         }
 
         mode = snapshot.mode
+        sessionDuration = snapshot.sessionDuration
         completedFocusSessions = max(snapshot.completedFocusSessions, 0)
         hasStarted = snapshot.hasStarted
         isRunning = snapshot.isRunning

@@ -9,10 +9,16 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - path: Solem
+      - path: Shared/TimerDisplay.swift
+    dependencies:
+      - target: SolemWidgets
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.alexj11324.solem
         PRODUCT_NAME: Solem
+        INFOPLIST_FILE: Solem/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Shared/Solem.entitlements
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Solem
@@ -23,6 +29,27 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
         ENABLE_PREVIEWS: YES
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+  SolemWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: SolemWidgets
+      - path: Shared/TimerDisplay.swift
+      - path: Solem/Models/TimerModels.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.alexj11324.solem.widgets
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: SolemWidgets/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Solem
+        CODE_SIGN_ENTITLEMENTS: Shared/Solem.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
 schemes:
