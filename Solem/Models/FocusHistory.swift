@@ -10,8 +10,15 @@ struct FocusSession: Codable, Identifiable {
     var start: Date { end.addingTimeInterval(-duration) }
 }
 
+enum FocusMilestone: Int, CaseIterable {
+    case first = 1
+    case ten = 10
+    case fifty = 50
+    case hundred = 100
+}
+
 struct FocusHistory: Codable {
-    static let milestones = [1, 10, 50, 100]
+    static let milestones = FocusMilestone.allCases.map(\.rawValue)
     var sessions: [FocusSession] = []
 
     func thisWeek(at date: Date, calendar: Calendar = .current) -> [FocusSession] {
