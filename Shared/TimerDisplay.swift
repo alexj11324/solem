@@ -13,10 +13,20 @@ struct TimerDisplay: Codable, Hashable {
 
     let mode: TimerMode
     let clock: Clock
+    // Snapshots and Live Activities created before theme sync omit this field.
+    let theme: SolemTheme?
 
     static let kind = "SolemTimer"
     static let presets = [15, 25, 50, PomodoroSettings.unlimited]
-    static let initial = TimerDisplay(mode: .focus, clock: .ready(seconds: PomodoroSettings.defaults.focusMinutes * 60))
+    static let initial = TimerDisplay(
+        mode: .focus,
+        clock: .ready(seconds: PomodoroSettings.defaults.focusMinutes * 60),
+        theme: PomodoroSettings.defaults.theme
+    )
+
+    var completed: TimerDisplay {
+        TimerDisplay(mode: mode, clock: .complete, theme: theme)
+    }
 
     static var sharedURL: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.alexj11324.solem")?

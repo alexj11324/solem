@@ -27,8 +27,7 @@ private struct TimerProvider: TimelineProvider {
         let entry = current()
         var entries = [entry]
         if let end = entry.display.deadline {
-            let completed = TimerDisplay(mode: entry.display.mode, clock: .complete)
-            entries.append(TimerEntry(date: end, display: completed))
+            entries.append(TimerEntry(date: end, display: entry.display.completed))
         }
         completion(Timeline(entries: entries, policy: .never))
     }
@@ -40,7 +39,7 @@ private struct TimerProvider: TimelineProvider {
             return TimerEntry(date: now, display: .initial)
         }
         if let end = display.deadline, end <= now {
-            return TimerEntry(date: now, display: TimerDisplay(mode: display.mode, clock: .complete))
+            return TimerEntry(date: now, display: display.completed)
         }
         return TimerEntry(date: now, display: display)
     }
@@ -59,13 +58,54 @@ private struct TimerWidget: Widget {
 }
 
 extension TimerDisplay {
-    var tint: Color {
-        mode == .focus ? Color(red: 1, green: 0.65, blue: 0.27) : .mint
+    // Pair each pre-rendered orb with a lighter accent for text against the dark background.
+    private var artwork: (image: ImageResource, accent: UInt32) {
+        switch theme ?? .dusk {
+        case .dusk: return (.focusOrb, 0xFFA646)
+        case .paperTexture: return (.paperTextureOrb, 0xFFC469)
+        case .flutedGlass: return (.flutedGlassOrb, 0xFFCD77)
+        case .water: return (.waterOrb, 0xAEE5FF)
+        case .imageDithering: return (.imageDitheringOrb, 0xC2FF90)
+        case .halftoneDots: return (.halftoneDotsOrb, 0xE8E3D5)
+        case .halftoneCmyk: return (.halftoneCmykOrb, 0xFFCA57)
+        case .lensDistortion: return (.lensDistortionOrb, 0xFFACAC)
+        case .heatmap: return (.heatmapOrb, 0xFFA55C)
+        case .liquidMetal: return (.liquidMetalOrb, 0xC7D3F9)
+        case .gemSmoke: return (.gemSmokeOrb, 0xE9E6E0)
+        case .meshGradient: return (.meshGradientOrb, 0xE6B5FF)
+        case .staticMeshGradient: return (.staticMeshGradientOrb, 0xFBB1E4)
+        case .staticRadialGradient: return (.staticRadialGradientOrb, 0x6AFBFF)
+        case .dithering: return (.ditheringOrb, 0x55C8FF)
+        case .grainGradient: return (.grainGradientOrb, 0xCE9CFF)
+        case .dotOrbit: return (.dotOrbitOrb, 0xFF894D)
+        case .dotGrid: return (.dotGridOrb, 0xC7CBD4)
+        case .warp: return (.warpOrb, 0xB298FF)
+        case .spiral: return (.spiralOrb, 0x70D8FF)
+        case .swirl: return (.swirlOrb, 0xFF9CA6)
+        case .waves: return (.wavesOrb, 0xFFDE42)
+        case .neuroNoise: return (.neuroNoiseOrb, 0x94CDFF)
+        case .perlinNoise: return (.perlinNoiseOrb, 0xB59AFF)
+        case .simplexNoise: return (.simplexNoiseOrb, 0xFF9C81)
+        case .voronoi: return (.voronoiOrb, 0xFFC967)
+        case .pulsingBorder: return (.pulsingBorderOrb, 0xC0B6FF)
+        case .metaballs: return (.metaballsOrb, 0xFFB040)
+        case .colorPanels: return (.colorPanelsOrb, 0xFAA9DC)
+        case .smokeRing: return (.smokeRingOrb, 0xEDEDED)
+        case .godRays: return (.godRaysOrb, 0xA89AFF)
+        }
     }
 
-    var orb: Image {
-        Image(mode == .focus ? .focusOrb : .restOrb)
+    var tint: Color {
+        guard mode == .focus else { return .mint }
+        let rgb = artwork.accent
+        return Color(
+            red: Double(rgb >> 16) / 255,
+            green: Double((rgb >> 8) & 0xFF) / 255,
+            blue: Double(rgb & 0xFF) / 255
+        )
     }
+
+    var orb: Image { Image(artwork.image) }
 }
 
 struct RemainingTicks: View {
@@ -110,6 +150,7 @@ struct ClockText: View {
 
 private struct TimerWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetContentMargins) private var margins
     @Environment(\.widgetRenderingMode) private var renderingMode
     @Environment(\.showsWidgetContainerBackground) private var showsBackground
     let display: TimerDisplay
@@ -133,16 +174,15 @@ private struct TimerWidgetView: View {
         case .systemMedium:
             mediumWidget
                 .foregroundStyle(fullColor ? Color.white : Color.primary)
-                .containerBackground(for: .widget) {
-                    Color(white: 0.075)
-                        .overlay {
-                            RadialGradient(
-                                colors: [display.tint.opacity(0.25), .clear],
-                                center: UnitPoint(x: 0.16, y: 0.29),
-                                startRadius: 15, endRadius: 120
-                            )
-                        }
+                .background {
+                    // iOS 26 shades the container. Extend the black content layer to its edges.
+                    if fullColor {
+                        Color.black
+                            .padding(.horizontal, -max(margins.leading, margins.trailing))
+                            .padding(.vertical, -max(margins.top, margins.bottom))
+                    }
                 }
+                .containerBackground(.black, for: .widget)
         default:
             smallWidget
                 .foregroundStyle(fullColor ? Color.white : Color.primary)

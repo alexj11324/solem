@@ -150,7 +150,7 @@ final class TimerStore: ObservableObject {
             let seconds = max(0, Int(remaining.rounded(.up)))
             clock = hasStarted ? .paused(seconds: seconds) : .ready(seconds: seconds)
         }
-        return TimerDisplay(mode: mode, clock: clock)
+        return TimerDisplay(mode: mode, clock: clock, theme: settings.theme)
     }
 
     func persistNow() {

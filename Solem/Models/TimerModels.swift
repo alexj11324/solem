@@ -39,7 +39,7 @@ enum SolemTheme: String, Codable, CaseIterable, Identifiable {
     case meshGradient
     case staticMeshGradient
     case staticRadialGradient
-    case dithering = "sphereDithering"
+    case dithering = "sphereDithering" // Persisted identifier from the original sphere preset.
     case grainGradient
     case dotOrbit
     case dotGrid

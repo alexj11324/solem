@@ -572,14 +572,14 @@ constant float u_originY = 0.5;
 constant float u_worldWidth = 0.0;
 constant float u_worldHeight = 0.0;
 constant float u_fit = 0.0;
-constant float u_scale = 0.6;
+constant float u_scale = 0.32;
 constant float u_rotation = 0.0;
 constant float u_offsetX = 0.0;
 constant float u_offsetY = 0.0;
 constant float u_pxSize = 2.0;
 constant float4 u_colorBack = float4(0, 0, 0, 255) / 255.0;
 constant float4 u_colorFront = float4(0, 178, 255, 255) / 255.0;
-constant float u_shape = 7.0;
+constant float u_shape = 1.0; // Paper simplex pattern fills the entire view.
 constant float u_type = 3.0;
 
 float getSimplexNoise(float2 uv, float t) {
