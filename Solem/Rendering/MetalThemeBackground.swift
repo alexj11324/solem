@@ -85,7 +85,7 @@ struct MetalThemeBackground: UIViewRepresentable {
         if view.contentScaleFactor != scale {
             view.contentScaleFactor = scale
         }
-        let paused = !theme.isAnimated || reduceMotion || !isAnimating
+        let paused = reduceMotion || !isAnimating
         if view.enableSetNeedsDisplay != paused {
             view.enableSetNeedsDisplay = paused
         }

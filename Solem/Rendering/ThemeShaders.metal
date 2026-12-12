@@ -82,7 +82,9 @@ fragment half4 amberSunFragment(VertexOut in [[stage_in]],
     float2 uv = in.uv;
     float2 size = resolution / min(resolution.x, resolution.y);
     float2 p = uv * size;
-    float drift = 0.043 * sin(time * 0.32);
+    // Move the light behind the stationary ribs. Each path starts at the still composition.
+    float2 arc = float2(sin(time * 0.78), 1.0 - cos(time * 0.78));
+    float2 counterArc = float2(sin(time * 0.61), 1.0 - cos(time * 0.61));
     float rib = fract(p.x * (size.x > 1.0 ? 13.0 : 27.0)) * 2.0 - 1.0;
     float bend = rib * abs(rib);
     float3 color = mix(float3(0.99, 0.966, 0.953), float3(0.94, 0.88, 0.80), uv.y);
@@ -90,13 +92,14 @@ fragment half4 amberSunFragment(VertexOut in [[stage_in]],
     if (size.x > 1.0) {
         // Keep one sun on the right of the short Settings banner.
         p.x += 0.27 * bend;
-        color = amberDisc(float3(0.985, 0.955, 0.94), p - float2(size.x * 0.77 + drift, 0.50), 0.33);
+        float2 sun = float2(size.x * 0.77, 0.50) - arc * float2(0.095 * size.x, 0.04);
+        color = amberDisc(float3(0.985, 0.955, 0.94), p - sun, 0.33);
     } else {
         p.x += 0.15 * bend;
-        color = amberDisc(color, p - float2(0.82 + drift, size.y * 0.21), 0.225);
-        color = amberDisc(color, p - float2(0.14 - drift, size.y * 0.70), 0.245);
-        color = amberDisc(color, p - float2(0.80 - drift, size.y * 0.58), 0.126);
-        color = amberDisc(color, p - float2(0.73 + drift, size.y * 0.94), 0.235);
+        color = amberDisc(color, p - float2(0.82, size.y * 0.21) + arc * float2(0.15, -0.06), 0.225);
+        color = amberDisc(color, p - float2(0.14, size.y * 0.70) - counterArc * float2(0.13, 0.07), 0.245);
+        color = amberDisc(color, p - float2(0.80, size.y * 0.58) + counterArc * float2(0.10, 0.06), 0.126);
+        color = amberDisc(color, p - float2(0.73, size.y * 0.94) - arc * float2(0.12, -0.09), 0.235);
         color += 0.032 * rib;
     }
     color += 0.025 * (filmGrain(floor(uv * resolution)) - 0.5);
@@ -381,9 +384,11 @@ fragment half4 staticMeshGradientFragment(
 
   float radius = smoothstep(0., 1., length(uv - .5));
   float center = 1. - radius;
+  float phaseX = TWO_PI * u_waveXShift + 0.32 * sin(0.59 * seconds);
+  float phaseY = TWO_PI * u_waveYShift - 0.28 * sin(0.81 * seconds);
   for (float i = 1.; i <= 2.; i++) {
-    uv.x += u_waveX * center / i * cos(TWO_PI * u_waveXShift + i * 2. * smoothstep(.0, 1., uv.y));
-    uv.y += u_waveY * center / i * cos(TWO_PI * u_waveYShift + i * 2. * smoothstep(.0, 1., uv.x));
+    uv.x += u_waveX * center / i * cos(phaseX + i * 2. * smoothstep(.0, 1., uv.y));
+    uv.y += u_waveY * center / i * cos(phaseY + i * 2. * smoothstep(.0, 1., uv.x));
   }
 
   float3 color = float3(0.);
@@ -493,7 +498,7 @@ fragment half4 staticRadialGradientFragment(
   float2 grainUV = uv * 1000.;
 
   float2 center = float2(0.);
-  float angleRad = -(u_focalAngle + 90.) * PI / 180.;
+  float angleRad = -(u_focalAngle + 90.) * PI / 180. + 0.52 * seconds;
   float2 focalPoint = float2(cos(angleRad), sin(angleRad)) * u_focalDistance;
   float radius = u_radius;
 
@@ -1257,6 +1262,9 @@ fragment half4 dotGridFragment(
   float2 p = (grid - center) * float2(u_gapX, u_gapY);
 
   float baseSize = u_dotSize * (1. - sizeRandomizer * u_sizeRange);
+  // A diagonal pulse travels through the grid without moving the dot centers.
+  float phase = dot(grid_idx, float2(0.43, 0.32));
+  baseSize *= 1.0 + 0.38 * (sin(phase - 1.7 * seconds) - sin(phase));
   float strokeWidth = u_strokeWidth * (1. - sizeRandomizer * u_sizeRange);
 
   float dist;
@@ -1651,6 +1659,7 @@ fragment half4 wavesFragment(
 
   float2 shape_uv = v_patternUV;
   shape_uv *= 4.;
+  shape_uv.x -= 0.48 * seconds;
 
   float wave = .5 * cos(shape_uv.x * u_frequency * TWO_PI);
   float zigzag = 2. * abs(fract(shape_uv.x * u_frequency) - .5);
@@ -2885,6 +2894,15 @@ static float2 photoUV(float2 centered, float2 resolution, float scale) {
   return centered * resolution / (scale * box) * float2(1., -1.) + .5;
 }
 
+// Bend the photograph at the sampling step so paper, glass and print grids stay fixed.
+// Anchoring the bottom and both sides keeps the edges inside the original image.
+static float2 flowerUV(float2 uv, float seconds) {
+  float sway = 0.048 * sin(1.07 * seconds) + 0.018 * sin(1.73 * seconds + 3.0 * uv.x) * sin(0.7 * seconds);
+  float weight = 4.0 * uv.x * (1.0 - uv.x) * (1.0 - uv.y);
+  uv.x += sway * saturate(weight);
+  return uv;
+}
+
 static float paperRadians(float degrees) {
   return degrees * (PI / 180.);
 }
@@ -3375,7 +3393,7 @@ fragment half4 paperTextureFragment(
 
   if (u_isImage) {
     float frame = getUvFrame(imageUV);
-    float4 image = u_image.sample(imageSampler, imageUV);
+    float4 image = u_image.sample(imageSampler, flowerUV(imageUV, seconds));
     image.rgb /= max(image.a, .0001);
     frame *= image.a;
 
@@ -3687,7 +3705,7 @@ fragment half4 flutedGlassFragment(
   stretch *= getUvFrame(uv, .1 + .05 * mask * frameFade);
   uv.y = mix(uv.y, .5, u_stretch * stretch);
 
-  float4 image = getBlur(u_image, uv, 1. / u_resolution / u_pixelRatio, float2(0., 1.), blur);
+  float4 image = getBlur(u_image, flowerUV(uv, seconds), 1. / u_resolution / u_pixelRatio, float2(0., 1.), blur);
   float4 backColor = u_colorBack;
   backColor.rgb *= backColor.a;
   float4 highlightColor = u_colorHighlight;
@@ -3924,7 +3942,7 @@ fragment half4 imageDitheringFragment(
 
   float2 imageUV = getImageUV(u_resolution, normalizedUV);
   float2 ditheringNoiseUV = canvasPixelizedUV;
-  float4 image = sampleImage(u_image, imageUV);
+  float4 image = sampleImage(u_image, flowerUV(imageUV, seconds));
   float frame = getUvFrame(imageUV, pxSize / u_resolution);
 
   int type = int(floor(u_type));
@@ -4108,12 +4126,13 @@ float getLumAtPx(texture2d<float> u_image, float2 uv, float contrast) {
   return lum;
 }
 
-float getLumBall(texture2d<float> u_image, float2 p, float2 pad, float2 inCellOffset, float contrast, float baseR, float stepSize, thread float4 &ballColor) {
+float getLumBall(texture2d<float> u_image, float2 p, float2 pad, float2 inCellOffset, float contrast, float baseR, float stepSize, float seconds, thread float4 &ballColor) {
   p += inCellOffset;
   float2 uv_i = floor(p);
   float2 uv_f = fract(p);
   float2 samplingUV = (uv_i + .5 - inCellOffset) * pad + float2(.5);
   float outOfFrame = getUvFrame(samplingUV, pad * stepSize);
+  samplingUV = flowerUV(samplingUV, seconds);
 
   float lum = getLumAtPx(u_image, samplingUV, contrast);
   ballColor = u_image.sample(imageSampler, samplingUV);
@@ -4212,7 +4231,7 @@ fragment half4 halftoneDotsFragment(
         }
       }
 
-      shape = getLumBall(u_image, uv, pad, offset, contrast, baseRadius, stepSize, ballColor);
+      shape = getLumBall(u_image, uv, pad, offset, contrast, baseRadius, stepSize, seconds, ballColor);
       totalColor   += ballColor.rgb * shape;
       totalShape   += shape;
       totalOpacity += shape;
@@ -4409,9 +4428,9 @@ float2 cellCenterPos(texture2d<float> u_noiseTexture, float2 uv, float2 cellOffs
   return cellCenter + (randomRG(u_noiseTexture, cellCenter + channelIdx * 50.) - .5) * u_gridNoise;
 }
 
-float2 gridToImageUV(float2 cellCenter, float cosA, float sinA, float shift, float2 pad) {
+float2 gridToImageUV(float2 cellCenter, float cosA, float sinA, float shift, float2 pad, float seconds) {
   float2 uvGrid = float2x2(cosA, -sinA, sinA, cosA) * (cellCenter - shift);
-  return uvGrid * pad + 0.5;
+  return flowerUV(uvGrid * pad + 0.5, seconds);
 }
 
 void colorMask(float2 pos, float2 cellCenter, float rad, float transparency, float grain, float channelAddon, float channelgain, float generalComp, bool isJoined, thread float &outMask) {
@@ -4496,25 +4515,25 @@ fragment half4 halftoneCmykFragment(
         float2 cellOffset = float2(float(dx), float(dy));
 
         float2 cellCenterC = cellCenterPos(u_noiseTexture, uvC, cellOffset, 0.);
-        float4 texC = sampleImage(u_image, gridToImageUV(cellCenterC, cosC, sinC, shiftC, pad));
+        float4 texC = sampleImage(u_image, gridToImageUV(cellCenterC, cosC, sinC, shiftC, pad, seconds));
         colorMask(uvC, cellCenterC, getCyan(texC), insideImageBox * texC.a, grain, u_floodC, u_gainC, generalComp, isJoined, outMask[0]);
 
         float2 cellCenterM = cellCenterPos(u_noiseTexture, uvM, cellOffset, 1.);
-        float4 texM = sampleImage(u_image, gridToImageUV(cellCenterM, cosM, sinM, shiftM, pad));
+        float4 texM = sampleImage(u_image, gridToImageUV(cellCenterM, cosM, sinM, shiftM, pad, seconds));
         colorMask(uvM, cellCenterM, getMagenta(texM), insideImageBox * texM.a, grain, u_floodM, u_gainM, generalComp, isJoined, outMask[1]);
 
         float2 cellCenterY = cellCenterPos(u_noiseTexture, uvY, cellOffset, 2.);
-        float4 texY = sampleImage(u_image, gridToImageUV(cellCenterY, cosY, sinY, shiftY, pad));
+        float4 texY = sampleImage(u_image, gridToImageUV(cellCenterY, cosY, sinY, shiftY, pad, seconds));
         colorMask(uvY, cellCenterY, getYellow(texY), insideImageBox * texY.a, grain, u_floodY, u_gainY, generalComp, isJoined, outMask[2]);
 
         float2 cellCenterK = cellCenterPos(u_noiseTexture, uvK, cellOffset, 3.);
-        float4 texK = sampleImage(u_image, gridToImageUV(cellCenterK, cosK, sinK, shiftK, pad));
+        float4 texK = sampleImage(u_image, gridToImageUV(cellCenterK, cosK, sinK, shiftK, pad, seconds));
         colorMask(uvK, cellCenterK, getBlack(texK), insideImageBox * texK.a, grain, u_floodK, u_gainK, generalComp, isJoined, outMask[3]);
       }
     }
   } else {
     // sharp: direct px color sampling
-    float4 tex = sampleImage(u_image, uv);
+    float4 tex = sampleImage(u_image, flowerUV(uv, seconds));
     tex.rgb = applyContrast(tex.rgb);
     insideImageBox *= tex.a;
     float4 cmykOriginal = RGBAtoCMYK(tex);
@@ -4790,7 +4809,7 @@ fragment half4 lensDistortionFragment(
   float invSpan = 1. / max(count - 1., 1.);
   float hueBase = u_dispersionColor + .5;
   float biasPower = 1. + 2. * abs(u_bias);
-  float2 tapBias = .5 - float2(u_imageX, u_imageY);
+  float2 tapBias = .5 - float2(u_imageX, u_imageY) + (flowerUV(v_imageUV, seconds) - v_imageUV);
 
   float centerAmount = clamp(1. - u_dispersionShift, 0., 1.);
   float edgesAmount = clamp(1. + u_dispersionShift, 0., 1.);

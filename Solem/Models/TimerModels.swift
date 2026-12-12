@@ -81,8 +81,8 @@ enum SolemTheme: String, Codable, CaseIterable, Identifiable {
         case .liquidMetal: return "Liquid Metal"
         case .gemSmoke: return "Gem Smoke"
         case .meshGradient: return "Mesh Gradient"
-        case .staticMeshGradient: return "Static Mesh Gradient"
-        case .staticRadialGradient: return "Static Radial Gradient"
+        case .staticMeshGradient: return "Flowing Mesh"
+        case .staticRadialGradient: return "Radial Gradient"
         case .dithering: return "Dithering"
         case .grainGradient: return "Grain Gradient"
         case .dotOrbit: return "Dot Orbit"
@@ -105,15 +105,6 @@ enum SolemTheme: String, Codable, CaseIterable, Identifiable {
 
     var shaderFunctionName: String {
         self == .dithering ? "ditheringFragment" : rawValue + "Fragment"
-    }
-
-    var isAnimated: Bool {
-        switch self {
-        case .paperTexture, .flutedGlass, .imageDithering, .halftoneDots, .halftoneCmyk, .lensDistortion,
-             .staticMeshGradient, .staticRadialGradient, .dotGrid, .waves:
-            return false
-        default: return true
-        }
     }
 
     var isDark: Bool {
