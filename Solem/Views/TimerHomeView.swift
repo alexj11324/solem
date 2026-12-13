@@ -6,6 +6,7 @@ struct TimerHomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isShowingSettings = false
     @State private var sharedSession: FocusSession?
+    @State private var preferredBadge: FocusBadge?
     @Namespace private var focusActions
     @State private var exitPrompt: FocusExitPrompt?
     @State private var isEditingFocus = false
@@ -33,10 +34,11 @@ struct TimerHomeView: View {
         .overlay(alignment: .bottom) {
             if store.completedSession == nil, store.mode != .focus, let last = store.history.sessions.last {
                 Button {
+                    preferredBadge = nil
                     sharedSession = last
                 } label: {
-                    if FocusHistory.milestones.contains(last.id) {
-                        Label(last.id == 1 ? "First session" : "\(last.id) sessions", systemImage: "trophy")
+                    if let badge = store.awards.badges(for: last).first {
+                        Label(badge.title, systemImage: "trophy")
                     } else {
                         Label("Share focus", systemImage: "square.and.arrow.up")
                     }
@@ -69,7 +71,8 @@ struct TimerHomeView: View {
         .foregroundStyle(theme.foreground)
         .overlay {
             if let session = store.completedSession {
-                FocusCompletionView(session: session, history: store.history) {
+                FocusCompletionView(session: session, history: store.history) { badge in
+                    preferredBadge = badge
                     sharedSession = session
                 }
                 .id(session.id)
@@ -90,7 +93,8 @@ struct TimerHomeView: View {
             }
         }
         .sheet(item: $sharedSession) { session in
-            FocusShareView(session: session, history: store.history)
+            FocusShareView(session: session, history: store.history,
+                           badges: store.awards.badges(for: session), preferred: preferredBadge)
         }
         .onOpenURL { url in
             sharedSession = nil

@@ -8,12 +8,26 @@ struct FocusCompletionView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var revealed = false
     @State private var showFinalArtwork = false
+    @State private var selectedBadge: FocusBadge?
 
     let session: FocusSession
     let history: FocusHistory
-    let share: () -> Void
+    let share: (FocusBadge?) -> Void
 
-    private var award: FocusMilestone? { FocusMilestone(rawValue: session.id) }
+    private var badges: [FocusBadge] { store.awards.badges(for: session) }
+    private var featured: FocusBadge? { selectedBadge ?? badges.first }
+    private var award: FocusMilestone? {
+        if case .sessions(let value) = featured { return value }
+        return nil
+    }
+
+    private var heading: String {
+        if let award {
+            return award == .first ? "Your first session" : "\(award.rawValue) sessions complete"
+        }
+        if case .hours(let hours) = featured { return hours == 1 ? "1 hour in total" : "\(hours) hours in total" }
+        return featured?.title ?? "Focus complete"
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -28,7 +42,7 @@ struct FocusCompletionView: View {
                     }
                     .accessibilityLabel("Close")
                     Spacer()
-                    Button(action: share) {
+                    Button { share(featured) } label: {
                         Image(systemName: "square.and.arrow.up")
                             .frame(width: 32, height: 32)
                     }
@@ -74,17 +88,20 @@ struct FocusCompletionView: View {
         let width = geometry.size.width
         let faceWidth = min(width * 0.76, 460)
         let center = (geometry.size.height + geometry.safeAreaInsets.bottom - geometry.safeAreaInsets.top) / 2
-        let duration = award == nil ? 2.4 : 3.0
+        let duration = featured == nil ? 2.4 : 3.0
         let visible = revealed || reduceMotion
         return VStack(spacing: 0) {
             GeometryReader { art in
                 // Begin on the row of marks along the bottom of GlassCountdown.
                 let origin = center + faceWidth * 0.1485 - art.frame(in: .named("completion")).midY
                 CompletionAnimation(duration: duration, skip: reduceMotion || showFinalArtwork) { time in
-                    FocusKeepsake(theme: session.theme, award: award, size: diameter,
+                    FocusKeepsake(theme: session.theme, award: award, medal: featured?.medal,
+                                  size: diameter,
                                   lineWidth: faceWidth * 0.74, startY: min(origin, diameter * 0.75),
                                   time: time)
                 }
+                .id(featured)
+                .transition(.opacity)
             }
             .frame(width: diameter, height: diameter)
             .accessibilityHidden(true)
@@ -102,10 +119,13 @@ struct FocusCompletionView: View {
                 }
             }
             VStack(spacing: 10) {
-                Text(award.map { $0 == .first ? "Your first session" : "\($0.rawValue) sessions complete" } ?? "Focus complete")
+                Text(heading)
                     .font(.title2.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
                     .arrival(visible, after: 0.4)
+                if badges.count > 1 {
+                    badgePicker.arrival(visible, after: 0.74)
+                }
                 Text(formattedFocusTime(session.duration))
                     .font(typeSize.isAccessibilitySize ? .largeTitle : .system(size: min(width * 0.17, 84), weight: .light))
                     .minimumScaleFactor(0.7)
@@ -124,6 +144,27 @@ struct FocusCompletionView: View {
         .frame(maxWidth: .infinity)
         .fixedSize(horizontal: false, vertical: true)
         .onAppear { revealed = true }
+    }
+
+    private var badgePicker: some View {
+        HStack(spacing: 8) {
+            ForEach(badges, id: \.self) { badge in
+                Button {
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.24)) {
+                        showFinalArtwork = true
+                        selectedBadge = badge
+                    }
+                } label: {
+                    BadgeArtwork(badge: badge, session: session, earned: true, size: 32)
+                        .frame(width: 46, height: 46)
+                        .background(.primary.opacity(featured == badge ? 0.09 : 0), in: Circle())
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(badge.title)
+                .accessibilityAddTraits(featured == badge ? .isSelected : [])
+            }
+        }
     }
 
     private var breakAction: some View {
@@ -242,6 +283,7 @@ private struct FocusKeepsake: View {
     @Environment(\.colorScheme) private var scheme
     let theme: SolemTheme
     let award: FocusMilestone?
+    let medal: ImageResource?
     let size: CGFloat
     let lineWidth: CGFloat
     let startY: CGFloat
@@ -253,11 +295,43 @@ private struct FocusKeepsake: View {
     }
 
     var body: some View {
+        if let medal {
+            let lift = phase(0, 1.12)
+            let turn = phase(0.10, 1.55)
+            let rest = phase(1.36, 2.62)
+            let gloss = phase(0.92, 2.92)
+            let icon = Image(medal).resizable().scaledToFit().frame(width: size, height: size)
+                .accessibilityHidden(true)
+            icon
+                .overlay {
+                    // Keep the travelling reflection inside the transparent silhouette.
+                    if gloss > 0, gloss < 1 {
+                        LinearGradient(colors: [.clear, .white.opacity(0.14), .white.opacity(0.55),
+                                                .white.opacity(0.14), .clear],
+                                       startPoint: .leading, endPoint: .trailing)
+                            .frame(width: size * 0.42, height: size * 1.5)
+                            .rotationEffect(.degrees(24))
+                            .offset(x: size * (gloss * 2.3 - 1.15))
+                            .frame(width: size, height: size)
+                            .mask(icon)
+                    }
+                }
+                .shadow(color: .black.opacity(0.09), radius: 14, y: 10)
+                .rotation3DEffect(.degrees(-62 + 70 * turn - 8 * rest), axis: (x: 0.15, y: 1, z: 0))
+                .scaleEffect(0.5 + 0.53 * lift - 0.03 * rest)
+                .offset(y: size * 0.3 * (1 - lift))
+                .opacity(phase(0.02, 0.48))
+        } else {
+            dialOrMedallion
+        }
+    }
+
+    private var dialOrMedallion: some View {
         let rise = phase(0.04, award == nil ? 0.94 : 0.82)
         let settle = phase(0.86, 1.44)
         let orbSize = size * (award?.artwork.insetRatio ?? 0.66)
         let light = phase(0.18, 1.08) - phase(1.12, award == nil ? 2.35 : 2.9)
-        ZStack {
+        return ZStack {
             Circle()
                 .fill(RadialGradient(colors: [theme.artworkColor.opacity(0.58), .clear],
                                      center: .center, startRadius: 0, endRadius: size * 0.68))

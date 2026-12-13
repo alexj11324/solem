@@ -2,30 +2,31 @@ import SwiftUI
 
 struct FocusShareView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     let session: FocusSession
     let history: FocusHistory
-    @State private var milestone: Bool
-    @State private var image: UIImage?
+    let badges: [FocusBadge]
+    @State private var badge: FocusBadge?
+    @State private var rendered: (badge: FocusBadge?, image: UIImage)?
 
-    init(session: FocusSession, history: FocusHistory) {
+    init(session: FocusSession, history: FocusHistory, badges: [FocusBadge], preferred: FocusBadge? = nil) {
         self.session = session
         self.history = history
-        _milestone = State(initialValue: FocusHistory.milestones.contains(session.id))
+        self.badges = badges
+        _badge = State(initialValue: preferred.flatMap { badges.contains($0) ? $0 : nil } ?? badges.first)
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 24) {
-                    if FocusHistory.milestones.contains(session.id) {
-                        Picker("Card", selection: $milestone) {
-                            Text("Milestone").tag(true)
-                            Text("Session").tag(false)
-                        }
-                        .pickerStyle(.segmented)
+                    if usesSegments {
+                        cardPicker.pickerStyle(.segmented)
+                    } else if !badges.isEmpty {
+                        cardPicker.pickerStyle(.menu)
                     }
-                    if let image {
-                        let preview = Image(uiImage: image)
+                    if let rendered, rendered.badge == badge {
+                        let preview = Image(uiImage: rendered.image)
                         preview.resizable()
                             .scaledToFit()
                             .clipShape(RoundedRectangle(cornerRadius: 20))
@@ -54,32 +55,67 @@ struct FocusShareView: View {
                     Button("Close", systemImage: "xmark") { dismiss() }
                 }
             }
-            .onChange(of: milestone, initial: true) {
+            .onChange(of: badge, initial: true) {
                 let renderer = ImageRenderer(content: card)
                 renderer.scale = 3
-                image = renderer.uiImage
+                rendered = renderer.uiImage.map { (badge: badge, image: $0) }
             }
         }
     }
 
+    private var usesSegments: Bool {
+        badges.count == 1 && !typeSize.isAccessibilitySize
+    }
+
+    private var cardPicker: some View {
+        Picker("Card", selection: $badge) {
+            ForEach(badges, id: \.self) { item in
+                Group {
+                    if case .sessions = item, usesSegments {
+                        Text("Milestone")
+                    } else {
+                        Text(item.title)
+                    }
+                }
+                .tag(Optional(item))
+            }
+            Text("Session").tag(nil as FocusBadge?)
+        }
+    }
+
     private var card: FocusCard {
-        let sessions = milestone ? Array(history.sessions.prefix { $0.id <= session.id }) : [session]
-        return FocusCard(session: session, sessions: sessions, milestone: milestone)
+        FocusCard(session: session, history: history, badge: badge)
     }
 }
 
 private struct FocusCard: View {
     let session: FocusSession
-    let sessions: [FocusSession]
-    let milestone: Bool
+    let history: FocusHistory
+    let badge: FocusBadge?
+
+    private var milestone: Bool {
+        if case .sessions = badge { return true }
+        return false
+    }
+
+    private var sessions: [FocusSession] {
+        milestone ? Array(history.sessions.prefix { $0.id <= session.id }) : [session]
+    }
 
     private var title: String {
         guard milestone else { return "Focus session" }
         return session.id == 1 ? "First focus session" : "\(session.id) focus sessions"
     }
 
+    private var date: String {
+        session.end.formatted(date: .abbreviated, time: .omitted)
+    }
+
     var description: String {
-        "\(title), \(sessions.focusTime), \(session.end.formatted(date: .abbreviated, time: .omitted))"
+        if let badge, badge.medal != nil {
+            return "\(badge.title), earned \(date)"
+        }
+        return "\(title), \(sessions.focusTime), \(date)"
     }
 
     var body: some View {
@@ -91,30 +127,19 @@ private struct FocusCard: View {
                     .clipShape(RoundedRectangle(cornerRadius: 7))
                 Text("Solem").font(.system(size: 22, weight: .semibold))
                 Spacer()
-                Text(session.end.formatted(date: .abbreviated, time: .omitted))
+                Text(badge?.medal == nil ? date : "Earned \(date)")
                     .font(.system(size: 15, weight: .medium))
             }
-            if milestone {
-                Spacer()
-            } else {
-                Spacer().frame(height: 150)
-            }
-            VStack(alignment: .leading, spacing: 5) {
-                Text(timeLabel)
-                Text(title).font(.system(size: 23, weight: .medium))
-                if milestone && sessions.count < session.id {
-                    Text("Time recorded for \(sessions.count) of \(session.id) sessions")
-                        .font(.system(size: 15))
+            if let badge, badge.medal != nil {
+                Spacer(minLength: 0)
+                VStack(spacing: 8) {
+                    BadgeArtwork(badge: badge, session: session, earned: true, size: 264)
+                    Text(badge.title).font(.system(size: 36, weight: .semibold))
                 }
-            }
-            Spacer()
-            if milestone {
-                collection
+                .frame(maxWidth: .infinity)
+                Spacer(minLength: 0)
             } else {
-                let sameDay = Calendar.current.isDate(session.start, inSameDayAs: session.end)
-                let format = Date.IntervalFormatStyle().hour().minute()
-                Text((session.start..<session.end).formatted(sameDay ? format : format.month().day()))
-                    .font(.system(size: 16, weight: .medium))
+                sessionContent
             }
         }
         .lineLimit(1)
@@ -124,7 +149,7 @@ private struct FocusCard: View {
         .frame(width: 420, height: 525)
         .background {
             Color(red: 0.961, green: 0.956, blue: 0.938)
-            if !milestone {
+            if badge == nil {
                 if session.theme == .amberSun {
                     Image(.amberCard).resizable()
                 } else {
@@ -132,6 +157,32 @@ private struct FocusCard: View {
                         .offset(x: 108, y: -120)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var sessionContent: some View {
+        if milestone {
+            Spacer()
+        } else {
+            Spacer().frame(height: 150)
+        }
+        VStack(alignment: .leading, spacing: 5) {
+            Text(timeLabel)
+            Text(title).font(.system(size: 23, weight: .medium))
+            if milestone && sessions.count < session.id {
+                Text("Time recorded for \(sessions.count) of \(session.id) sessions")
+                    .font(.system(size: 15))
+            }
+        }
+        Spacer()
+        if milestone {
+            collection
+        } else {
+            let sameDay = Calendar.current.isDate(session.start, inSameDayAs: session.end)
+            let format = Date.IntervalFormatStyle().hour().minute()
+            Text((session.start..<session.end).formatted(sameDay ? format : format.month().day()))
+                .font(.system(size: 16, weight: .medium))
         }
     }
 
@@ -154,6 +205,7 @@ private struct FocusCard: View {
     }
 
     private var collection: some View {
+        let sessions = sessions
         let columns = sessions.count <= 10 ? 5 : sessions.count <= 50 ? 10 : 15
         let gap: CGFloat = columns == 5 ? 12 : 4
         let size = (348 + gap) / CGFloat(columns) - gap

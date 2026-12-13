@@ -50,7 +50,7 @@ struct SettingsView: View {
                     HStack {
                         rowLabel("Achievements", symbol: "trophy")
                         Spacer()
-                        Text(store.completedFocusSessions.formatted())
+                        Text("\(FocusBadge.all.filter(store.awards.isEarned).count) / \(FocusBadge.all.count)")
                             .foregroundStyle(.secondary)
                         Image(systemName: "chevron.right")
                             .font(.footnote.weight(.semibold))
