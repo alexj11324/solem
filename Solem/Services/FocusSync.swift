@@ -3,10 +3,12 @@ import Foundation
 
 @MainActor
 final class FocusSync: ObservableObject {
+    @Published private(set) var isEnabled: Bool
     @Published private(set) var status = "Checking…"
     @Published private(set) var canRetry = false
     @Published private(set) var canResume = false
 
+    private static let enabledKey = "solem.focusSync.enabled"
     private static let accountPauseKey = "solem.focusSync.accountChanged"
     private let store: TimerStore
     private let codec = DispatchQueue(label: "com.alexjiang.Solem.FocusSync", qos: .utility)
@@ -23,15 +25,35 @@ final class FocusSync: ObservableObject {
 
     init(store: TimerStore) {
         self.store = store
+        isEnabled = UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true
+        if !isEnabled { status = "Off" }
         store.onLibraryChange = { [weak self] in
             guard let self else { return }
-            // An edit can arrive before the identity change notification, even
-            // when a previous file error has already stopped the transport.
-            if let current = ICloudFiles.currentAccount, self.pauseIfAccountChanged(current) { return }
-            guard self.account != nil else { return }
+            // Even with sync off, remember edits made under another account so
+            // enabling sync later cannot silently upload them to the original one.
+            if let current = ICloudFiles.currentAccount {
+                if self.pauseIfAccountChanged(current) { return }
+                if !self.isEnabled, self.store.cloudAccount == nil {
+                    // Only an actual edit binds a previously unbound local archive.
+                    _ = self.store.bindCloudAccount(current)
+                }
+            }
+            guard self.isEnabled, self.account != nil else { return }
             guard self.store.historyError == nil else { self.stop("Couldn’t save on this device", canRetry: true); return }
             self.dirty = true
             self.flush()
+        }
+    }
+
+    func setEnabled(_ enabled: Bool) {
+        guard enabled != isEnabled else { return }
+        UserDefaults.standard.set(enabled, forKey: Self.enabledKey)
+        isEnabled = enabled
+        if enabled {
+            activate()
+        } else {
+            stop("Off")
+            files = nil // Release the account observer as well as the stopped query.
         }
     }
 
@@ -49,11 +71,18 @@ final class FocusSync: ObservableObject {
         // All local edits share one archive. Returning to the original account
         // must not silently upload edits made while another account was active.
         UserDefaults.standard.set(true, forKey: Self.accountPauseKey)
-        stop("Paused. Switch back to your original iCloud account.")
+        if isEnabled { stop("Paused. Switch back to your original iCloud account.") }
         return true
     }
 
     private func activate(resuming: Bool) {
+        guard isEnabled else {
+            // A restored timer can finish before onLibraryChange is installed.
+            if store.cloudAccount != nil, let current = ICloudFiles.currentAccount {
+                _ = pauseIfAccountChanged(current)
+            }
+            return
+        }
         if files == nil {
             do {
                 let id = try Self.loadInstallationID()
@@ -98,6 +127,7 @@ final class FocusSync: ObservableObject {
     }
 
     private func receive(_ event: ICloudFiles.Event) {
+        guard isEnabled else { return }
         switch event {
         case .accountChanged:
             stop("Checking…")

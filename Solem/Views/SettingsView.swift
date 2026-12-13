@@ -305,8 +305,19 @@ struct SettingsView: View {
     private var syncSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             settingsGroup("Sync") {
-                syncRow("iCloud sync", icon: Image(systemName: "icloud"), detail: sync.status) {
-                    if sync.canRetry {
+                syncRow("iCloud sync", icon: Image(systemName: "icloud"),
+                        detail: "History, tags, and settings", status: sync.canRetry ? nil : sync.status,
+                        isOn: Binding(get: { sync.isEnabled }, set: sync.setEnabled))
+                if sync.canRetry {
+                    let retryLayout = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                        : AnyLayout(HStackLayout(spacing: 12))
+                    retryLayout {
+                        Text(sync.status)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         Button {
                             sync.activate()
                         } label: {
@@ -320,7 +331,11 @@ struct SettingsView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .fixedSize()
                     }
+                    .padding(.leading, 54)
+                    .padding(.trailing, 16)
+                    .padding(.bottom, 8)
                 }
                 if sync.canResume {
                     VStack(alignment: .leading, spacing: 6) {
@@ -342,21 +357,15 @@ struct SettingsView: View {
                     .padding(.bottom, 12)
                 }
                 divider
-                let hasHealthMessage = health.status != "On" && health.status != "Off"
-                let enabled = Binding(get: { health.isEnabled }, set: health.setEnabled)
                 let healthIcon = Image("AppleHealth")
                     .renderingMode(.original)
                     .resizable()
                     .scaledToFit()
                     .frame(width: 32, height: 32)
                 syncRow("Apple Health", icon: healthIcon,
-                        detail: hasHealthMessage ? health.status : "Save as Mindful Minutes", toggle: enabled) {
-                    Toggle(hasHealthMessage ? "Apple Health, \(health.status)" : "Apple Health", isOn: enabled)
-                        .labelsHidden()
-                        .tint(switchTint)
-                        .accessibilityHint("Save new focus sessions as Mindful Minutes.")
-                }
-                .disabled(!health.isAvailable || health.isRequesting)
+                        detail: "Save as Mindful Minutes", status: health.status,
+                        isOn: Binding(get: { health.isEnabled }, set: health.setEnabled))
+                    .disabled(!health.isAvailable || health.isRequesting)
             }
             Text("Use Apple Health only for mindfulness practice.")
                 .font(.footnote)
@@ -365,9 +374,9 @@ struct SettingsView: View {
         }
     }
 
-    private func syncRow<Control: View>(_ title: String, icon: some View, detail: String,
-                                        toggle: Binding<Bool>? = nil,
-                                        @ViewBuilder control: () -> Control) -> some View {
+    private func syncRow(_ title: String, icon: some View, detail: String,
+                         status: String?, isOn: Binding<Bool>) -> some View {
+        let message = status == "On" || status == "Off" ? nil : status
         let stacked = typeSize.isAccessibilitySize
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
                              : AnyLayout(HStackLayout(spacing: 12))
@@ -379,22 +388,25 @@ struct SettingsView: View {
                 .frame(width: 26)
                 .accessibilityHidden(true)
             layout {
-                let label = VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                Button {
+                    isOn.wrappedValue.toggle()
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(title)
+                        Text(message ?? detail).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                if let toggle {
-                    Button { toggle.wrappedValue.toggle() } label: { label }
-                        .buttonStyle(.plain)
-                        .multilineTextAlignment(.leading)
-                        .accessibilityHidden(true)
-                } else {
-                    label.accessibilityElement(children: .combine)
-                }
-                control().fixedSize(horizontal: true, vertical: false)
+                .buttonStyle(.plain)
+                .multilineTextAlignment(.leading)
+                .accessibilityHidden(true)
+                Toggle(message.map { "\(title), \($0)" } ?? title, isOn: isOn)
+                    .labelsHidden()
+                    .tint(switchTint)
+                    .accessibilityHint(detail)
+                    .fixedSize()
             }
         }
         .padding(.horizontal, 16)
