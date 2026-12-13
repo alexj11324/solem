@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Solem • Chapter One</title>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}
+body,#root,section{width:1920px;height:1080px;overflow:hidden;background:#07080a;color:#f6f7fa}
+section{position:absolute;inset:0;opacity:0}
+.scene-content{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;padding:60px;gap:38px}
+#page{opacity:1}
+.manuscript{font:80px/1.4 Georgia,serif;letter-spacing:-.035em;width:1400px}
+h1{font:normal 135px/1.2 Georgia,serif;letter-spacing:-.055em;margin-bottom:62px}
+.caret{display:inline-block;vertical-align:-.11em;width:6px;height:1.05em;background:#428cff;margin-left:7px}
+#photo{position:absolute;left:-3180px;top:-1594px;width:7390px;height:4929px;transform-origin:3180px 1594px;background:url(assets/desk.jpg) no-repeat}
+#inHand{background:url(assets/start.png) center/cover;position:absolute;width:1206px;height:2622px;transform-origin:0 0;transform:matrix3d(.511820714,-.270883959,0,.00001292477,.323386724,.534456924,0,.0000210488866,0,0,1,0,2592,1129,0,1);border-radius:182px;overflow:hidden;opacity:.94}
+#photo:after{content:"";position:absolute;inset:0;background:inherit;clip-path:path("M 2830 1015 L 2941 950 C 2978 928 3008 976 2969 999 L 2858 1064 C 2821 1087 2792 1037 2830 1015 Z M 2870 1960 Q 2954 1870 3040 1979 Q 3150 2110 3181 2280 L 2950 2310 Z")}
+#photoMove{position:absolute;left:960px;top:540px}
+.phone{flex:none;position:relative;width:1350px;height:2760px;transform-origin:center}
+.phone:after{content:"";position:absolute;inset:0;background:url(assets/phone.png) center/100% 100%}
+.screen{position:absolute;left:72px;top:69px;width:1206px;height:2622px;mask:url(assets/mask.png) center/100% 100% luminance;overflow:hidden;border-radius:172px}
+.screen>*,#inHand>*{width:100%;height:100%;position:absolute;inset:0}
+#keys video{width:100%;height:100%;object-fit:cover}
+#finish .scene-content{flex-direction:row;gap:45px;font:500 212px/1 'Helvetica Neue',sans-serif;letter-spacing:-.065em}
+#finish img{width:196px;border-radius:45px}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="32" data-width="1920" data-height="1080">
+<audio id="music" src="assets/score.wav" data-start="0" data-duration="32" data-track-index="10"></audio>
+<section id="page"><div class="scene-content"><div class="manuscript"><h1>Chapter One</h1><span class="caret"></span></div></div></section>
+<section id="desk"><div id="photoMove" data-layout-ignore><div id="photo"><div id="inHand"></div></div></div></section>
+<section id="setup"><div class="scene-content" data-layout-allow-overflow>
+<div class="phone left"><div class="screen"><video id="noise" src="assets/noise.mp4" muted playsinline data-start="3.97" data-duration="3.3" data-track-index="5"></video></div></div>
+<div class="phone hero"><div class="screen"><video id="session" data-start="3.8" data-duration="11.9" data-track-index="1" muted playsinline src="assets/setup.mp4"></video></div></div>
+<div class="phone right"><div class="screen"><video id="flower" src="assets/flower.mp4" muted playsinline data-start="4.04" data-duration="3.3" data-track-index="6"></video></div></div>
+</div></section>
+<section id="keys" data-layout-allow-overflow><video id="typing" muted playsinline src="assets/keys.mp4" data-start="15.2" data-duration="5" data-track-index="2"></video></section>
+<section id="writing"><div class="scene-content" data-layout-allow-overflow>
+<div class="manuscript"><h1>Chapter One</h1><span id="line"></span><span class="caret"></span></div>
+<div class="phone working"><div class="screen"><video id="progress" muted playsinline src="assets/work.mp4" data-start="18.7" data-duration="4.1" data-track-index="3"></video></div></div>
+</div></section>
+<section id="result"><div class="scene-content" data-layout-allow-overflow>
+<div class="phone ending"><div class="screen"><video id="award" muted playsinline src="assets/end.mp4" data-start="22.5" data-duration="6.5" data-track-index="4"></video></div></div>
+</div></section>
+<section id="finish"><div class="scene-content"><img src="assets/SolemMark.png" alt=""><span>Solem</span></div></section>
+</div>
+<style>
+#setup .scene-content,#writing .scene-content{display:grid;place-items:center;padding:0;grid-template-columns:1920px;grid-template-rows:1080px}
+#setup .phone,#writing .phone,#writing .manuscript{grid-area:1/1}
+.left,.right{transform:scale(.298)}
+.left{margin-right:1130px}
+.right{margin-left:1130px}
+.hero,.ending{z-index:1}
+.working{transform:scale(.332);margin-left:1210px}
+#writing .manuscript{width:1030px;margin-right:620px;font-size:79px;height:520px}
+#writing h1{font-size:110px}
+#result{background:#07080a}
+#result .scene-content{padding:0;display:grid;grid-template-rows:1080px;place-items:center}
+</style>
+<script>
+const tl=gsap.timeline({paused:true});
+window.__timelines=window.__timelines||{};
+window.__timelines.main=tl;
+function cross(a,b,t,d){
+  tl.to(b,{opacity:1,duration:d,ease:'sine.inOut'},t).set(a,{opacity:0},t+d);
+}
+tl.from('#page h1',{opacity:.92,x:-28,duration:.5,ease:'power3.out'},.1)
+  .from('#page .manuscript',{scale:.93,duration:1.85,ease:'sine.out'},.1)
+  .to('#page .caret',{opacity:.04,duration:.29,yoyo:true,repeat:5,ease:'power2.inOut'},.17);
+cross('#page','#desk',1.75,.31);
+tl.fromTo('#photo',{scale:.315},{scale:.63,duration:2.33,ease:'power2.inOut'},1.78)
+  .from('#photoMove',{x:94,y:-124,duration:2.16,ease:'power1.out'},1.78);
+cross('#desk','#setup',3.82,.36);
+tl.fromTo('.hero',{scale:.51,rotation:-19},{scale:.35,rotation:0,duration:.65,ease:'expo.out'},3.82)
+  .from('.left',{x:390,rotation:13,opacity:0,duration:.66,ease:'power4.out'},4.01)
+  .from('.right',{x:-390,rotation:-13,opacity:0,duration:.66,ease:'power3.out'},4.16)
+  .to('.hero',{scale:.397,duration:1.06,ease:'power1.inOut'},4.58)
+  .to(['.left','.right'],{x:i=>i?875:-875,duration:.59,ease:'power3.inOut'},6.52)
+  .to('.hero',{scale:.76,y:-204,duration:1.37,ease:'power3.inOut'},7.23)
+  .to('.hero',{scale:.82,y:-230,duration:2.12,ease:'sine.inOut'},8.65)
+  .to('.hero',{scale:.351,y:0,duration:1.01,ease:'expo.inOut'},11.96)
+  .to('.hero',{scale:.39,duration:1.1,ease:'power1.inOut'},14.02);
+cross('#setup','#keys',15.24,.39);
+tl.from('#typing',{scale:1.21,duration:3.97,ease:'sine.out'},15.24);
+cross('#keys','#writing',18.72,.5);
+const sentence='At midnight, the lighthouse blinked my name.';
+const manuscript=document.querySelector('#line');
+const pen={chars:13};
+ manuscript.textContent=sentence.slice(0,pen.chars);
+tl.from('.working',{x:245,opacity:0,duration:.78,ease:'power3.out'},18.73)
+  .from('#writing .manuscript',{y:32,opacity:0,duration:.61,ease:'sine.out'},18.84)
+  .to(pen,{chars:sentence.length,duration:2.37,ease:'none',onUpdate:()=>{
+    manuscript.textContent=sentence.slice(0,Math.round(pen.chars));
+  }},19.01);
+cross('#writing','#result',22.51,.35);
+tl.fromTo('.ending',{x:605,scale:.332},{x:0,scale:.35,duration:.95,ease:'power3.inOut'},22.52)
+  .to('.ending',{scale:.496,y:48,duration:1.02,ease:'power2.inOut'},23.71)
+  .to('.ending',{scale:.346,y:0,duration:1.1,ease:'power3.inOut'},26.3);
+cross('#result','#finish',28.51,.44);
+tl.from('#finish img',{scale:.36,rotation:-14,opacity:0,duration:.54,ease:'back.out(1.25)'},28.65)
+  .from('#finish span',{x:87,opacity:0,duration:.55,ease:'expo.out'},28.8)
+  .from('#finish .scene-content',{scale:.95,duration:2.74,ease:'sine.out'},29.16);
+</script>
+</body></html>
