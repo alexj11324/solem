@@ -29,14 +29,14 @@ struct PricingView: View {
                         if checkout != nil, let annual = pro.packages.first(where: { $0.packageType == .annual }),
                            let trial = pro.freeTrial(for: annual), let duration = trialDuration(for: annual) {
                             // This is an annual offer above the comparison, independent of the plan picker.
-                            Text("\(duration) free with Annual")
+                            Text("Yearly plan · \(duration) free")
                                 .font(.title.bold())
                                 .accessibilityAddTraits(.isHeader)
                                 .padding(.bottom, 10)
                             TrialTimeline(reminder: pro.trialReminder, duration: duration,
                                           offersReminder: trial.subscriptionPeriod.unit != .day ||
                                               trial.subscriptionPeriod.value * trial.numberOfPeriods > 2,
-                                          price: priceLabel(for: annual), includesThemes: !themes.isEmpty)
+                                          price: priceLabel(for: annual))
                                 .padding(.bottom, 14)
                         }
                         if !loading, !themes.isEmpty {
@@ -62,7 +62,7 @@ struct PricingView: View {
                                 ProgressView("Loading plans…")
                                     .frame(maxWidth: .infinity, minHeight: max(228, proxy.size.height - 112))
                             } else if pro.customer == nil {
-                                unavailable("Couldn’t check your Pro status.")
+                                unavailable("Couldn’t check whether you have Solem Pro.")
                             } else if let package = checkout {
                                 plans
                                 purchaseArea(package).padding(.top, 26)
@@ -143,9 +143,9 @@ struct PricingView: View {
                 if let duration {
                     Text("\(duration) free, then \(priceLabel(for: package).bold()).")
                 } else if package.packageType == .lifetime {
-                    Text("\(package.storeProduct.localizedPriceString) once. No subscription.")
+                    Text("Pay \(package.storeProduct.localizedPriceString) once. No subscription.")
                 } else {
-                    Text("\(priceLabel(for: package).bold()). Auto-renews.")
+                    Text("\(priceLabel(for: package).bold()). Renews automatically.")
                 }
             }
             .font(.subheadline)
@@ -154,11 +154,11 @@ struct PricingView: View {
             purchaseButton(package, includesTrial: duration != nil)
             Group {
                 if package.packageType == .lifetime {
-                    Text("To restore Pro on another device, use the same Apple Account and tap Restore Purchases.")
+                    Text("On another device, sign in with the same Apple Account and tap Restore Purchases.")
                 } else if duration != nil {
                     Text("Renews automatically. To avoid a charge, cancel in the App Store at least 24 hours before your trial ends.")
                 } else {
-                    Text("To avoid the next charge, cancel your subscription in the App Store at least 24 hours before renewal.")
+                    Text("Cancel in the App Store at least 24 hours before your plan renews to avoid the next charge.")
                 }
             }
             .font(.footnote)
@@ -172,14 +172,14 @@ struct PricingView: View {
     private func planName(_ package: Package) -> Text {
         switch package.packageType {
         case .lifetime: Text("Lifetime")
-        case .annual: Text("Annual")
+        case .annual: Text("Yearly")
         default: Text("Monthly")
         }
     }
 
     private func priceLabel(for package: Package) -> Text {
         let price = package.storeProduct.localizedPriceString
-        if package.packageType == .lifetime { return Text("\(price) one time") }
+        if package.packageType == .lifetime { return Text("Pay \(price) once") }
         let period = billingPeriod(for: package) ?? (package.packageType == .annual
             ? String(localized: "per year") : String(localized: "per month"))
         return Text("\(price) \(period)")
@@ -319,7 +319,11 @@ struct PricingView: View {
     }
 
     private func purchaseButton(_ package: Package, includesTrial: Bool) -> some View {
-        let title: LocalizedStringKey = includesTrial ? "Start Free Trial" : (package.packageType == .lifetime ? "Buy Lifetime" : "Subscribe")
+        let title: LocalizedStringKey = switch package.packageType {
+        case .annual: includesTrial ? "Start Free Trial" : "Subscribe Yearly"
+        case .lifetime: "Buy Lifetime Access"
+        default: "Subscribe Monthly"
+        }
         return Button {
             Task { await pro.purchase(package) }
         } label: {
@@ -355,7 +359,7 @@ private struct FeatureComparison: View {
         let free = total - ContentCatalog.proThemes(in: catalog).count
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Features")
+                Text("What’s included")
                     .font(.title2.bold())
                     .accessibilityAddTraits(.isHeader)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -367,13 +371,15 @@ private struct FeatureComparison: View {
             .font(.headline)
             .padding(.bottom, 12)
             Divider()
-            row(Text("Focus themes"), free: Text("\(free)"), pro: Text("\(total)"))
-            row(Text("Focus intervals"), feature: .intervals, detail: Text("Alternate focus and breaks"))
-            row(Text("Custom projects"), feature: .projectInsights,
-                detail: Text("Compare weeks and see when you focus most"))
-            row(Text("Auto-focus after breaks"), feature: .autoStart)
-            row(Text("Monthly & yearly stats"), feature: .advancedStats)
-            Text("Both include Work, Study and Reading tags, timed and unlimited focus, breaks, daily and weekly stats, achievements, widgets and Live Activities.")
+            row(Text("Timer themes"), free: Text("\(free)"), pro: Text("\(total)"))
+            row(Text("Automatic breaks"), feature: .intervals,
+                detail: Text("Turn them on for sessions of 45 minutes or more."))
+            row(Text("Track time by project"), feature: .projectInsights,
+                detail: Text("Compare this week’s focus time with last week’s."))
+            row(Text("Start a new timer after a break"), feature: .autoStart,
+                detail: Text("Choose whether it starts automatically."))
+            row(Text("Monthly and yearly totals"), feature: .advancedStats)
+            Text("Focus with or without a time limit. Both plans include breaks, tags, daily and weekly totals, awards and widgets.")
                 .font(.subheadline)
                 .foregroundStyle(.primary.opacity(0.66))
                 .padding(.top, 14)
@@ -388,7 +394,7 @@ private struct FeatureComparison: View {
     }
 
     private func row(_ title: Text, free: Text, pro: Text, isProOnly: Bool? = nil, detail: Text? = nil) -> some View {
-        let label = detail.map { Text("\(title). \($0)") } ?? title
+        let label = detail.map { Text("\(title). \($0)") } ?? Text("\(title).")
         let vertical = typeSize.isAccessibilitySize
         let layout = vertical ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
                               : AnyLayout(HStackLayout(spacing: 8))
@@ -417,7 +423,7 @@ private struct FeatureComparison: View {
             }
             .padding(.vertical, 12)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("\(label). Free, \(free). Pro, \(pro)."))
+            .accessibilityLabel(Text("\(label) Free, \(free). Pro, \(pro)."))
             Divider()
         }
     }
@@ -429,18 +435,13 @@ private struct TrialTimeline: View {
     let duration: String
     let offersReminder: Bool
     let price: Text
-    let includesThemes: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             step("lock.open.fill", first: true) {
                 Text("Today").font(.headline)
-                if includesThemes {
-                    Text("Unlock all \(SolemTheme.allCases.count) focus themes.")
-                        .foregroundStyle(.primary.opacity(0.66))
-                } else {
-                    Text("Get full access to Solem Pro.").foregroundStyle(.primary.opacity(0.66))
-                }
+                Text("Try all Pro features. No charge today.")
+                    .foregroundStyle(.primary.opacity(0.66))
             }
             if offersReminder {
                 step("bell.fill") {
@@ -449,7 +450,7 @@ private struct TrialTimeline: View {
             }
             step("calendar", last: true) {
                 Text("After \(duration)").font(.headline)
-                Text("Annual billing starts at \(price.fontWeight(.semibold)).")
+                Text("You’ll pay \(price.fontWeight(.semibold)) unless you cancel.")
             }
         }
         .font(.subheadline)
@@ -493,8 +494,8 @@ private struct ReminderStatus: View {
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Notifications are off").font(.headline)
-                        Text("Open Settings for a 2-day reminder ↗")
+                        Text("2 days before your trial ends").font(.headline)
+                        Text("Turn on notifications in Settings.")
                             .font(.subheadline).foregroundStyle(.primary.opacity(0.66))
                     }
                     .frame(minHeight: 44)
@@ -502,7 +503,7 @@ private struct ReminderStatus: View {
                 }.buttonStyle(.plain)
             case .needsAuthorization, .scheduling:
                 if let confirmedEnd {
-                    Button(reminder.issue == .needsAuthorization ? "Allow trial notifications" : "Retry trial reminder") {
+                    Button(reminder.issue == .needsAuthorization ? "Allow notifications for a trial reminder" : "Try setting the reminder again") {
                         Task { await reminder.update(trialEnd: confirmedEnd, requestPermission: true) }
                     }
                     .frame(minHeight: 44)
@@ -514,7 +515,7 @@ private struct ReminderStatus: View {
                     Text("Trial reminder on \(date)").font(.headline)
                 } else {
                     Text("2 days before your trial ends").font(.headline)
-                    Text(reminder.canNotify ? "We’ll send a reminder on this device." : "Allow notifications to get a reminder.")
+                    Text(reminder.canNotify ? "Solem will remind you on this device." : "Allow notifications to get a reminder.")
                         .foregroundStyle(.primary.opacity(0.66))
                 }
             }
