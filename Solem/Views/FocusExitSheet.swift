@@ -47,7 +47,7 @@ struct FocusExitSheet: View {
 
     private func content(_ message: (String, String)) -> some View {
         VStack(spacing: 0) {
-            ThemeOrb(theme: store.settings.theme, size: 54)
+            ThemeOrb(theme: store.effectiveTheme, size: 54)
                 .accessibilityHidden(true)
                 .padding(.bottom, 17)
             Text(message.0)

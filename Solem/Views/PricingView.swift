@@ -5,34 +5,63 @@ struct PricingView: View {
     @EnvironmentObject private var pro: ProStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.locale) private var locale
     @State private var selection: String?
     let catalogRevision: String?
+    var previewTheme: SolemTheme?
 
     private var selectedPackage: Package? {
         pro.packages.first { $0.identifier == selection } ?? pro.packages.first
     }
 
     var body: some View {
+        let catalog = ContentCatalog.current
+        let proThemes = previews(in: catalog)
         NavigationStack {
             GeometryReader { proxy in
                 ScrollView {
-                    VStack(spacing: 16) {
-                        FeaturePreview(height: min(300, proxy.size.height * 0.35),
-                                       isCovered: pro.isTransacting,
-                                       catalogRevision: catalogRevision)
+                    VStack(spacing: 12) {
+                        if !proThemes.isEmpty {
+                            ThemeLibraryPreview(themes: proThemes,
+                                                height: min(280, proxy.size.height * 0.28),
+                                                isCovered: pro.isTransacting)
+                                .id(catalogRevision)
+                        }
+                        if catalog?.requiresPro(.autoStart) == true {
+                            Label("Automatically start the next timer", systemImage: "play.circle")
+                        }
+                        if catalog?.requiresPro(.advancedStats) == true {
+                            Label("Monthly and yearly focus statistics", systemImage: "chart.bar")
+                        }
                         if let entitlement = pro.entitlement {
                             activePlan(entitlement)
-                        } else if pro.isLoading {
+                        } else if !ContentCatalog.hasProContent(in: catalog) {
+                            Text("Pro plans are currently unavailable.")
+                        } else if pro.isLoading && pro.packages.isEmpty {
                             ProgressView("Loading plans…")
                         } else if pro.customer == nil {
                             Text("Couldn’t check your Pro status.")
                             Button("Try Again") { Task { await pro.loadPlans() } }
                         } else if let package = selectedPackage {
+                            let trial = trialDisclosure(for: package)
                             plans
-                            purchaseButton(package)
-                            Text(package.packageType == .lifetime
-                                 ? "One payment for lifetime access."
-                                 : "Subscriptions renew automatically unless canceled at least 24 hours before renewal.")
+                            ZStack {
+                                ForEach(pro.packages, id: \.identifier) { plan in
+                                    Text(disclosure(for: plan))
+                                        .opacity(plan.identifier == package.identifier ? 1 : 0)
+                                        .accessibilityHidden(plan.identifier != package.identifier)
+                                }
+                            }
+                            .font(.subheadline)
+                            .multilineTextAlignment(.center)
+                            purchaseButton(package, includesTrial: trial != nil)
+                            ZStack {
+                                let lifetime = package.packageType == .lifetime
+                                Text("Subscriptions renew automatically unless canceled at least 24 hours before renewal.")
+                                    .opacity(lifetime ? 0 : 1)
+                                    .accessibilityHidden(lifetime)
+                                if lifetime { Text("Solem Pro stays unlocked without recurring charges.") }
+                            }
                                 .multilineTextAlignment(.center)
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
@@ -40,13 +69,20 @@ struct PricingView: View {
                             Text("Plans are currently unavailable.")
                             Button("Try Again") { Task { await pro.loadPlans() } }
                         }
-                        if pro.isTransacting {
-                            ProgressView("Contacting the store…")
+                        Button {
+                            Task { await pro.restore() }
+                        } label: {
+                            Text("Restore Purchases")
+                                .frame(minHeight: 44)
+                                .opacity(pro.isTransacting ? 0 : 1)
+                                .overlay {
+                                    if pro.isTransacting {
+                                        ProgressView().accessibilityLabel("Contacting the store…")
+                                    }
+                                }
                         }
-                        Button("Restore Purchases") { Task { await pro.restore() } }
-                            .disabled(pro.isLoading || pro.isTransacting)
-                        Link("Terms of Use", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
-                            .font(.footnote)
+                        .disabled(pro.isLoading || pro.isTransacting)
+                        legalLinks
                     }
                     .padding(.vertical, 18)
                     .padding(.horizontal, 20)
@@ -74,6 +110,41 @@ struct PricingView: View {
         } message: {
             Text(pro.message ?? "")
         }
+    }
+
+    private func previews(in catalog: ContentCatalog?) -> [SolemTheme] {
+        let themes = ContentCatalog.proThemes(in: catalog)
+        let featured = [previewTheme, .meshGradient, .waves, .flutedGlass].compactMap { $0 }
+        var result: [SolemTheme] = []
+        for theme in featured + themes where themes.contains(theme) && !result.contains(theme) {
+            result.append(theme)
+            if result.count == 3 { break }
+        }
+        return result
+    }
+
+    private func disclosure(for plan: Package) -> LocalizedStringKey {
+        if let trial = trialDisclosure(for: plan) { return trial }
+        switch plan.packageType {
+        case .lifetime: return "One payment. No subscription."
+        case .annual: return "Billed yearly. Cancel anytime."
+        default: return "Billed monthly. Cancel anytime."
+        }
+    }
+
+    private var legalLinks: some View {
+        let layout = typeSize >= .xxLarge ? AnyLayout(VStackLayout(spacing: 2))
+                                         : AnyLayout(HStackLayout(spacing: 20))
+        return layout {
+            Link(destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!) {
+                Text("Terms of Use").frame(minHeight: 44)
+            }
+            Link(destination: URL(string: "https://getsolem.com/privacy/")!) {
+                Text("Privacy Policy").frame(minHeight: 44)
+            }
+        }
+        .font(.footnote)
+        .multilineTextAlignment(.center)
     }
 
     @ViewBuilder
@@ -104,7 +175,7 @@ struct PricingView: View {
                 planButton(lifetime)
             }
         }
-        .disabled(pro.isTransacting)
+        .disabled(pro.isTransacting || pro.isLoading)
     }
 
     private func planButton(_ plan: Package) -> some View {
@@ -113,7 +184,7 @@ struct PricingView: View {
         let lifetime = plan.packageType == .lifetime
         let annual = plan.packageType == .annual
         let name = lifetime ? "Lifetime" : (annual ? "Annual" : "Monthly")
-        let period = lifetime ? "one time" : (annual ? "per year" : "per month")
+        let pricePeriod = lifetime ? "one time" : billingPeriod(for: plan) ?? (annual ? "per year" : "per month")
         let layout = lifetime && typeSize < .xxLarge ? AnyLayout(HStackLayout(spacing: 8))
                                                     : AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
         return Button {
@@ -131,7 +202,7 @@ struct PricingView: View {
                     .font(.title2.bold())
                     .minimumScaleFactor(0.7)
                     .layoutPriority(1)
-                Text(period).font(.subheadline).foregroundStyle(.secondary)
+                Text(pricePeriod).font(.subheadline).foregroundStyle(.secondary)
             }
             .multilineTextAlignment(.leading)
             .padding(14)
@@ -146,11 +217,55 @@ struct PricingView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    private func purchaseButton(_ package: Package) -> some View {
-        Button {
+    private func trialDisclosure(for package: Package) -> LocalizedStringKey? {
+        guard let trial = pro.freeTrial(for: package),
+              let duration = formattedDuration(trial.subscriptionPeriod, count: trial.numberOfPeriods),
+              let period = billingPeriod(for: package) else { return nil }
+        return "\(duration) free, then \(package.storeProduct.localizedPriceString) \(period)."
+    }
+
+    private func billingPeriod(for package: Package) -> String? {
+        guard let period = package.storeProduct.subscriptionPeriod else { return nil }
+        if period.value == 1 {
+            switch period.unit {
+            case .day: return String(localized: "per day")
+            case .week: return String(localized: "per week")
+            case .month: return String(localized: "per month")
+            case .year: return String(localized: "per year")
+            @unknown default: return nil
+            }
+        }
+        guard let duration = formattedDuration(period) else { return nil }
+        return String(localized: "per \(duration)")
+    }
+
+    private func formattedDuration(_ period: SubscriptionPeriod, count: Int = 1) -> String? {
+        let value = period.value * count
+        guard value > 0 else { return nil }
+        let components: DateComponents
+        let units: NSCalendar.Unit
+        switch period.unit {
+        case .day: (components, units) = (DateComponents(day: value), .day)
+        case .week: (components, units) = (DateComponents(weekOfMonth: value), .weekOfMonth)
+        case .month: (components, units) = (DateComponents(month: value), .month)
+        case .year: (components, units) = (DateComponents(year: value), .year)
+        @unknown default: return nil
+        }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = locale
+        let formatter = DateComponentsFormatter()
+        formatter.calendar = calendar
+        formatter.allowedUnits = units
+        formatter.unitsStyle = .full
+        return formatter.string(from: components)
+    }
+
+    private func purchaseButton(_ package: Package, includesTrial: Bool) -> some View {
+        let title: LocalizedStringKey = includesTrial ? "Start Free Trial" : (package.packageType == .lifetime ? "Buy Lifetime" : "Subscribe")
+        return Button {
             Task { await pro.purchase(package) }
         } label: {
-            Text(package.packageType == .lifetime ? "Buy Lifetime" : "Subscribe")
+            Text(title)
                 .font(.headline)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, minHeight: 56)
@@ -159,92 +274,40 @@ struct PricingView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(pro.isTransacting)
+        .disabled(pro.isTransacting || pro.isLoading)
     }
 }
 
-private struct FeaturePreview: View {
-    enum Feature: CaseIterable {
-        case themes, unlimited, widgets
-
-        var theme: SolemTheme {
-            switch self {
-            case .themes: PomodoroSettings.defaults.theme
-            case .unlimited: .warp
-            case .widgets: .imageDithering
-            }
-        }
-
-        var title: String {
-            switch self {
-            case .themes: "\(SolemTheme.allCases.count) focus themes"
-            case .unlimited: "Open-ended focus"
-            case .widgets: "Widgets and Live Activities"
-            }
-        }
-
-        var detail: String {
-            switch self {
-            case .themes: "Choose a different backdrop for your timer."
-            case .unlimited: "Count up from zero and finish when you’re ready."
-            case .widgets: "Check the time left from your Lock Screen or Dynamic Island."
-            }
-        }
-    }
-
+private struct ThemeLibraryPreview: View {
+    let themes: [SolemTheme]
     let height: CGFloat
     let isCovered: Bool
-    let catalogRevision: String?
-    @State private var feature = Feature.themes
+    @State private var page = 0
 
     var body: some View {
         VStack(spacing: 6) {
-            TabView(selection: $feature) {
-                ForEach(Feature.allCases, id: \.self) { page in
-                    ThemePreview(theme: page.theme, isCovered: isCovered || page != feature)
+            TabView(selection: $page) {
+                ForEach(themes.indices, id: \.self) { index in
+                    let theme = themes[index]
+                    ThemePreview(theme: theme, isCovered: isCovered || index != page)
                         .overlay {
-                            preview(for: page)
+                            GlassCountdown(seconds: PomodoroSettings.defaults.focusMinutes * 60,
+                                           isUnlimited: false, width: min(height * 0.78, 224), theme: theme)
                         }
                         .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(page.title)
-                        .tag(page)
+                        .accessibilityLabel(theme.displayName)
+                        .tag(index)
                 }
             }
-            .tabViewStyle(.page)
+            .tabViewStyle(.page(indexDisplayMode: themes.count > 1 ? .always : .never))
             .indexViewStyle(.page(backgroundDisplayMode: .always))
             .frame(height: height)
             .padding(.bottom, 16)
-            Text(feature.title)
+            Text("Unlock the full theme library")
                 .font(.title2.bold())
                 .accessibilityAddTraits(.isHeader)
-            Text(feature.detail)
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .frame(minHeight: 44, alignment: .top)
         }
         .multilineTextAlignment(.center)
-    }
-
-    @ViewBuilder
-    private func preview(for page: Feature) -> some View {
-        switch page {
-        case .themes, .unlimited:
-            GlassCountdown(seconds: PomodoroSettings.defaults.focusMinutes * 60,
-                           isUnlimited: page == .unlimited,
-                           width: min(height * 0.78, 224), theme: page.theme)
-        case .widgets:
-            VStack(alignment: .leading, spacing: 2) {
-                Label(TimerDisplay.initial.title, systemImage: TimerDisplay.initial.symbol)
-                    .font(.subheadline.weight(.semibold))
-                Text("25:00")
-                    .font(.largeTitle.weight(.semibold))
-                    .monospacedDigit()
-            }
-            .dynamicTypeSize(...DynamicTypeSize.large)
-            .padding(.horizontal, 30)
-            .padding(.vertical, 18)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
-        }
     }
 }

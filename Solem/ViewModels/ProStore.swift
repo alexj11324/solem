@@ -11,6 +11,7 @@ final class ProStore: ObservableObject {
     @Published private(set) var isTransacting = false
     @Published var message: String?
 
+    private var eligibleAnnualPackage: Package?
     private let purchases: Purchases?
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Solem", category: "Purchases")
     var isConfigured: Bool { purchases != nil }
@@ -28,7 +29,9 @@ final class ProStore: ObservableObject {
             purchases = nil
             return
         }
-        purchases = Purchases.configure(withAPIKey: key)
+        let configuredPurchases = Purchases.configure(withAPIKey: key)
+        purchases = configuredPurchases
+        customer = configuredPurchases.cachedCustomerInfo
     }
 
     func observeCustomerInfo() async {
@@ -56,6 +59,7 @@ final class ProStore: ObservableObject {
     func loadPlans() async {
         guard let purchases, !isLoading, !isTransacting else { return }
         isLoading = true
+        eligibleAnnualPackage = nil
         defer { isLoading = false }
         await refresh()
         guard !isPro else { return }
@@ -65,14 +69,25 @@ final class ProStore: ObservableObject {
             if packages.isEmpty {
                 logger.error("Current offering has no supported packages")
             }
+            if let annual = current?.annual,
+               annual.storeProduct.introductoryDiscount?.paymentMode == .freeTrial,
+               await purchases.checkTrialOrIntroDiscountEligibility(product: annual.storeProduct) == .eligible {
+                eligibleAnnualPackage = annual
+            }
         } catch {
             logger.error("Offering retrieval failed (code \((error as NSError).code))")
             packages = []
         }
     }
 
+    func freeTrial(for package: Package) -> StoreProductDiscount? {
+        guard package === eligibleAnnualPackage else { return nil }
+        return package.storeProduct.introductoryDiscount
+    }
+
     func purchase(_ package: Package) async {
-        guard let purchases, !isTransacting, !isLoading, !isPro, customer != nil else { return }
+        guard let purchases, !isTransacting, !isLoading, !isPro, customer != nil,
+              ContentCatalog.hasProContent(in: ContentCatalog.current) else { return }
         isTransacting = true
         defer { isTransacting = false }
         do {
@@ -101,5 +116,18 @@ final class ProStore: ObservableObject {
         } catch {
             message = error.localizedDescription
         }
+    }
+}
+
+extension ContentCatalog {
+    static func proThemes(in catalog: Self?) -> [SolemTheme] {
+        SolemTheme.allCases.filter { theme in
+            theme.catalogEntry(in: catalog)?.isProOnly ?? CatalogTheme.defaultRequiresPro(theme.id)
+        }
+    }
+
+    static func hasProContent(in catalog: Self?) -> Bool {
+        catalog?.requiresPro(.autoStart) == true || catalog?.requiresPro(.advancedStats) == true ||
+            !proThemes(in: catalog).isEmpty
     }
 }

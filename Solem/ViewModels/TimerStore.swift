@@ -15,6 +15,7 @@ final class TimerStore: ObservableObject {
     @Published private(set) var historyError: String?
     @Published private(set) var completionNotice: String?
     @Published private(set) var completedSession: FocusSession?
+    @Published private var hasProAccess: Bool
 
     @Published var settings: PomodoroSettings {
         didSet {
@@ -38,7 +39,8 @@ final class TimerStore: ObservableObject {
     private var archiveLoaded = false
     private let completionNotificationID = "solem.sessionCompletion"
 
-    init() {
+    init(hasProAccess: Bool = false) {
+        self.hasProAccess = hasProAccess
         settings = Self.loadSettings(key: settingsKey) ?? .defaults
         remaining = mode.duration(using: settings)
         restoreSnapshot()
@@ -167,6 +169,30 @@ final class TimerStore: ObservableObject {
         surfaces.publish(display)
     }
 
+    func updateProAccess(_ hasProAccess: Bool) {
+        guard self.hasProAccess != hasProAccess else { return }
+        self.hasProAccess = hasProAccess
+        surfaces.publish(display)
+    }
+
+    func canUse(_ feature: CatalogFeature) -> Bool {
+        hasProAccess || ContentCatalog.current?.requiresPro(feature) != true
+    }
+
+    func canUse(_ theme: SolemTheme) -> Bool {
+        let requiresPro = theme.catalogEntry(in: ContentCatalog.current)?.isProOnly
+            ?? CatalogTheme.defaultRequiresPro(theme.id)
+        return hasProAccess || !requiresPro
+    }
+
+    var effectiveTheme: SolemTheme {
+        // The catalog reserves the default theme as a free fallback.
+        canUse(settings.theme) ? settings.theme : PomodoroSettings.defaults.theme
+    }
+
+    private var autoStartsFocus: Bool { canUse(.autoStart) && settings.autoStartFocus }
+    private var autoStartsBreaks: Bool { canUse(.autoStart) && settings.autoStartBreaks }
+
     private var countdownDuration: TimeInterval {
         sessionDuration ?? mode.duration(using: settings)
     }
@@ -186,7 +212,7 @@ final class TimerStore: ObservableObject {
             let seconds = max(0, Int(remaining.rounded(.up)))
             clock = hasStarted ? .paused(seconds: seconds) : .ready(seconds: seconds)
         }
-        return TimerDisplay(mode: mode, clock: clock, theme: settings.theme,
+        return TimerDisplay(mode: mode, clock: clock, theme: effectiveTheme,
                             catalogRevision: ContentCatalog.current?.revision)
     }
 
@@ -279,7 +305,7 @@ final class TimerStore: ObservableObject {
             }
             completedFocusSessions += 1
             let session = FocusSession(id: completedFocusSessions, end: end,
-                                       duration: duration, theme: settings.theme,
+                                       duration: duration, theme: effectiveTheme,
                                        focusDay: FocusHistory.day(for: end))
             history.sessions.append(session)
             awards = FocusAwards(history: history, total: completedFocusSessions)
@@ -302,10 +328,10 @@ final class TimerStore: ObservableObject {
         if mode == .focus {
             let total = max(settings.sessionsBeforeLongBreak, 1)
             mode = completedFocusSessions % total == 0 ? .longBreak : .shortBreak
-            shouldAutoStart = settings.autoStartBreaks
+            shouldAutoStart = autoStartsBreaks
         } else {
             mode = .focus
-            shouldAutoStart = settings.autoStartFocus
+            shouldAutoStart = autoStartsFocus
         }
 
         remaining = mode.duration(using: settings)
@@ -321,7 +347,7 @@ final class TimerStore: ObservableObject {
     private func presentBreakNotice() {
         let token = UUID()
         completionNoticeToken = token
-        completionNotice = settings.autoStartFocus ? "Break complete · Focus started" : "Break complete · Ready to focus?"
+        completionNotice = autoStartsFocus ? "Break complete · Focus started" : "Break complete · Ready to focus?"
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { [weak self] in
             guard self?.completionNoticeToken == token else { return }
             self?.completionNotice = nil

@@ -14,6 +14,8 @@ REPO = SOURCE.parent.parent
 KEY = re.compile(r"[A-Za-z0-9_-]{1,96}")
 THEME_FIELDS = {"id", "engine", "title", "accent", "speed", "orb"}
 BADGE_FIELDS = {"id", "rule", "target", "title", "caption", "art"}
+ACCESS_VALUES = ("free", "pro")
+FEATURE_KEYS = {"autoStart", "advancedStats"}
 MAX_ASSET_BYTES = 4 * 1024 * 1024
 MAX_TOTAL_ASSET_BYTES = 40 * 1024 * 1024
 MAX_MANIFEST_BYTES = 512 * 1024
@@ -84,11 +86,17 @@ def asset_references(catalog):
     references = set()
     theme_ids = set()
     for theme in themes:
-        require_fields(theme, THEME_FIELDS, {"texture", "dark"}, "theme")
+        require_fields(theme, THEME_FIELDS, {"texture", "dark", "access"}, "theme")
         require_id(theme, theme_ids)
         engine = theme["engine"]
         accent = theme["accent"]
         speed = theme["speed"]
+        if "access" in theme and theme["access"] not in ACCESS_VALUES:
+            raise ValueError(f"Invalid access for {theme['id']}: expected free or pro")
+        if theme["id"] == "simplexNoise" and (
+            engine != "simplexNoise" or theme.get("access") == "pro"
+        ):
+            raise ValueError("Simplex Noise must use the simplexNoise engine and be free")
         if (theme["id"] == "dithering" or not isinstance(engine, str) or engine not in THEME_ENGINES
                 or (theme.get("texture") is not None and engine not in TEXTURED_ENGINES)
                 or ("dark" in theme and not isinstance(theme["dark"], bool))
@@ -97,6 +105,8 @@ def asset_references(catalog):
                 or not is_number(speed) or not 0.1 <= speed <= 4.0):
             raise ValueError(f"Invalid theme metadata for {theme['id']}")
         collect_assets(references, theme, "orb", "texture")
+    if "simplexNoise" not in theme_ids:
+        raise ValueError("The catalog must include Simplex Noise")
 
     badge_ids = set()
     for badge in badges:
@@ -179,9 +189,14 @@ def json_bytes(value):
 
 def build(public):
     catalog = json.loads(SOURCE.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
-    require_fields(catalog, {"schema", "themes", "badges", "assets"}, set(), "catalog")
+    require_fields(catalog, {"schema", "themes", "badges", "assets"}, {"features"}, "catalog")
     if type(catalog["schema"]) is not int or catalog["schema"] != 1:
         raise ValueError("Expected catalog schema 1")
+    features = catalog.get("features", {})
+    if not isinstance(features, dict) or not set(features) <= FEATURE_KEYS:
+        raise ValueError("Only autoStart and advancedStats are supported feature keys")
+    if any(access not in ACCESS_VALUES for access in features.values()):
+        raise ValueError("Feature access must be free or pro")
     sources = catalog["assets"]
     if not isinstance(sources, dict) or set(sources) != asset_references(catalog):
         raise ValueError("Asset sources must match the references from themes and badges")

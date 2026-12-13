@@ -15,7 +15,7 @@ struct TimerHomeView: View {
     @State private var rulerOffset: CGFloat = 0
     private let tickSpacing: CGFloat = 10
 
-    private var theme: SolemTheme { store.settings.theme }
+    private var theme: SolemTheme { store.effectiveTheme }
 
     var body: some View {
         ZStack {

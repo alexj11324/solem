@@ -38,7 +38,7 @@ struct SettingsView: View {
     @State private var showingThemes = false
     @State private var showingPricing = false
 
-    private var theme: SolemTheme { store.settings.theme }
+    private var theme: SolemTheme { store.effectiveTheme }
 
     var body: some View {
         ScrollView {
@@ -80,9 +80,9 @@ struct SettingsView: View {
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     settingsGroup("Preferences") {
-                        preference("Auto-start breaks", symbol: "cup.and.saucer", value: $store.settings.autoStartBreaks)
+                        autoStartPreference("Auto-start breaks", symbol: "cup.and.saucer", value: $store.settings.autoStartBreaks)
                         divider
-                        preference("Auto-start focus", symbol: "bolt.fill", value: $store.settings.autoStartFocus)
+                        autoStartPreference("Auto-start focus", symbol: "bolt.fill", value: $store.settings.autoStartFocus)
                         divider
                         preference("Sound & haptics", symbol: "speaker.wave.2.fill", value: $store.settings.soundAndHaptics)
                         divider
@@ -92,6 +92,13 @@ struct SettingsView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 14)
+                }
+                settingsGroup("Support & Legal") {
+                    resourceLink("Privacy Policy", symbol: "hand.raised", url: "https://getsolem.com/privacy/")
+                    divider
+                    resourceLink("Terms of Use", symbol: "doc.text", url: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")
+                    divider
+                    resourceLink("Support", symbol: "questionmark.circle", url: "https://getsolem.com/support/")
                 }
             }
             .padding(.horizontal, 18)
@@ -128,7 +135,7 @@ struct SettingsView: View {
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showingThemes) {
-            ThemePicker(selection: $store.settings.theme, catalogRevision: ContentCatalog.current?.revision)
+            ThemePicker(catalogRevision: ContentCatalog.current?.revision)
         }
         .tint(.primary)
     }
@@ -200,6 +207,24 @@ struct SettingsView: View {
         }
     }
 
+    private func resourceLink(_ title: String, symbol: String, url: String) -> some View {
+        Link(destination: URL(string: url)!) {
+            HStack(spacing: 10) {
+                rowLabel(title, symbol: symbol)
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.up.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(minHeight: 58)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
     private func durationRow(_ field: DurationField) -> some View {
         let value = field.formatted(store.settings[keyPath: field.key])
         return Button {
@@ -232,6 +257,34 @@ struct SettingsView: View {
         .accessibilityValue(value)
     }
 
+    @ViewBuilder
+    private func autoStartPreference(_ title: String, symbol: String, value: Binding<Bool>) -> some View {
+        if store.canUse(.autoStart) {
+            preference(title, symbol: symbol, value: value)
+        } else {
+            Button {
+                showingPricing = true
+            } label: {
+                HStack(spacing: 10) {
+                    rowLabel(title, symbol: symbol)
+                    Spacer(minLength: 0)
+                    Label("Pro", systemImage: "lock.fill")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(minHeight: 60)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(title)
+            .accessibilityValue("Solem Pro required")
+            .disabled(!pro.isConfigured)
+        }
+    }
+
     private func preference(_ title: String, symbol: String, value: Binding<Bool>) -> some View {
         HStack(spacing: 0) {
             Button {
@@ -257,7 +310,9 @@ struct SettingsView: View {
 
 private struct ThemePicker: View {
     @Environment(\.dismiss) private var dismiss
-    @Binding var selection: SolemTheme
+    @EnvironmentObject private var store: TimerStore
+    @EnvironmentObject private var pro: ProStore
+    @State private var lockedTheme: SolemTheme?
     let catalogRevision: String?
 
     var body: some View {
@@ -265,13 +320,18 @@ private struct ThemePicker: View {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 14)], spacing: 22) {
                     ForEach(SolemTheme.allCases) { theme in
-                        let isSelected = theme == selection
+                        let isSelected = theme == store.effectiveTheme
+                        let isLocked = !store.canUse(theme)
                         Button {
-                            selection = theme
-                            dismiss()
+                            if isLocked {
+                                lockedTheme = theme
+                            } else {
+                                store.settings.theme = theme
+                                dismiss()
+                            }
                         } label: {
                             VStack(spacing: 9) {
-                                ThemePreview(theme: theme)
+                                ThemePreview(theme: theme, isCovered: lockedTheme != nil)
                                     .aspectRatio(4.0 / 3.0, contentMode: .fit)
                                     .clipShape(RoundedRectangle(cornerRadius: 22))
                                     .overlay {
@@ -279,6 +339,17 @@ private struct ThemePicker: View {
                                             RoundedRectangle(cornerRadius: 27)
                                                 .strokeBorder(.primary, lineWidth: 2)
                                                 .padding(-5)
+                                        }
+                                    }
+                                    .overlay(alignment: .topTrailing) {
+                                        if isLocked {
+                                            Image(systemName: "lock.fill")
+                                                .font(.footnote.weight(.semibold))
+                                                .foregroundStyle(.white)
+                                                .padding(8)
+                                                .background(.black.opacity(0.72), in: Circle())
+                                                .padding(8)
+                                                .accessibilityHidden(true)
                                         }
                                     }
                                     .allowsHitTesting(false)
@@ -290,7 +361,9 @@ private struct ThemePicker: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(theme.displayName)
+                        .accessibilityValue(isLocked ? "Solem Pro required" : "")
                         .accessibilityAddTraits(isSelected ? .isSelected : [])
+                        .disabled(isLocked && !pro.isConfigured)
                     }
                 }
                 .padding(18)
@@ -302,6 +375,9 @@ private struct ThemePicker: View {
                     Button("Close", systemImage: "xmark") { dismiss() }
                 }
             }
+        }
+        .fullScreenCover(item: $lockedTheme) { theme in
+            PricingView(catalogRevision: catalogRevision, previewTheme: theme)
         }
     }
 }

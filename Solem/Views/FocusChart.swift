@@ -4,10 +4,21 @@ import SwiftUI
 struct FocusChart: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.dynamicTypeSize) private var typeSize
+    @EnvironmentObject private var store: TimerStore
+    @EnvironmentObject private var pro: ProStore
     let history: FocusHistory
     @Binding var selectedInterval: DateInterval?
-    @State private var period = FocusPeriod.week
+    @State private var selectedPeriod = FocusPeriod.week
     @State private var anchor: Date?
+    @State private var showingPricing = false
+
+    private var allowsAdvancedStats: Bool { store.canUse(.advancedStats) }
+    private var period: FocusPeriod {
+        allowsAdvancedStats || !selectedPeriod.isAdvanced ? selectedPeriod : .week
+    }
+    private var periodSelection: Binding<FocusPeriod> {
+        Binding(get: { period }, set: { selectedPeriod = $0 })
+    }
 
     var body: some View {
         TimelineView(.everyMinute) { context in
@@ -16,15 +27,30 @@ struct FocusChart: View {
             let selected = report.buckets.first { $0.interval == selectedInterval }
             let summary = selected ?? report.total
             VStack(alignment: .leading, spacing: 14) {
-                Picker("Time range", selection: $period) {
-                    ForEach(FocusPeriod.allCases, id: \.self) { period in
-                        Text(period.rawValue).tag(period)
+                VStack(alignment: .leading, spacing: 8) {
+                    Picker("Time range", selection: periodSelection) {
+                        ForEach(FocusPeriod.allCases.filter { allowsAdvancedStats || !$0.isAdvanced }, id: \.self) { period in
+                            Text(period.rawValue).tag(period)
+                        }
                     }
-                }
-                .pickerStyle(.segmented)
-                .onChange(of: period) {
-                    if let selectedInterval { anchor = min(selectedInterval.start, context.date) }
-                    selectedInterval = nil
+                    .pickerStyle(.segmented)
+                    .onChange(of: selectedPeriod) {
+                        if let selectedInterval { anchor = min(selectedInterval.start, context.date) }
+                        selectedInterval = nil
+                    }
+                    if !allowsAdvancedStats {
+                        Button {
+                            showingPricing = true
+                        } label: {
+                            Label("Month and year", systemImage: "lock.fill")
+                                .font(.subheadline.weight(.medium))
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityValue("Solem Pro required")
+                        .disabled(!pro.isConfigured)
+                    }
                 }
                 navigation(report.total.interval, now: context.date)
                 VStack(alignment: .leading, spacing: 3) {
@@ -37,6 +63,15 @@ struct FocusChart: View {
                 bars(report.buckets, selected: selected)
             }
             .onChange(of: report.total.interval) { selectedInterval = nil }
+        }
+        .onChange(of: allowsAdvancedStats) {
+            guard !allowsAdvancedStats, selectedPeriod.isAdvanced else { return }
+            selectedInterval = nil
+            anchor = nil
+            selectedPeriod = .week
+        }
+        .fullScreenCover(isPresented: $showingPricing) {
+            PricingView(catalogRevision: ContentCatalog.current?.revision)
         }
     }
 
@@ -153,4 +188,8 @@ struct FocusChart: View {
         }
     }
 
+}
+
+private extension FocusPeriod {
+    var isAdvanced: Bool { self == .month || self == .year }
 }

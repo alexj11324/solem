@@ -1,5 +1,9 @@
 {
   "schema": 1,
+  "features": {
+    "autoStart": "free",
+    "advancedStats": "free"
+  },
   "themes": [
     {
       "id": "simplexNoise",
@@ -7,7 +11,8 @@
       "title": "Simplex Noise",
       "accent": 16751745,
       "speed": 1.0,
-      "orb": "orb-simplexNoise"
+      "orb": "orb-simplexNoise",
+      "access": "free"
     },
     {
       "id": "amberSun",
@@ -15,7 +20,8 @@
       "title": "Amber Sun",
       "accent": 16759892,
       "speed": 1.0,
-      "orb": "orb-amberSun"
+      "orb": "orb-amberSun",
+      "access": "free"
     },
     {
       "id": "paperTexture",
@@ -25,7 +31,8 @@
       "speed": 1.0,
       "orb": "orb-paperTexture",
       "texture": "texture-paperTexture",
-      "dark": false
+      "dark": false,
+      "access": "pro"
     },
     {
       "id": "flutedGlass",
@@ -35,7 +42,8 @@
       "speed": 1.0,
       "orb": "orb-flutedGlass",
       "texture": "texture-flutedGlass",
-      "dark": false
+      "dark": false,
+      "access": "pro"
     },
     {
       "id": "water",
@@ -45,7 +53,8 @@
       "speed": 1.0,
       "orb": "orb-water",
       "texture": "texture-water",
-      "dark": false
+      "dark": false,
+      "access": "pro"
     },
     {
       "id": "imageDithering",
@@ -55,7 +64,8 @@
       "speed": 1.0,
       "orb": "orb-imageDithering",
       "texture": "texture-imageDithering",
-      "dark": true
+      "dark": true,
+      "access": "pro"
     },
     {
       "id": "halftoneDots",
@@ -65,7 +75,8 @@
       "speed": 1.0,
       "orb": "orb-halftoneDots",
       "texture": "texture-halftoneDots",
-      "dark": true
+      "dark": true,
+      "access": "pro"
     },
     {
       "id": "halftoneCmyk",
@@ -75,7 +86,8 @@
       "speed": 1.0,
       "orb": "orb-halftoneCmyk",
       "texture": "texture-halftoneCmyk",
-      "dark": false
+      "dark": false,
+      "access": "pro"
     },
     {
       "id": "lensDistortion",
@@ -85,7 +97,8 @@
       "speed": 1.0,
       "orb": "orb-lensDistortion",
       "texture": "texture-lensDistortion",
-      "dark": true
+      "dark": true,
+      "access": "pro"
     },
     {
       "id": "heatmap",
@@ -94,7 +107,8 @@
       "accent": 16754012,
       "speed": 1.0,
       "orb": "orb-heatmap",
-      "texture": "texture-paper-heatmap"
+      "texture": "texture-paper-heatmap",
+      "access": "pro"
     },
     {
       "id": "liquidMetal",
@@ -103,7 +117,8 @@
       "accent": 13095929,
       "speed": 1.0,
       "orb": "orb-liquidMetal",
-      "texture": "texture-paper-liquid-metal"
+      "texture": "texture-paper-liquid-metal",
+      "access": "pro"
     },
     {
       "id": "gemSmoke",
@@ -112,7 +127,8 @@
       "accent": 15328992,
       "speed": 1.0,
       "orb": "orb-gemSmoke",
-      "texture": "texture-paper-gem-smoke"
+      "texture": "texture-paper-gem-smoke",
+      "access": "pro"
     },
     {
       "id": "meshGradient",
@@ -120,7 +136,8 @@
       "title": "Mesh Gradient",
       "accent": 15119871,
       "speed": 1.0,
-      "orb": "orb-meshGradient"
+      "orb": "orb-meshGradient",
+      "access": "pro"
     },
     {
       "id": "staticMeshGradient",
@@ -128,7 +145,8 @@
       "title": "Flowing Mesh",
       "accent": 16495076,
       "speed": 1.0,
-      "orb": "orb-staticMeshGradient"
+      "orb": "orb-staticMeshGradient",
+      "access": "free"
     },
     {
       "id": "staticRadialGradient",
@@ -136,7 +154,8 @@
       "title": "Radial Gradient",
       "accent": 7011327,
       "speed": 1.0,
-      "orb": "orb-staticRadialGradient"
+      "orb": "orb-staticRadialGradient",
+      "access": "pro"
     },
     {
       "id": "sphereDithering",
@@ -144,7 +163,8 @@
       "title": "Dithering",
       "accent": 5622015,
       "speed": 1.0,
-      "orb": "orb-sphereDithering"
+      "orb": "orb-sphereDithering",
+      "access": "free"
     },
     {
       "id": "grainGradient",
@@ -152,7 +172,8 @@
       "title": "Grain Gradient",
       "accent": 13540607,
       "speed": 1.0,
-      "orb": "orb-grainGradient"
+      "orb": "orb-grainGradient",
+      "access": "pro"
     },
     {
       "id": "dotOrbit",
@@ -160,7 +181,8 @@
       "title": "Dot Orbit",
       "accent": 16746829,
       "speed": 1.0,
-      "orb": "orb-dotOrbit"
+      "orb": "orb-dotOrbit",
+      "access": "pro"
     },
     {
       "id": "dotGrid",
@@ -168,7 +190,8 @@
       "title": "Dot Grid",
       "accent": 13093844,
       "speed": 1.0,
-      "orb": "orb-dotGrid"
+      "orb": "orb-dotGrid",
+      "access": "free"
     },
     {
       "id": "warp",
@@ -176,7 +199,8 @@
       "title": "Warp",
       "accent": 11704575,
       "speed": 1.0,
-      "orb": "orb-warp"
+      "orb": "orb-warp",
+      "access": "pro"
     },
     {
       "id": "spiral",
@@ -184,7 +208,8 @@
       "title": "Spiral",
       "accent": 7395583,
       "speed": 1.0,
-      "orb": "orb-spiral"
+      "orb": "orb-spiral",
+      "access": "pro"
     },
     {
       "id": "swirl",
@@ -192,7 +217,8 @@
       "title": "Swirl",
       "accent": 16751782,
       "speed": 1.0,
-      "orb": "orb-swirl"
+      "orb": "orb-swirl",
+      "access": "free"
     },
     {
       "id": "waves",
@@ -200,7 +226,8 @@
       "title": "Waves",
       "accent": 16768578,
       "speed": 1.0,
-      "orb": "orb-waves"
+      "orb": "orb-waves",
+      "access": "pro"
     },
     {
       "id": "neuroNoise",
@@ -208,7 +235,8 @@
       "title": "Neuro Noise",
       "accent": 9752063,
       "speed": 1.0,
-      "orb": "orb-neuroNoise"
+      "orb": "orb-neuroNoise",
+      "access": "pro"
     },
     {
       "id": "perlinNoise",
@@ -216,7 +244,8 @@
       "title": "Perlin Noise",
       "accent": 11901695,
       "speed": 1.0,
-      "orb": "orb-perlinNoise"
+      "orb": "orb-perlinNoise",
+      "access": "pro"
     },
     {
       "id": "voronoi",
@@ -224,7 +253,8 @@
       "title": "Voronoi",
       "accent": 16763239,
       "speed": 1.0,
-      "orb": "orb-voronoi"
+      "orb": "orb-voronoi",
+      "access": "pro"
     },
     {
       "id": "pulsingBorder",
@@ -232,7 +262,8 @@
       "title": "Pulsing Border",
       "accent": 12629759,
       "speed": 1.0,
-      "orb": "orb-pulsingBorder"
+      "orb": "orb-pulsingBorder",
+      "access": "pro"
     },
     {
       "id": "metaballs",
@@ -240,7 +271,8 @@
       "title": "Metaballs",
       "accent": 16756800,
       "speed": 1.0,
-      "orb": "orb-metaballs"
+      "orb": "orb-metaballs",
+      "access": "pro"
     },
     {
       "id": "colorPanels",
@@ -248,7 +280,8 @@
       "title": "Color Panels",
       "accent": 16427484,
       "speed": 1.0,
-      "orb": "orb-colorPanels"
+      "orb": "orb-colorPanels",
+      "access": "pro"
     },
     {
       "id": "smokeRing",
@@ -256,7 +289,8 @@
       "title": "Smoke Ring",
       "accent": 15592941,
       "speed": 1.0,
-      "orb": "orb-smokeRing"
+      "orb": "orb-smokeRing",
+      "access": "pro"
     },
     {
       "id": "godRays",
@@ -264,7 +298,8 @@
       "title": "God Rays",
       "accent": 11049727,
       "speed": 1.0,
-      "orb": "orb-godRays"
+      "orb": "orb-godRays",
+      "access": "free"
     },
     {
       "id": "dusk",
@@ -272,7 +307,8 @@
       "title": "Dusk",
       "accent": 16754246,
       "speed": 1.0,
-      "orb": "orb-dusk"
+      "orb": "orb-dusk",
+      "access": "free"
     }
   ],
   "badges": [

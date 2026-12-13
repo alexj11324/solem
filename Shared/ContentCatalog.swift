@@ -50,12 +50,53 @@ enum SolemThemeEngine: String, CaseIterable {
     }
 }
 
+private enum CatalogAccess: String, Decodable, Sendable {
+    case free
+    case pro
+}
+
+enum CatalogFeature: String, CaseIterable, Sendable {
+    case autoStart
+    case advancedStats
+}
+
 struct CatalogTheme: Decodable, Sendable {
     let id, engine, title, orb: String
     let accent: UInt32
     let speed: Double
     let texture: String?
     let dark: Bool?
+    private let access: CatalogAccess?
+
+    var isProOnly: Bool {
+        access.map { $0 == .pro } ?? Self.defaultRequiresPro(id)
+    }
+
+    static func defaultRequiresPro(_ id: String) -> Bool {
+        switch id {
+        case "simplexNoise", "amberSun", "dusk", "staticMeshGradient", "sphereDithering", "dotGrid", "swirl", "godRays":
+            false
+        default:
+            true
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, engine, title, orb, accent, speed, texture, dark, access
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(String.self, forKey: .id)
+        engine = try values.decode(String.self, forKey: .engine)
+        title = try values.decode(String.self, forKey: .title)
+        orb = try values.decode(String.self, forKey: .orb)
+        accent = try values.decode(UInt32.self, forKey: .accent)
+        speed = try values.decode(Double.self, forKey: .speed)
+        texture = try values.decodeIfPresent(String.self, forKey: .texture)
+        dark = try values.decodeIfPresent(Bool.self, forKey: .dark)
+        access = values.contains(.access) ? try values.decode(CatalogAccess.self, forKey: .access) : nil
+    }
 }
 
 struct CatalogBadge: Decodable, Sendable {
@@ -80,6 +121,25 @@ struct ContentCatalog: Decodable, Sendable {
     let themes: [CatalogTheme]
     let badges: [CatalogBadge]
     let assets: [String: CatalogAsset]
+    private let features: [String: CatalogAccess]
+
+    private enum CodingKeys: String, CodingKey {
+        case schema, revision, themes, badges, assets, features
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        schema = try values.decode(Int.self, forKey: .schema)
+        revision = try values.decode(String.self, forKey: .revision)
+        themes = try values.decode([CatalogTheme].self, forKey: .themes)
+        badges = try values.decode([CatalogBadge].self, forKey: .badges)
+        assets = try values.decode([String: CatalogAsset].self, forKey: .assets)
+        features = values.contains(.features) ? try values.decode([String: CatalogAccess].self, forKey: .features) : [:]
+    }
+
+    func requiresPro(_ feature: CatalogFeature) -> Bool {
+        features[feature.rawValue] == .pro
+    }
 
     static let directory: URL = {
         let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.alexj11324.solem")
@@ -122,8 +182,11 @@ struct ContentCatalog: Decodable, Sendable {
         let assets = catalog.assets
         guard catalog.schema == 1, isDigest(catalog.revision),
               (1...128).contains(themes.count), (1...256).contains(badges.count),
+              catalog.features.keys.allSatisfy(isKey),
               Set(themes.map(\.id)).count == themes.count,
               Set(badges.map(\.id)).count == badges.count else { throw Invalid.catalog }
+        guard let fallback = themes.first(where: { $0.id == SolemThemeEngine.simplexNoise.rawValue }),
+              fallback.engine == SolemThemeEngine.simplexNoise.rawValue, !fallback.isProOnly else { throw Invalid.theme }
 
         var referenced = Set<String>()
         for theme in themes {
