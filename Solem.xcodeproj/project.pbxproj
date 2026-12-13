@@ -40,6 +40,7 @@
 		95CE5682BCF27BF322270954 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C478ECF6E165CD79A37128 /* SettingsView.swift */; };
 		96B2FFFE9D25957B43948CF8 /* PaperNoise.png in Resources */ = {isa = PBXBuildFile; fileRef = A0150C8BBD3402F29D6646CD /* PaperNoise.png */; };
 		97A7086790BB4C8168454605 /* MetalThemeBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1789718E79B41306A69F0A7 /* MetalThemeBackground.swift */; };
+		9A5952D4AA0A2A8A413BA20D /* TrialReminder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 976570655A0CBB03D785F4F3 /* TrialReminder.swift */; };
 		9E29554C2393FE96877C6565 /* AchievementsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6D96F17E67D4F3E3626D8A /* AchievementsView.swift */; };
 		A238881DEFCD8F9513C5CCA5 /* MedalSurface.metal in Sources */ = {isa = PBXBuildFile; fileRef = 1C40D106FE76E6835304B426 /* MedalSurface.metal */; };
 		A702800A27994EC2BE42C08A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6C1EB74D8CF4DF45A7E96545 /* Assets.xcassets */; };
@@ -111,6 +112,7 @@
 		86AA123C2FA21DE56A74CF8C /* TimerSurfaces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerSurfaces.swift; sourceTree = "<group>"; };
 		919282230EFC088CD0CB72E1 /* MedalSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedalSurface.swift; sourceTree = "<group>"; };
 		96876C42464ECCAF1922B007 /* PaperHeatmap.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperHeatmap.png; sourceTree = "<group>"; };
+		976570655A0CBB03D785F4F3 /* TrialReminder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialReminder.swift; sourceTree = "<group>"; };
 		9C69A590E4FCCA6DF8995480 /* Preview-halftoneDots.webp */ = {isa = PBXFileReference; path = "Preview-halftoneDots.webp"; sourceTree = "<group>"; };
 		A0150C8BBD3402F29D6646CD /* PaperNoise.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperNoise.png; sourceTree = "<group>"; };
 		A1A7C8EF5FC3D1934C4156BC /* CatalogSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogSync.swift; sourceTree = "<group>"; };
@@ -196,6 +198,7 @@
 				F95380C23979AEBB161A2707 /* ProStore.swift */,
 				17C78BCA5CFFBD916F34D1A8 /* TimerStore.swift */,
 				86AA123C2FA21DE56A74CF8C /* TimerSurfaces.swift */,
+				976570655A0CBB03D785F4F3 /* TrialReminder.swift */,
 			);
 			path = ViewModels;
 			sourceTree = "<group>";
@@ -422,6 +425,7 @@
 				AF73B2B4E60A0D235A37C1DC /* TimerModels.swift in Sources */,
 				1654255F2728259E5BA57F24 /* TimerStore.swift in Sources */,
 				4AB452741C861C0746738469 /* TimerSurfaces.swift in Sources */,
+				9A5952D4AA0A2A8A413BA20D /* TrialReminder.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
