@@ -35,6 +35,7 @@
 		67BEF391EF3C6D91381DCF93 /* ThemeShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = BEBB15634C6CAD9F0B64B0A6 /* ThemeShaders.metal */; };
 		733629E398A622E23F539B52 /* FocusChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = 848ECDEFE863792E81EFCAE0 /* FocusChart.swift */; };
 		77D359384F2C314AEA5EFDEB /* Preview-paperTexture.webp in Resources */ = {isa = PBXBuildFile; fileRef = 53CB0B6081DF389AEE1ACAB1 /* Preview-paperTexture.webp */; };
+		79CDD39BFF3FFD3A6882AF37 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 3799150A96FA170820CD5367 /* PrivacyInfo.xcprivacy */; };
 		8B0DFCEB1C395B2B65CC9512 /* Preview-halftoneDots.webp in Resources */ = {isa = PBXBuildFile; fileRef = 9C69A590E4FCCA6DF8995480 /* Preview-halftoneDots.webp */; };
 		95CE5682BCF27BF322270954 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C478ECF6E165CD79A37128 /* SettingsView.swift */; };
 		96B2FFFE9D25957B43948CF8 /* PaperNoise.png in Resources */ = {isa = PBXBuildFile; fileRef = A0150C8BBD3402F29D6646CD /* PaperNoise.png */; };
@@ -89,6 +90,7 @@
 		1C40D106FE76E6835304B426 /* MedalSurface.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = MedalSurface.metal; sourceTree = "<group>"; };
 		1D7E916BDFDB3ABA91F72421 /* PricingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PricingView.swift; sourceTree = "<group>"; };
 		261E02DA2BA8983314425364 /* Preview-lensDistortion.webp */ = {isa = PBXFileReference; path = "Preview-lensDistortion.webp"; sourceTree = "<group>"; };
+		3799150A96FA170820CD5367 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		3820474C3AA054109437263B /* Solem.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Solem.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3A2418AE4119E73F8EE815CF /* Preview-water.webp */ = {isa = PBXFileReference; path = "Preview-water.webp"; sourceTree = "<group>"; };
 		3E595D82F8849901C891B6CB /* Preview-halftoneCmyk.webp */ = {isa = PBXFileReference; path = "Preview-halftoneCmyk.webp"; sourceTree = "<group>"; };
@@ -167,6 +169,7 @@
 				45C85B7DFFAB10975A8AE246 /* PaperLiquidMetal.png */,
 				A0150C8BBD3402F29D6646CD /* PaperNoise.png */,
 				586EE7F35CB7D5500AE3B961 /* PaperShaders.txt */,
+				3799150A96FA170820CD5367 /* PrivacyInfo.xcprivacy */,
 				588DDA4B5555D1B9E6B62A95 /* SolemApp.swift */,
 				3D416518042E4BDD790E56A3 /* Models */,
 				59C2190A3ADA2B8E60090E60 /* Rendering */,
@@ -376,6 +379,7 @@
 				0DBF603E380CB8E20C73770C /* Preview-lensDistortion.webp in Resources */,
 				77D359384F2C314AEA5EFDEB /* Preview-paperTexture.webp in Resources */,
 				041E6FD2B56748372C2038AA /* Preview-water.webp in Resources */,
+				79CDD39BFF3FFD3A6882AF37 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
