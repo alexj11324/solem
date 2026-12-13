@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4ee">
+  <title>Solem — Focus Timer for iPhone and iPad</title>
+  <meta name="description" content="A focus timer for iPhone and iPad with 32 themes, countdown and count-up modes, Live Activities, and achievements. Try the timer in your browser.">
+  <link rel="canonical" href="https://getsolem.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Solem">
+  <meta property="og:title" content="Solem — Make time for focus.">
+  <meta property="og:description" content="A focus timer for iPhone and iPad. Try it in your browser.">
+  <meta property="og:url" content="https://getsolem.com/">
+  <meta property="og:image" content="https://getsolem.com/media/poster.jpg">
+  <link rel="icon" href="/media/home-icon.webp" type="image/webp">
+  <link rel="stylesheet" href="/home.css">
+  <script src="/home.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header shell">
+    <a class="wordmark" href="/" aria-label="Solem home">
+      <img src="/media/home-icon.webp" width="32" height="32" alt="">
+      <span>Solem</span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="#timer">The timer</a>
+      <a href="#film">Film</a>
+      <a href="/support/">Support</a>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero shell" aria-labelledby="hero-title">
+      <h1 id="hero-title">Make time for focus.</h1>
+      <p class="hero-lead">A focus timer for iPhone and iPad.</p>
+
+      <div class="timer-preview" id="timer" aria-label="Focus timer preview" role="region">
+        <div class="timer-stage" data-palette="amber">
+          <picture class="timer-art" aria-hidden="true">
+            <img src="/media/hero-glass.webp" alt="" width="1440" height="960" fetchpriority="high">
+          </picture>
+          <div class="timer-mode" role="group" aria-label="Timer mode" hidden>
+            <button type="button" aria-pressed="true" data-mode="down">Countdown</button>
+            <button type="button" aria-pressed="false" data-mode="up">Count up</button>
+          </div>
+          <p class="timer-value" role="timer" aria-live="off" aria-label="25 minutes">25:00</p>
+          <div class="timer-actions" hidden>
+            <button class="timer-play" type="button" aria-label="Start timer">
+              <svg class="play-icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 4.9a1 1 0 0 0-1.5.9v12.4a1 1 0 0 0 1.5.9l11-6.2a1 1 0 0 0 0-1.8Z"/></svg>
+              <svg class="pause-icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" hidden><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>
+            </button>
+            <button class="timer-reset" type="button" aria-label="Reset timer">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6v5h-5m4.5-.7a7.5 7.5 0 1 0-.8 6.5"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="timer-caption" hidden>
+          <p class="timer-caption-text">Try the timer</p>
+          <div class="swatches" role="group" aria-label="Preview colors">
+            <button type="button" aria-label="Amber" aria-pressed="true" data-color="amber"><span></span></button>
+            <button type="button" aria-label="Rose" aria-pressed="false" data-color="rose"><span></span></button>
+            <button type="button" aria-label="Lilac" aria-pressed="false" data-color="lilac"><span></span></button>
+            <button type="button" aria-label="Ocean" aria-pressed="false" data-color="ocean"><span></span></button>
+          </div>
+        </div>
+        <p class="visually-hidden" role="status" id="timer-status"></p>
+      </div>
+    </section>
+
+    <section class="film" id="film" aria-labelledby="film-title">
+      <div class="shell film-inner">
+        <h2 id="film-title">See Solem in motion.</h2>
+        <div class="film-frame">
+          <video id="solem-film" src="/media/solem-chroma.mp4" controls playsinline preload="none" poster="/media/poster.jpg" width="1920" height="1080" aria-label="Solem product film" aria-describedby="film-description" tabindex="0">
+            <a href="/media/solem-chroma.mp4">Watch the Solem film</a>
+          </video>
+          <button class="film-play" type="button" aria-label="Play the Solem film" aria-describedby="film-description" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 4.9a1 1 0 0 0-1.5.9v12.4a1 1 0 0 0 1.5.9l11-6.2a1 1 0 0 0 0-1.8Z"/></svg>
+          </button>
+        </div>
+        <p class="visually-hidden" id="film-description">Colorful themes rotate around a 25-minute timer. The timer starts, then achievement orbs and a focus summary appear. Instrumental music plays without dialogue.</p>
+        <p class="film-error" role="status" hidden>The film couldn’t play here. <a href="/media/solem-chroma.mp4">Open the video</a>.</p>
+      </div>
+    </section>
+
+    <section class="features shell" aria-labelledby="features-title">
+      <h2 id="features-title">A little structure.<br>A lot of room.</h2>
+      <dl class="feature-list">
+        <div>
+          <dt>Count down or count up</dt>
+          <dd>Set a time limit or see how long you stay focused.</dd>
+        </div>
+        <div>
+          <dt>32 themes</dt>
+          <dd>Start with free themes or unlock the full collection with Solem Pro.</dd>
+        </div>
+        <div>
+          <dt>Live Activities</dt>
+          <dd>Check your timer at a glance from the Lock Screen.</dd>
+        </div>
+        <div>
+          <dt>Achievements</dt>
+          <dd>Unlock awards as your focus time adds up.</dd>
+        </div>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="site-footer shell">
+    <div class="footer-brand">
+      <a class="wordmark" href="/" aria-label="Solem home">
+        <img src="/media/home-icon.webp" width="26" height="26" alt="">
+        <span>Solem</span>
+      </a>
+      <p>In development for iPhone and iPad.</p>
+      <p class="footer-copyright">© 2026 Aspectly Labs</p>
+    </div>
+    <nav aria-label="Footer navigation">
+      <a href="/support/">Support</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms</a>
+    </nav>
+  </footer>
+</body>
+</html>
