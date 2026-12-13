@@ -56,7 +56,7 @@ struct IntervalSheet: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .navigationTitle("Intervals")
+            .navigationTitle("Focus & break cycles")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -77,7 +77,7 @@ struct IntervalSheet: View {
     private func setup(minutes: Int?) -> some View {
         // Starting a plan ends preview eligibility before the sheet finishes dismissing.
         let plan = store.intervalPlan ?? store.intervalPreview(preset, focusMinutes: minutes)
-        Picker("Interval length", selection: $preset) {
+        Picker("Break schedule", selection: $preset) {
             ForEach(IntervalPreset.allCases) { option in
                 Text("\(option.title) · \(option.minimumMinutes)m+").tag(option)
             }
@@ -87,9 +87,7 @@ struct IntervalSheet: View {
         if let preview = plan ?? IntervalPlan(preset: preset, duration: TimeInterval(preset.minimumMinutes * 60)) {
             summary(preview, isExample: plan == nil, isRunningTimer: minutes == nil)
             IntervalTimeline(plan: preview)
-            let count = preview.phases.count / 2
-            let breaks = count == 1 ? "1 break" : "\(count) breaks"
-            Text("Solem switches automatically between \(count + 1) focus periods and \(breaks). They count as one session.")
+            Text("Focus and breaks alternate automatically within one session.")
                 .font(.subheadline)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -112,7 +110,7 @@ struct IntervalSheet: View {
                 onStarted()
                 dismiss()
             } label: {
-                Label("Start Intervals", systemImage: "play.fill")
+                Label(minutes == nil ? "Add breaks" : "Start with breaks", systemImage: "play.fill")
             }
             .buttonStyle(IntervalActionStyle())
             .disabled(plan == nil)
@@ -209,12 +207,12 @@ struct IntervalSheet: View {
             }
         }
         Button(role: .destructive) { confirmingStop = true } label: {
-            Text("Stop Intervals")
+            Text("Turn off breaks")
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
-        .confirmationDialog("Stop Intervals?", isPresented: $confirmingStop, titleVisibility: .visible) {
-            Button("Stop Intervals", role: .destructive) {
+        .confirmationDialog("Turn off breaks for this session?", isPresented: $confirmingStop, titleVisibility: .visible) {
+            Button("Turn off breaks", role: .destructive) {
                 store.stopIntervals()
                 dismiss()
             }

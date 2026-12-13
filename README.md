@@ -17,19 +17,21 @@ Native iOS Pomodoro / focus timer built with SwiftUI and Metal.
 - Live Activities on the Lock Screen and Dynamic Island for countdowns, unlimited focus and breaks
 - Local completion notifications and optional idle-timer prevention during foreground focus
 
-## Tags and projects
+## Tags and focus time
 
-Tag focus sessions with Work, Study or Reading for free. Daily, weekly, monthly and yearly totals stay free. With Solem Pro, create custom projects, compare weekly focus time for each one and see when you focus most. Your projects and session history stay on your device if Pro expires.
+Choose Work, Study or Reading to tag a session. Open **Settings → Stats → Week** to compare focus time by tag with the previous week. Use the arrows to browse earlier weeks or tap a day to see its totals and sessions. In **Focus history**, tap a session to change its tag.
 
-## Intervals
+Weekly comparisons are free. Solem Pro adds custom tags and **Peak focus hours**, which shows the busiest hour of the displayed week across all tags or for one tag. If Pro expires, your tags and history stay on your device.
 
-To split a timed session into focus periods and breaks, tap the timer to edit its duration and choose **Intervals**. You can also add intervals to a running countdown with enough time left. Intervals are hidden for unlimited focus (∞). They require Solem Pro by default and can be opened to everyone through the [feature catalog](Content/README.md).
+## Focus and break cycles
+
+To include breaks in one timed session, tap the timer and choose **Focus & break cycles**. You can also add breaks to a running countdown with enough time left. Cycles are hidden for unlimited focus (∞). They require Solem Pro by default and can be opened to everyone through the [feature catalog](Content/README.md).
 
 Pomodoro needs at least 45 minutes and aims for 25 minutes of focus between 5-minute breaks. Deep Focus needs at least 90 minutes and aims for 50 minutes of focus between 15-minute breaks. Breaks fit inside the selected time. For example, a 45-minute Pomodoro session gives you 20 minutes of focus, a 5-minute break and 20 more minutes of focus.
 
-The timer advances automatically and ends with focus. Pause and resume the plan, skip a step to recalculate the time left, or choose **Stop Intervals** to continue with one uninterrupted countdown. Skipping and stopping preserve the session deadline. Pausing or choosing a duration for this session leaves your saved settings intact. Widgets and Live Activities show the time left in the entire session.
+The timer advances automatically and ends with focus. Pause and resume the plan, skip a step to recalculate the time left, or choose **Turn off breaks** to continue with one uninterrupted countdown. Skipping and stopping preserve the session deadline. Pausing or choosing a duration for this session leaves your saved settings intact. Widgets and Live Activities show the time left in the entire session.
 
-Solem records one result at the end. Only time spent focusing counts toward your history and awards. Each new session starts with the regular timer unless you choose Intervals again.
+Solem records one result at the end. Only time spent focusing counts toward your history and awards. Each new session starts with the regular timer unless you choose cycles again.
 
 ## Build
 
@@ -51,7 +53,7 @@ Both configurations use Apple's product catalog by default. Use a development-si
 
 The Pro entry is hidden if the selected configuration has a missing or mismatched public key. Use Settings → Pro to test purchasing and restoring. Only the main app links RevenueCat.
 
-The comparison uses [the theme and feature catalog](Content/README.md). Annual, monthly, and lifetime plans unlock the same Pro features. The annual timeline appears when the store confirms eligibility for a free trial. With notification permission, Solem schedules one local reminder 48 hours before a confirmed renewing trial expires. Reopening Solem refreshes the subscription state and replaces or cancels the pending reminder as needed.
+The comparison uses [the theme and feature catalog](Content/README.md). Before purchase, swipe through up to three theme previews. Annual, monthly, and lifetime plans unlock the same Pro features. The trial timeline appears inline when the eligible annual plan is selected. With notification permission, Solem schedules one local reminder 48 hours before a confirmed renewing trial expires. Reopening Solem refreshes the subscription state and replaces or cancels the pending reminder as needed. Active members open **Settings → Solem Pro** to see their benefits and renewal, expiry or lifetime status.
 
 ## Theme and award catalog
 

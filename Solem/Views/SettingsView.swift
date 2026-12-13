@@ -60,26 +60,37 @@ struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
                 themeBanner
-                NavigationLink {
-                    AchievementsView()
-                } label: {
-                    HStack {
-                        rowLabel("Achievements", symbol: "trophy")
-                        Spacer()
-                        let badges = store.awards.collection
-                        Text("\(badges.filter(store.awards.isEarned).count) / \(badges.count)")
-                            .foregroundStyle(.primary.opacity(0.66))
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tertiary)
+                VStack(spacing: 0) {
+                    NavigationLink {
+                        StatsView()
+                    } label: {
+                        progressRow("Stats", symbol: "chart.bar")
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .frame(minHeight: 58)
-                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
-                    .contentShape(Rectangle())
+                    divider
+                    NavigationLink {
+                        AchievementsView()
+                    } label: {
+                        let badges = store.awards.collection
+                        progressRow("Achievements", symbol: "trophy",
+                                    value: "\(badges.filter(store.awards.isEarned).count) / \(badges.count)")
+                    }
+                    if pro.isPro {
+                        divider
+                        NavigationLink {
+                            ScrollView {
+                                ProBenefitsView()
+                                    .frame(maxWidth: 540)
+                                    .padding(.vertical, 8)
+                            }
+                            .navigationTitle("Solem Pro")
+                            .navigationBarTitleDisplayMode(.inline)
+                        } label: {
+                            progressRow("Solem Pro", symbol: "sun.max")
+                        }
+                    }
                 }
                 .buttonStyle(.plain)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
                 VStack(alignment: .leading, spacing: 8) {
                     settingsGroup("Timer") {
                         ForEach(DurationField.fields) { field in
@@ -125,18 +136,18 @@ struct SettingsView: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Close", systemImage: "xmark") { dismiss() }
             }
-            if pro.isConfigured {
+            if pro.isConfigured && !pro.isPro {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showingPricing = true
                     } label: {
                         HStack(spacing: 5) {
-                            Image(systemName: pro.isPro ? "checkmark.seal.fill" : "sun.max.fill").foregroundStyle(.orange)
+                            Image(systemName: "sun.max.fill").foregroundStyle(.orange)
                             Text("Pro").fontWeight(.semibold)
                         }
                         .contentShape(Rectangle())
                     }
-                    .accessibilityLabel(pro.isPro ? "Solem Pro active" : "Solem Pro pricing")
+                    .accessibilityLabel("Solem Pro pricing")
                 }
             }
         }
@@ -209,6 +220,24 @@ struct SettingsView: View {
         Divider().padding(.leading, 38).padding(.horizontal, 16)
     }
 
+    private func progressRow(_ title: String, symbol: String, value: String? = nil) -> some View {
+        HStack(spacing: 10) {
+            rowLabel(title, symbol: symbol)
+            Spacer(minLength: 0)
+            if let value {
+                Text(value).foregroundStyle(.primary.opacity(0.66))
+            }
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(minHeight: 58)
+        .contentShape(Rectangle())
+    }
+
     private func rowLabel(_ title: String, symbol: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
@@ -273,7 +302,7 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var autoStartPreference: some View {
-        let title = "Auto-start focus sessions"
+        let title = "Auto-start after breaks"
         let symbol = "bolt.fill"
         if store.canUse(.autoStart) {
             preference(title, symbol: symbol, value: $store.settings.autoStartFocus)

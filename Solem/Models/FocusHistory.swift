@@ -331,26 +331,26 @@ struct FocusReport {
 struct ProjectInsight: Identifiable {
     let tag: FocusTag?
     var id: String? { tag?.id }
+    private(set) var thisWeek: TimeInterval = 0
     private(set) var lastWeek: TimeInterval = 0
-    private var hours = Array(repeating: TimeInterval.zero, count: 24)
-    var thisWeek: TimeInterval { hours.reduce(0, +) }
+    private(set) var hours = Array(repeating: TimeInterval.zero, count: 24)
     var peakDuration: TimeInterval { hours.max() ?? 0 }
     var peakHour: Int? {
         let duration = peakDuration
         return duration > 0 ? hours.firstIndex(of: duration) : nil
     }
 
-    static func weekly(history: FocusHistory, tags: [FocusTag], at date: Date, calendar: Calendar) -> [Self] {
-        guard let start = calendar.dateInterval(of: .weekOfYear, for: date)?.start,
-              let previous = calendar.dateInterval(of: .weekOfYear, for: start.addingTimeInterval(-1))
+    static func weekly(history: FocusHistory, tags: [FocusTag], in current: DateInterval, calendar: Calendar,
+                       includeHours: Bool) -> [Self] {
+        guard let previous = calendar.dateInterval(of: .weekOfYear, for: current.start.addingTimeInterval(-1))
         else { return [] }
-        let current = DateInterval(start: start, end: date)
         var rows: [String?: Self] = [:]
-        for session in history.sessions where session.end > previous.start && session.start < date {
+        for session in history.sessions where session.end > previous.start && session.start < current.end {
             let tag = tags.first { $0.id == session.tagID }
             let windows = session.focusIntervals ?? [DateInterval(start: session.start, end: session.end)]
-            for window in windows where window.duration > 0 && window.end > previous.start && window.start < date {
-                rows[tag?.id, default: Self(tag: tag)].add(window, current: current, previous: previous, calendar: calendar)
+            for window in windows where window.duration > 0 && window.end > previous.start && window.start < current.end {
+                rows[tag?.id, default: Self(tag: tag)].add(window, current: current, previous: previous,
+                                                          calendar: calendar, includeHours: includeHours)
             }
         }
         return rows.values.sorted {
@@ -360,9 +360,12 @@ struct ProjectInsight: Identifiable {
         }
     }
 
-    private mutating func add(_ window: DateInterval, current: DateInterval, previous: DateInterval, calendar: Calendar) {
+    private mutating func add(_ window: DateInterval, current: DateInterval, previous: DateInterval,
+                              calendar: Calendar, includeHours: Bool) {
         lastWeek += window.intersection(with: previous)?.duration ?? 0
         guard let focus = window.intersection(with: current) else { return }
+        thisWeek += focus.duration
+        guard includeHours else { return }
         // Split by local clock hours, combining both occurrences of a repeated hour.
         var start = focus.start
         while start < focus.end, let hour = calendar.dateInterval(of: .hour, for: start), hour.end > start {

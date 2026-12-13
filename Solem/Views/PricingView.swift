@@ -1,6 +1,8 @@
 import RevenueCat
 import SwiftUI
 
+private let proGold = Color(red: 1, green: 0.78, blue: 0.35)
+
 struct PricingView: View {
     @EnvironmentObject private var pro: ProStore
     @Environment(\.dismiss) private var dismiss
@@ -9,6 +11,8 @@ struct PricingView: View {
     @State private var selection: String?
     @State private var previewPage = 0
     @State private var attemptedLoad = false
+    @State private var restoring = false
+    @ScaledMetric(relativeTo: .caption) private var badgeOffset: CGFloat = 10
     let catalogRevision: String?
     var previewTheme: SolemTheme?
 
@@ -26,57 +30,54 @@ struct PricingView: View {
             GeometryReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        if checkout != nil, let annual = pro.packages.first(where: { $0.packageType == .annual }),
-                           let trial = pro.freeTrial(for: annual), let duration = trialDuration(for: annual) {
-                            // This is an annual offer above the comparison, independent of the plan picker.
-                            Text("Yearly plan · \(duration) free")
-                                .font(.title.bold())
-                                .accessibilityAddTraits(.isHeader)
-                                .padding(.bottom, 10)
-                            TrialTimeline(reminder: pro.trialReminder, duration: duration,
-                                          offersReminder: trial.subscriptionPeriod.unit != .day ||
-                                              trial.subscriptionPeriod.value * trial.numberOfPeriods > 2,
-                                          price: priceLabel(for: annual))
-                                .padding(.bottom, 14)
-                        }
-                        if pro.isPro, !themes.isEmpty {
-                            ThemeLibraryPreview(themes: themes, isCovered: pro.isTransacting, page: $previewPage)
-                                .id(catalogRevision)
-                                .frame(height: min(264, max(112, proxy.size.height * 0.19)))
-                                .padding(.bottom, 22)
-                        }
-                        if let entitlement = pro.entitlement {
-                            VStack(alignment: .leading, spacing: 6) {
-                                activePlan(entitlement)
+                        if pro.isPro {
+                            Label(restoring ? "Solem Pro has been restored." : "Solem Pro is active",
+                                  systemImage: "checkmark.seal.fill")
+                                .font(.title2.weight(.medium))
+                                .padding(.vertical, 24)
+                            ProBenefitsView()
+                        } else if !available {
+                            Text("Pro plans are currently unavailable.")
+                        } else if loading {
+                            ProgressView("Loading plans…")
+                                .frame(maxWidth: .infinity, minHeight: max(228, proxy.size.height - 112))
+                        } else if pro.customer == nil {
+                            unavailable("Couldn’t check whether you have Solem Pro.")
+                        } else if let checkout {
+                            if !themes.isEmpty {
+                                ThemeLibraryPreview(themes: themes, isCovered: pro.isTransacting, page: $previewPage)
+                                    .id(catalogRevision)
+                                    .frame(height: min(228, max(132, proxy.size.height * 0.215)))
+                                .padding(.bottom, 40)
                             }
-                            .padding(.bottom, 26)
-                        }
-                        if available, !loading {
+                            plans
+                            if let trial = pro.freeTrial(for: checkout), let duration = trialDuration(for: checkout) {
+                                TrialTimeline(reminder: pro.trialReminder, duration: duration,
+                                              offersReminder: trial.subscriptionPeriod.unit != .day ||
+                                                  trial.subscriptionPeriod.value * trial.numberOfPeriods > 2,
+                                              price: priceLabel(for: checkout))
+                                    .padding(.top, 30)
+                            }
                             FeatureComparison(catalog: catalog)
-                                .padding(.bottom, 26)
+                                .padding(.top, 38)
+                            purchaseArea(checkout)
+                                .padding(.top, 26)
+                        } else {
+                            unavailable("Plans are currently unavailable.")
+                        }
+                        if let message = pro.message, !pro.isPro {
+                            Text(message)
+                                .font(.subheadline.weight(.medium))
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
+                                .padding(.top, 12)
                         }
                         if !pro.isPro {
-                            if !available {
-                                Text("Pro plans are currently unavailable.")
-                            } else if loading {
-                                ProgressView("Loading plans…")
-                                    .frame(maxWidth: .infinity, minHeight: max(228, proxy.size.height - 112))
-                            } else if pro.customer == nil {
-                                unavailable("Couldn’t check whether you have Solem Pro.")
-                            } else if let package = checkout {
-                                plans
-                                purchaseArea(package).padding(.top, 26)
-                            } else {
-                                unavailable("Plans are currently unavailable.")
-                            }
+                            legalLinks.frame(maxWidth: .infinity).padding(.vertical, 12)
                         }
-                        legalLinks
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 18)
-                            .padding(.bottom, 4)
                     }
-                    .padding(.top, 8)
-                    .padding(.horizontal, 24)
+                    .padding(.top, themes.isEmpty ? 16 : 8)
+                    .padding(.horizontal, 20)
                     .frame(maxWidth: 540)
                     .frame(maxWidth: .infinity)
                 }
@@ -95,17 +96,13 @@ struct PricingView: View {
             }
         }
         .interactiveDismissDisabled(pro.isTransacting)
+        .onChange(of: pro.isPro && !pro.isTransacting && !restoring, initial: true) { _, finished in
+            if finished { dismiss() }
+        }
+        .onDisappear { pro.message = nil }
         .task {
             await pro.loadPlans()
             attemptedLoad = true
-        }
-        .alert("Solem Pro", isPresented: Binding(
-            get: { pro.message != nil },
-            set: { if !$0 { pro.message = nil } }
-        )) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(pro.message ?? "")
         }
     }
 
@@ -119,12 +116,22 @@ struct PricingView: View {
     }
 
     private var plans: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Choose a plan")
-                .font(.title2.bold())
-                .accessibilityAddTraits(.isHeader)
-                .padding(.bottom, 6)
-            ForEach(pro.packages, id: \.identifier) { plan in
+        let subscriptions = pro.packages.filter { $0.packageType != .lifetime }
+        let cards = ForEach(subscriptions, id: \.identifier) { plan in
+            planButton(plan)
+        }
+        return VStack(spacing: 16) {
+            if !subscriptions.isEmpty {
+                if typeSize >= .xxLarge {
+                    VStack(spacing: 12) { cards }
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .top, spacing: 16) { cards }
+                        VStack(spacing: 18) { cards }
+                    }
+                }
+            }
+            if let plan = pro.packages.first(where: { $0.packageType == .lifetime }) {
                 planButton(plan)
             }
         }
@@ -138,12 +145,12 @@ struct PricingView: View {
 
     private func purchaseArea(_ package: Package) -> some View {
         let duration = trialDuration(for: package)
-        return VStack(spacing: 11) {
+        return VStack(spacing: 0) {
             Group {
                 if let duration {
                     Text("\(duration) free, then \(priceLabel(for: package).bold()).")
                 } else if package.packageType == .lifetime {
-                    Text("Pay \(package.storeProduct.localizedPriceString) once. No subscription.")
+                    Text("One payment of \(package.storeProduct.localizedPriceString). No subscription.")
                 } else {
                     Text("\(priceLabel(for: package).bold()). Renews automatically.")
                 }
@@ -151,21 +158,21 @@ struct PricingView: View {
             .font(.subheadline)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, 6)
+            .frame(minHeight: 44)
             purchaseButton(package, includesTrial: duration != nil)
             Group {
                 if package.packageType == .lifetime {
-                    Text("On another device, sign in with the same Apple Account and tap Restore Purchases.")
-                } else if duration != nil {
-                    Text("Renews automatically. To avoid a charge, cancel in the App Store at least 24 hours before your trial ends.")
+                    Text("Restore on other devices with the same Apple Account.")
                 } else {
-                    Text("Cancel in the App Store at least 24 hours before your plan renews to avoid the next charge.")
+                    Text("Cancel anytime.")
                 }
             }
             .font(.footnote)
             .foregroundStyle(.primary.opacity(0.66))
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, 5)
+            .padding(.top, 14)
         }
     }
 
@@ -187,37 +194,64 @@ struct PricingView: View {
 
     private func planButton(_ plan: Package) -> some View {
         let selected = selectedPackage?.identifier == plan.identifier
+        let isLifetime = plan.packageType == .lifetime
+        let trial = trialDuration(for: plan)
+        let price = plan.storeProduct.localizedPriceString
         let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-        let layout = typeSize >= .xxLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-                                          : AnyLayout(HStackLayout(spacing: 12))
+        let check = Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+            .font(.title3)
+            .symbolRenderingMode(.palette)
+            .foregroundStyle(selected ? Color.black : Color.secondary, proGold)
+            .accessibilityHidden(true)
         return Button {
+            pro.message = nil
             selection = plan.identifier
         } label: {
-            HStack(spacing: 14) {
-                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                    .font(.title3).foregroundStyle(Color.primary.opacity(selected ? 1 : 0.6))
-                    .accessibilityHidden(true)
-                layout {
-                    VStack(alignment: .leading, spacing: 4) {
-                        planName(plan).font(.headline)
-                        if let duration = trialDuration(for: plan) {
-                            Text("\(duration) free").font(.subheadline).foregroundStyle(.primary.opacity(0.66))
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                    priceLabel(for: plan).font(.body.weight(.medium))
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    planName(plan).font(.body.weight(.medium))
+                    Spacer(minLength: 0)
+                    if isLifetime && typeSize < .xxLarge {
+                        Text("\(price) once").font(.body.weight(.medium))
+                    }
+                    check
+                }
+                if !isLifetime {
+                    Text(verbatim: price)
+                        .font(.title2.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if typeSize >= .xxLarge {
+                    Text("\(price) once").font(.body.weight(.medium))
+                }
+                if let trial, typeSize >= .xxLarge {
+                    Text("\(trial) free").font(.subheadline.weight(.medium))
                 }
             }
             .multilineTextAlignment(.leading)
-            .padding(16)
-            .frame(minHeight: 68)
-            .background(Color.primary.opacity(selected ? 0.04 : 0), in: shape)
+            .padding(.horizontal, 16)
+            .padding(.top, isLifetime ? 18 : 24)
+            .padding(.bottom, 18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(proGold.opacity(selected ? 0.10 : 0), in: shape)
             .overlay {
-                shape.strokeBorder(selected ? Color.primary : Color.secondary.opacity(0.3),
-                                   lineWidth: selected ? 2 : 1)
+                shape.strokeBorder(selected ? proGold : Color(uiColor: .separator), lineWidth: selected ? 1.5 : 1)
+            }
+            .overlay(alignment: .top) {
+                if let trial, typeSize < .xxLarge {
+                    Text("\(trial) free")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 3)
+                        .background(proGold, in: Capsule())
+                        .offset(y: -badgeOffset)
+                }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(planName(plan))
+        .accessibilityValue(trial.map { Text("\($0) free, then \(priceLabel(for: plan))") } ?? priceLabel(for: plan))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -244,7 +278,12 @@ struct PricingView: View {
     @ViewBuilder
     private var accountActions: some View {
         Button {
-            Task { await pro.restore() }
+            pro.message = nil
+            restoring = true
+            Task {
+                await pro.restore()
+                if !pro.isPro { restoring = false }
+            }
         } label: {
             Text("Restore Purchases")
                 .frame(minHeight: 44)
@@ -259,26 +298,6 @@ struct PricingView: View {
         }
         Link(destination: URL(string: "https://getsolem.com/privacy/")!) {
             Text("Privacy Policy").frame(minHeight: 44)
-        }
-    }
-
-    @ViewBuilder
-    private func activePlan(_ entitlement: EntitlementInfo) -> some View {
-        Label("Solem Pro is active", systemImage: "checkmark.seal.fill")
-            .font(.title2.bold())
-        if let expiration = entitlement.expirationDate {
-            let date = expiration.formatted(date: .abbreviated, time: .omitted)
-            Text(entitlement.willRenew ? "Renews on \(date)" : "Expires on \(date)")
-            if let end = pro.renewingTrialEnd, end.timeIntervalSinceNow > TrialReminder.leadTime {
-                ReminderStatus(reminder: pro.trialReminder, confirmedEnd: end)
-                    .padding(.vertical, 10)
-            }
-            if let url = pro.customer?.managementURL {
-                Link("Manage Subscription", destination: url)
-                    .frame(minHeight: 44)
-            }
-        } else {
-            Text("Lifetime access")
         }
     }
 
@@ -325,6 +344,7 @@ struct PricingView: View {
         default: "Subscribe Monthly"
         }
         return Button {
+            pro.message = nil
             Task { await pro.purchase(package) }
         } label: {
             Text(title)
@@ -350,70 +370,135 @@ struct PricingView: View {
     }
 }
 
+struct ProBenefitsView: View {
+    @EnvironmentObject private var pro: ProStore
+
+    var body: some View {
+        if let entitlement = pro.entitlement {
+            VStack(alignment: .leading, spacing: 20) {
+                if let start = entitlement.originalPurchaseDate {
+                    let date = start.formatted(date: .abbreviated, time: .omitted)
+                    Label("Pro since \(date)", systemImage: "checkmark.seal")
+                }
+                if let expiration = entitlement.expirationDate {
+                    let date = expiration.formatted(date: .abbreviated, time: .omitted)
+                    if entitlement.periodType == .trial {
+                        Label(entitlement.willRenew ? "Paid plan starts on \(date)" : "Trial expires on \(date)",
+                              systemImage: "calendar")
+                    } else {
+                        Label(entitlement.willRenew ? "Renews on \(date)" : "Expires on \(date)",
+                              systemImage: "calendar")
+                    }
+                    if let end = pro.renewingTrialEnd, end.timeIntervalSinceNow > TrialReminder.leadTime {
+                        ReminderStatus(reminder: pro.trialReminder, confirmedEnd: end)
+                    }
+                    if let url = pro.customer?.managementURL {
+                        Link(destination: url) {
+                            Label("Manage Subscription", systemImage: "arrow.up.right")
+                                .frame(minHeight: 44)
+                        }
+                    }
+                } else {
+                    Label("Lifetime access", systemImage: "infinity")
+                }
+                Divider()
+                Text("Your Pro benefits").font(.headline).accessibilityAddTraits(.isHeader)
+                FeatureComparison(catalog: ContentCatalog.current, benefitsOnly: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .task { await pro.refresh() }
+        }
+    }
+}
+
 private struct FeatureComparison: View {
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var columnWidth: CGFloat = 56
     let catalog: ContentCatalog?
+    var benefitsOnly = false
+
+    private var stacked: Bool { typeSize >= .xxLarge }
 
     var body: some View {
         let total = SolemTheme.allCases.count
         let free = total - ContentCatalog.proThemes(in: catalog).count
-        VStack(alignment: .leading, spacing: 0) {
-            if !typeSize.isAccessibilitySize {
-                HStack(spacing: 8) {
-                    Spacer(minLength: 0)
-                    Text("Free").frame(width: 56)
-                    Text("Pro").frame(width: 56)
+        let customTags = ContentCatalog.requiresPro(.projectInsights, in: catalog)
+        VStack(alignment: .leading, spacing: benefitsOnly ? 16 : 0) {
+            if !benefitsOnly {
+                if !stacked {
+                    HStack(spacing: 14) {
+                        Text("Features").frame(maxWidth: .infinity, alignment: .leading)
+                        Text("Free").frame(width: columnWidth)
+                        Text("Pro").frame(width: columnWidth)
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.primary.opacity(0.7))
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.bottom, 16)
                 }
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.bottom, 12)
+                Divider()
             }
-            Divider()
             if free < total {
-                row(Text("Timer Themes"), free: Text("\(free)"), pro: Text("\(total)"))
+                if benefitsOnly {
+                    Label("All \(total) themes", systemImage: "paintpalette")
+                } else {
+                    row(Text("Themes"), free: Text("\(free)"), pro: Text("\(total)"))
+                }
             }
-            featureRow(Text("Auto-Start Focus"), isProOnly: ContentCatalog.requiresPro(.autoStart, in: catalog))
+            featureRow("Focus stats", symbol: "chart.bar", isProOnly: false)
+            featureRow("Badges", symbol: "medal", isProOnly: false)
+            featureRow("Auto-start after breaks", symbol: "bolt",
+                       isProOnly: ContentCatalog.requiresPro(.autoStart, in: catalog))
             if ContentCatalog.requiresPro(.intervals, in: catalog) {
-                featureRow(Text("Focus Intervals"))
+                featureRow("Focus & break cycles", symbol: "cup.and.saucer")
             }
-            if ContentCatalog.requiresPro(.projectInsights, in: catalog) {
-                featureRow(Text("Custom Projects"))
-                featureRow(Text("Weekly Comparison"))
+            if customTags {
+                featureRow("Custom tags", symbol: "tag")
+                featureRow("Peak focus hours", symbol: "clock")
             }
             if ContentCatalog.requiresPro(.advancedStats, in: catalog) {
-                featureRow(Text("Advanced Statistics"))
+                featureRow("Monthly & yearly stats", symbol: "calendar")
             }
         }
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func featureRow(_ title: Text, isProOnly: Bool = true) -> some View {
-        row(title, free: isProOnly ? Text("Not included") : Text("Included"),
-            pro: Text("Included"), isProOnly: isProOnly)
+    @ViewBuilder
+    private func featureRow(_ title: LocalizedStringKey, symbol: String, isProOnly: Bool = true) -> some View {
+        if benefitsOnly {
+            if isProOnly { Label(title, systemImage: symbol) }
+        } else {
+            row(Text(title), free: isProOnly ? Text("Not included") : Text("Included"),
+                pro: Text("Included"), isProOnly: isProOnly)
+        }
     }
 
     private func row(_ title: Text, free: Text, pro: Text, isProOnly: Bool? = nil) -> some View {
-        let vertical = typeSize.isAccessibilitySize
-        let layout = vertical ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-                              : AnyLayout(HStackLayout(spacing: 8))
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                             : AnyLayout(HStackLayout(spacing: 14))
         return VStack(spacing: 0) {
             layout {
-                title.frame(maxWidth: .infinity, alignment: .leading)
-                if vertical {
+                title.lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if stacked {
                     if let isProOnly {
                         Text(isProOnly ? "Pro only" : "Included in both").font(.subheadline)
                     } else {
                         Text("Free \(free) · Pro \(pro)").font(.subheadline)
                     }
                 } else if let isProOnly {
-                    Image(systemName: isProOnly ? "minus" : "checkmark").frame(width: 56)
-                    Image(systemName: "checkmark").frame(width: 56)
+                    Image(systemName: isProOnly ? "minus" : "checkmark")
+                        .foregroundStyle(isProOnly ? Color.secondary : Color.primary)
+                        .frame(width: columnWidth)
+                    Image(systemName: "checkmark").frame(width: columnWidth)
                 } else {
-                    free.frame(width: 56)
-                    pro.bold().frame(width: 56)
+                    free.frame(width: columnWidth)
+                    pro.fontWeight(.medium).frame(width: columnWidth)
                 }
             }
-            .padding(.vertical, 12)
+            .padding(.vertical, 18)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("\(title). Free, \(free). Pro, \(pro)."))
             Divider()
@@ -431,8 +516,8 @@ private struct TrialTimeline: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             step("lock.open.fill", first: true) {
-                Text("Today").font(.headline)
-                Text("Try all Pro features. No charge today.")
+                Text("Today").font(.body.weight(.medium))
+                Text("Try all Pro features for free.")
                     .foregroundStyle(.primary.opacity(0.66))
             }
             if offersReminder {
@@ -441,8 +526,9 @@ private struct TrialTimeline: View {
                 }
             }
             step("calendar", last: true) {
-                Text("After \(duration)").font(.headline)
-                Text("You’ll pay \(price.fontWeight(.semibold)) unless you cancel.")
+                Text("After \(duration)").font(.body.weight(.medium))
+                Text("Auto-renews at \(price).")
+                    .foregroundStyle(.primary.opacity(0.66))
             }
         }
         .font(.subheadline)
@@ -455,19 +541,20 @@ private struct TrialTimeline: View {
             Color.clear.frame(width: 34)
                 .overlay {
                     VStack(spacing: 0) {
-                        Rectangle().fill(first ? .clear : Color.orange.opacity(0.4))
+                        Rectangle().fill(first ? .clear : proGold.opacity(0.4))
                             .frame(width: 2, height: typeSize.isAccessibilitySize ? 18 : nil)
-                        Image(systemName: symbol).font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(.black)
+                        Image(systemName: symbol).font(.subheadline.weight(.medium))
+                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                            .foregroundStyle(.primary)
                             .frame(width: 34, height: 34)
-                            .background(Color(red: 1, green: 0.78, blue: 0.35), in: Circle())
-                        Rectangle().fill(last ? .clear : Color.orange.opacity(0.4)).frame(width: 2)
+                            .background(proGold.opacity(0.24), in: Circle())
+                        Rectangle().fill(last ? .clear : proGold.opacity(0.4)).frame(width: 2)
                     }
                 }
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) { content() }
+            VStack(alignment: .leading, spacing: 6) { content() }
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.vertical, 12)
+                .padding(.vertical, 15)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -486,7 +573,7 @@ private struct ReminderStatus: View {
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("2 days before your trial ends").font(.headline)
+                        Text("2 days before your trial ends").font(.body.weight(.medium))
                         Text("Turn on notifications in Settings.")
                             .font(.subheadline).foregroundStyle(.primary.opacity(0.66))
                     }
@@ -506,7 +593,7 @@ private struct ReminderStatus: View {
                         .formatted(.dateTime.month(.abbreviated).day())
                     Text("Trial reminder on \(date)").font(.headline)
                 } else {
-                    Text("2 days before your trial ends").font(.headline)
+                    Text("2 days before your trial ends").font(.body.weight(.medium))
                     Text(reminder.canNotify ? "Solem will remind you on this device." : "Allow notifications to get a reminder.")
                         .foregroundStyle(.primary.opacity(0.66))
                 }

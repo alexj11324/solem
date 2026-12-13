@@ -21,7 +21,7 @@ struct BreakTimerView: View {
         VStack(spacing: 0) {
             HStack {
                 if intervalProgress != nil {
-                    Button("Intervals", action: onIntervals)
+                    Button("Focus & break cycles", action: onIntervals)
                         .accessibilityIdentifier("intervals")
                 } else if let onShare {
                     Button("Share", action: onShare)

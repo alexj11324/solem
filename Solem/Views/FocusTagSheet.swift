@@ -38,7 +38,6 @@ struct FocusTagSheet: View {
     enum Target: Identifiable, Hashable {
         case next
         case session(Int)
-        case totals
 
         var id: Self { self }
     }
@@ -59,60 +58,48 @@ struct FocusTagSheet: View {
         switch target {
         case .next: store.tag(for: store.selectedTagID)?.id
         case .session(let id): store.tag(for: store.history.sessions.last { $0.id == id }?.tagID)?.id
-        case .totals: nil
         }
     }
 
     var body: some View {
         let tags = store.tags
-        let knownTagIDs = Set(tags.map(\.id))
-        let totals = store.history.sessions.reduce(into: [String?: TimeInterval]()) {
-            $0[$1.resolvedTagID(in: knownTagIDs), default: 0] += $1.duration
-        }
         let archived = tags.filter(\.isArchived)
         NavigationStack {
             List {
                 Section {
-                    row(nil, duration: totals[nil] ?? 0)
+                    row(nil)
                     ForEach(tags.filter { !$0.isArchived }) { tag in
-                        row(tag, duration: totals[tag.id] ?? 0)
+                        row(tag)
                     }
-                } header: {
-                    Text("All time").foregroundStyle(Color.focusTagDetail)
                 }
                 Section {
                     Button {
                         if canUseProjects { editor = .create }
                         else { showingPricing = true }
                     } label: {
-                        action("New project", symbol: "plus")
+                        HStack {
+                            Label("New tag", systemImage: "plus")
+                            Spacer()
+                            if !canUseProjects {
+                                Text("Pro").font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Color.focusTagDetail)
+                            }
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
                     .accessibilityIdentifier("newProject")
                     .disabled(!canUseProjects && !pro.isConfigured)
-                    if canUseProjects {
-                        NavigationLink {
-                            ProjectComparisonView()
-                        } label: {
-                            action("Weekly comparison", symbol: "chart.bar")
-                        }
-                        .accessibilityIdentifier("weeklyComparison")
-                    } else {
-                        Button { showingPricing = true } label: {
-                            action("Weekly comparison", symbol: "chart.bar")
-                        }
-                        .accessibilityIdentifier("weeklyComparison")
-                        .disabled(!pro.isConfigured)
-                        if !pro.isConfigured {
-                            Text("Solem Pro plans are unavailable in this build.")
-                                .font(.footnote)
-                                .foregroundStyle(Color.focusTagDetail)
-                        }
+                    if !canUseProjects && !pro.isConfigured {
+                        Text("Solem Pro plans are unavailable in this build.")
+                            .font(.footnote)
+                            .foregroundStyle(Color.focusTagDetail)
                     }
                 }
                 if !archived.isEmpty {
                     Section {
                         ForEach(archived) { tag in
-                            row(tag, duration: totals[tag.id] ?? 0)
+                            row(tag)
                         }
                     } header: {
                         Text("Archived").foregroundStyle(Color.focusTagDetail)
@@ -123,7 +110,7 @@ struct FocusTagSheet: View {
                 }
             }
             .listSectionSpacing(.compact)
-            .navigationTitle(target == .totals ? "Tags & projects" : "Focus tag")
+            .navigationTitle("Tags")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -131,12 +118,9 @@ struct FocusTagSheet: View {
                 }
             }
             .navigationDestination(item: $editor) { action in
-                ProjectEditor(action: action) { project in
-                    if target == .totals { editor = nil }
-                    else { select(project.id) }
-                }
+                ProjectEditor(action: action) { select($0.id) }
             }
-            .confirmationDialog("Archive project?", isPresented: Binding(
+            .confirmationDialog("Archive tag?", isPresented: Binding(
                 get: { archiving != nil }, set: { if !$0 { archiving = nil } }
             ), titleVisibility: .visible, presenting: archiving) { project in
                 Button("Archive", role: .destructive) {
@@ -160,30 +144,18 @@ struct FocusTagSheet: View {
         }
     }
 
-    private func row(_ tag: FocusTag?, duration: TimeInterval) -> some View {
-        let selected = target != .totals && tag?.id == selectedID
+    private func row(_ tag: FocusTag?) -> some View {
+        let selected = tag?.id == selectedID
         let locked = tag?.isBuiltIn == false && !canUseProjects
-        let title = tag?.name ?? "Untagged"
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
-            : AnyLayout(HStackLayout(spacing: 10))
         let label = HStack(spacing: 10) {
-            if target != .totals {
-                Image(systemName: "checkmark")
-                    .font(.body.weight(.semibold))
-                    .opacity(selected ? 1 : 0)
-                    .accessibilityHidden(true)
-            }
+            Image(systemName: "checkmark")
+                .font(.body.weight(.semibold))
+                .opacity(selected ? 1 : 0)
+                .accessibilityHidden(true)
             FocusTagDot(color: store.tagColor(for: tag?.id))
-            layout {
-                Text(title)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .multilineTextAlignment(.leading)
-                Text(formattedFocusTime(duration))
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(Color.focusTagDetail)
-                    .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
-            }
+            Text(tag?.name ?? "Untagged")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(.leading)
         }
         .frame(minHeight: 44)
         .contentShape(Rectangle())
@@ -191,7 +163,7 @@ struct FocusTagSheet: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
 
         return HStack(spacing: 8) {
-            if target == .totals || tag?.isArchived == true {
+            if tag?.isArchived == true {
                 label
             } else {
                 Button {
@@ -211,7 +183,7 @@ struct FocusTagSheet: View {
                 }
                 .buttonStyle(.borderless)
                 .frame(minHeight: 44)
-                .accessibilityHint("Keep the project name and its focus history")
+                .accessibilityHint("Make this tag available for new sessions")
             } else if let tag, !tag.isBuiltIn, canUseProjects {
                 Menu {
                     Button("Rename", systemImage: "pencil") { editor = .rename(tag) }
@@ -228,25 +200,11 @@ struct FocusTagSheet: View {
         .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))
     }
 
-    private func action(_ title: String, symbol: String) -> some View {
-        HStack {
-            Label(title, systemImage: symbol)
-            Spacer()
-            if !canUseProjects {
-                Text("Pro").font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.focusTagDetail)
-            }
-        }
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-    }
-
     private func select(_ id: String?) {
         let saved: Bool
         switch target {
         case .next: saved = store.selectTag(id)
         case .session(let sessionID): saved = store.assignTag(id, to: sessionID)
-        case .totals: return
         }
         if saved && store.historyError == nil { dismiss() }
         else { saveFailed = true }
@@ -282,13 +240,13 @@ private struct ProjectEditor: View {
     var body: some View {
         Form {
             Section {
-                TextField("Project name", text: $name)
+                TextField("Tag name", text: $name)
                     .focused($focused)
                     .submitLabel(.done)
                     .onSubmit(save)
             } footer: {
                 if !store.canUse(.projectInsights) {
-                    Text("Custom projects require Solem Pro.")
+                    Text("Custom tags require Solem Pro.")
                         .foregroundStyle(Color.focusTagDetail)
                 } else if let error = store.historyError {
                     Text(error).foregroundStyle(.red)
@@ -298,7 +256,7 @@ private struct ProjectEditor: View {
                 }
             }
         }
-        .navigationTitle(action.project == nil ? "New project" : "Rename project")
+        .navigationTitle(action.project == nil ? "New tag" : "Rename tag")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

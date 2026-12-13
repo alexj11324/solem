@@ -251,7 +251,7 @@ struct TimerHomeView: View {
         } label: {
             HStack(spacing: 7) {
                 Image(systemName: "timer")
-                Text("Intervals")
+                Text("Focus & break cycles")
                 if locked {
                     Text("Pro")
                         .font(.caption.weight(.bold))
@@ -265,7 +265,7 @@ struct TimerHomeView: View {
             .contentShape(Rectangle())
         }
         .timerButtonStyle(theme: theme)
-        .accessibilityLabel(locked ? "Intervals, Solem Pro" : "Intervals")
+        .accessibilityLabel(locked ? "Focus & break cycles, Solem Pro" : "Focus & break cycles")
         .accessibilityIdentifier("intervals")
     }
 

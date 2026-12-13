@@ -11,7 +11,6 @@ struct AchievementsView: View {
 }
 
 private struct AchievementList: View {
-    @EnvironmentObject private var store: TimerStore
     @Environment(\.dynamicTypeSize) private var typeSize
     let history: FocusHistory
     let total: Int
@@ -20,9 +19,6 @@ private struct AchievementList: View {
     let streak: Int
     @State private var chosenAward: FocusBadge?
     @State private var chosenGoal: FocusBadge?
-    @State private var selection: FocusSession?
-    @State private var tagSheet: FocusTagSheet.Target?
-    @State private var selectedInterval: DateInterval?
 
     private var goals: [AwardGoal] {
         awards.collection.filter { !awards.isEarned($0) }
@@ -63,10 +59,6 @@ private struct AchievementList: View {
                 ForEach(FocusBadge.Series.allCases, id: \.self) { series in
                     shelf(series)
                 }
-                Divider()
-                statistics
-                Divider()
-                sessionHistory
             }
             .frame(maxWidth: 540)
             .padding(.horizontal, 20)
@@ -75,14 +67,6 @@ private struct AchievementList: View {
         }
         .awardPage("Achievements")
         .fullScreenCover(item: $chosenAward, content: detail)
-        .sheet(item: $tagSheet) { target in
-            FocusTagSheet(target: target)
-                .preferredColorScheme(.dark)
-        }
-        .sheet(item: $selection) { session in
-            FocusShareView(session: session, history: history, badges: awards.badges(for: session),
-                           defaultsToBadge: false)
-        }
     }
 
     private func detail(_ badge: FocusBadge) -> some View {
@@ -184,37 +168,69 @@ private struct AchievementList: View {
             }
         }
     }
+}
+
+struct StatsView: View {
+    @EnvironmentObject private var store: TimerStore
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var selection: FocusSession?
+    @State private var tagSheet: FocusTagSheet.Target?
+    @State private var selectedInterval: DateInterval?
+
+    private var history: FocusHistory { store.history }
+    private var total: Int { store.completedFocusSessions }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
+                if let error = store.historyError {
+                    Text(error).foregroundStyle(.red)
+                }
+                FocusChart(history: history, selectedInterval: $selectedInterval)
+                Divider()
+                statistics
+                Divider()
+                sessionHistory
+            }
+            .frame(maxWidth: 540)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity)
+        }
+        .awardPage("Stats")
+        .sheet(item: $tagSheet) { target in
+            FocusTagSheet(target: target)
+                .preferredColorScheme(.dark)
+        }
+        .sheet(item: $selection) { session in
+            FocusShareView(session: session, history: history, badges: store.awards.badges(for: session),
+                           defaultsToBadge: false)
+        }
+    }
 
     private var statistics: some View {
-        let days = streak
+        let days = history.streak(at: .now)
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 22))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
-        return VStack(alignment: .leading, spacing: 14) {
-            FocusChart(history: history, selectedInterval: $selectedInterval)
-            Button {
-                tagSheet = .totals
-            } label: {
-                HStack {
-                    Label("Tags & projects", systemImage: "tag")
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+        let summary = layout {
+            statistic("All time", sessions: history.sessions, count: total)
+            if days > 0 {
+                Label("\(days)-day streak", systemImage: "flame.fill")
+                    .font(.subheadline.weight(.medium))
+                    .tint(.orange)
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("timeByTag")
-            .accessibilityHint("View all-time totals, compare weeks and manage projects")
-            Divider()
-            layout {
-                statistic("All time", sessions: history.sessions, count: total)
-                if days > 0 {
-                    Label("\(days)-day streak", systemImage: "flame.fill")
-                        .font(.subheadline.weight(.medium))
-                        .tint(.orange)
+        }
+        return VStack(alignment: .leading, spacing: 14) {
+            if history.sessions.isEmpty {
+                summary
+            } else {
+                DisclosureGroup {
+                    allTimeByTag
+                } label: {
+                    summary
                 }
+                .tint(.primary)
+                .accessibilityIdentifier("timeByTag")
             }
             if total > history.sessions.count {
                 Text("Earlier sessions count toward milestones. Time, streaks and cards start with your first recorded session.")
@@ -222,6 +238,34 @@ private struct AchievementList: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private var allTimeByTag: some View {
+        let tags = store.tags
+        let knownIDs = Set(tags.map(\.id))
+        let totals = history.sessions.reduce(into: [String?: TimeInterval]()) {
+            $0[$1.resolvedTagID(in: knownIDs), default: 0] += $1.duration
+        }
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
+            : AnyLayout(HStackLayout(spacing: 10))
+        return VStack(alignment: .leading, spacing: 10) {
+            ForEach(tags.chartCategories, id: \.self) { tag in
+                if let seconds = totals[tag?.id] {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        FocusTagDot(color: store.tagColor(for: tag?.id))
+                        layout {
+                            Text(tag?.name ?? "Untagged")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text(formattedFocusTime(seconds)).monospacedDigit()
+                                .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .font(.subheadline)
+        .padding(.top, 10)
     }
 
     private func statistic(_ label: String, sessions: [FocusSession], count: Int) -> some View {
@@ -491,9 +535,9 @@ extension Array where Element == FocusSession {
     }
 }
 
-func formattedFocusTime(_ seconds: TimeInterval) -> String {
+func formattedFocusTime(_ seconds: TimeInterval, width: Duration.UnitsFormatStyle.UnitWidth = .abbreviated) -> String {
     let units: Set<Duration.UnitsFormatStyle.Unit> = seconds > 0 && seconds < 60 ? [.seconds] : [.hours, .minutes]
-    return Duration.seconds(seconds.rounded(.down)).formatted(.units(allowed: units, width: .abbreviated,
+    return Duration.seconds(seconds.rounded(.down)).formatted(.units(allowed: units, width: width,
                                                                      fractionalPart: .hide(rounded: .down)))
 }
 

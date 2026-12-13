@@ -375,11 +375,6 @@ final class TimerStore: ObservableObject {
         return true
     }
 
-    func projectInsights(at date: Date = .now, calendar: Calendar = .current) -> [ProjectInsight] {
-        guard canUse(.projectInsights) else { return [] }
-        return ProjectInsight.weekly(history: history, tags: tags, at: date, calendar: calendar)
-    }
-
     var effectiveTheme: SolemTheme {
         // The catalog reserves the default theme as a free fallback.
         canUse(settings.theme) ? settings.theme : PomodoroSettings.defaults.theme

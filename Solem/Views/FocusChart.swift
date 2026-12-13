@@ -64,7 +64,11 @@ struct FocusChart: View {
                 }
                 .accessibilityElement(children: .combine)
                 bars(report.buckets, categories: categories, selected: selected)
-                if !categories.isEmpty {
+                if period == .week && selected == nil {
+                    let week = report.total.interval
+                    WeeklyFocusBreakdown(history: history, tags: tags, week: week,
+                                         isCurrentWeek: week.start <= context.date && context.date < week.end)
+                } else if !categories.isEmpty {
                     legend(categories, summary: summary)
                 }
             }
@@ -195,7 +199,7 @@ struct FocusChart: View {
                         BarMark(x: .value("Period", keys[index]),
                                 y: .value("Focus time", seconds / divisor),
                                 width: .ratio(0.62), stacking: .standard)
-                            .foregroundStyle(by: .value("Category", tag?.id ?? "untagged"))
+                            .foregroundStyle(by: .value("Tag", tag?.id ?? "untagged"))
                             .opacity(selected == nil || selected?.id == bucket.id ? 1 : 0.32)
                             .accessibilityLabel("\(bucketLabel(bucket.interval)), \(tag?.name ?? "Untagged")")
                             .accessibilityValue(formattedFocusTime(seconds))
