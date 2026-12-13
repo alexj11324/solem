@@ -7,7 +7,7 @@ struct FocusShareView: View {
     let history: FocusHistory
     let badges: [FocusBadge]
     @State private var badge: FocusBadge?
-    @State private var rendered: (input: CardInput, image: UIImage)?
+    @State private var rendered: (input: CardInput, image: UIImage?)?
 
     private struct CardInput: Equatable {
         let badge: FocusBadge?
@@ -18,11 +18,13 @@ struct FocusShareView: View {
         CardInput(badge: badge, revision: ContentCatalog.current?.revision)
     }
 
-    init(session: FocusSession, history: FocusHistory, badges: [FocusBadge], preferred: FocusBadge? = nil) {
+    init(session: FocusSession, history: FocusHistory, badges: [FocusBadge],
+         preferred: FocusBadge? = nil, defaultsToBadge: Bool = true) {
         self.session = session
         self.history = history
         self.badges = badges
-        _badge = State(initialValue: preferred.flatMap { badges.contains($0) ? $0 : nil } ?? badges.first)
+        let initialBadge = preferred.flatMap { badges.contains($0) ? $0 : nil }
+        _badge = State(initialValue: initialBadge ?? (defaultsToBadge ? badges.first : nil))
     }
 
     var body: some View {
@@ -34,12 +36,9 @@ struct FocusShareView: View {
                     } else if !badges.isEmpty {
                         cardPicker.pickerStyle(.menu)
                     }
-                    if let rendered, rendered.input == cardInput {
-                        let preview = Image(uiImage: rendered.image)
-                        preview.resizable()
-                            .scaledToFit()
-                            .clipShape(RoundedRectangle(cornerRadius: 20))
-                            .accessibilityLabel(card.description)
+                    cardPreview
+                    if let rendered, rendered.input == cardInput, let image = rendered.image {
+                        let preview = Image(uiImage: image)
                         ShareLink(item: preview, preview: SharePreview("Solem", image: preview)) {
                             Label("Share image", systemImage: "square.and.arrow.up")
                                 .frame(maxWidth: .infinity)
@@ -49,8 +48,6 @@ struct FocusShareView: View {
                         .controlSize(.large)
                         .tint(Color(uiColor: .label))
                         .foregroundStyle(Color(uiColor: .systemBackground))
-                    } else {
-                        ContentUnavailableView("Couldn’t create card", systemImage: "photo")
                     }
                 }
                 .frame(maxWidth: 420)
@@ -65,9 +62,7 @@ struct FocusShareView: View {
                 }
             }
             .onChange(of: cardInput, initial: true) {
-                let renderer = ImageRenderer(content: card)
-                renderer.scale = 3
-                rendered = renderer.uiImage.map { (input: cardInput, image: $0) }
+                renderCard(cardInput)
             }
         }
     }
@@ -77,7 +72,11 @@ struct FocusShareView: View {
     }
 
     private var cardPicker: some View {
-        Picker("Card", selection: $badge) {
+        let selection = Binding(get: { badge }, set: { newBadge in
+            badge = newBadge
+            renderCard(CardInput(badge: newBadge, revision: ContentCatalog.current?.revision))
+        })
+        return Picker("Card", selection: selection) {
             ForEach(badges, id: \.self) { item in
                 Group {
                     if item.insetRatio != nil, usesSegments {
@@ -92,8 +91,32 @@ struct FocusShareView: View {
         }
     }
 
-    private var card: FocusCard {
-        FocusCard(session: session, history: history, badge: badge)
+    private var cardPreview: some View {
+        Rectangle()
+            .fill(.clear)
+            .aspectRatio(4.0 / 5, contentMode: .fit)
+            .overlay {
+                if let rendered, rendered.input == cardInput {
+                    if let image = rendered.image {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFit()
+                            .accessibilityLabel(FocusCard(session: session, history: history, badge: badge).description)
+                    } else {
+                        ContentUnavailableView("Couldn’t create card", systemImage: "photo")
+                    }
+                } else {
+                    ProgressView()
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 20))
+    }
+
+    private func renderCard(_ input: CardInput) {
+        guard rendered?.input != input else { return }
+        let renderer = ImageRenderer(content: FocusCard(session: session, history: history, badge: input.badge))
+        renderer.scale = 3
+        rendered = (input: input, image: renderer.uiImage)
     }
 }
 

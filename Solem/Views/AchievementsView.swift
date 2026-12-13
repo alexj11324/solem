@@ -74,7 +74,8 @@ private struct AchievementList: View {
         .awardPage("Achievements")
         .fullScreenCover(item: $chosenAward, content: detail)
         .sheet(item: $selection) { session in
-            FocusShareView(session: session, history: history, badges: awards.badges(for: session))
+            FocusShareView(session: session, history: history, badges: awards.badges(for: session),
+                           defaultsToBadge: false)
         }
     }
 

@@ -142,7 +142,7 @@ private struct TurnableAward: View {
         .transaction { $0.animation = nil }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(badge.title) award")
-        .accessibilityValue(restingPose.x.truncatingRemainder(dividingBy: 360) == 0 ? "Front" : "Back")
+        .accessibilityValue(faceDescription)
         .accessibilityAddTraits(.isImage)
         .accessibilityAction(named: "Turn over") {
             pose = CGPoint(x: restingPose.x + 180, y: 0)
@@ -171,6 +171,13 @@ private struct TurnableAward: View {
     // The visible face wins, independent of swipe velocity. Keep a half-turn on the back.
     private var restingPose: CGPoint {
         CGPoint(x: (pose.x / 180).rounded() * 180, y: 0)
+    }
+
+    private var faceDescription: String {
+        if faces == nil || restingPose.x.truncatingRemainder(dividingBy: 360) == 0 {
+            return "Front"
+        }
+        return "Back. \(inscription.replacingOccurrences(of: "\n", with: " "))"
     }
 
     private func presentation(at date: Date) -> CGPoint {
@@ -231,8 +238,8 @@ private struct TurnableAward: View {
                 .mask(silhouette(image).scaleEffect(0.994))
             VStack(spacing: 16) {
                 Text(inscription.uppercased())
-                    .tracking(0.95)
-                    .font(.system(size: 14.5, weight: .semibold))
+                    .tracking(0.65)
+                    .font(.system(size: 17, weight: .semibold))
                     .multilineTextAlignment(.center)
                     .lineSpacing(1)
                 // Echo the curved grooves of Solem’s mark in the same metal as the lettering.
@@ -249,8 +256,8 @@ private struct TurnableAward: View {
                 .clipShape(Circle())
             }
             .frame(width: 194)
-            .foregroundStyle(Color(red: 1, green: 0.93, blue: 0.59))
-            .shadow(color: .black.opacity(0.28), radius: 0.5, y: -0.6)
+            .foregroundStyle(Color(red: 0.12, green: 0.07, blue: 0.025))
+            .shadow(color: .white.opacity(0.3), radius: 0.5, y: 0.6)
         }
         .mask(silhouette(image))
     }
