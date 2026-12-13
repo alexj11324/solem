@@ -15,18 +15,19 @@ struct FocusCompletionView: View {
     let share: (FocusBadge?) -> Void
 
     private var badges: [FocusBadge] { store.awards.badges(for: session) }
-    private var featured: FocusBadge? { selectedBadge ?? badges.first }
-    private var award: FocusMilestone? {
-        if case .sessions(let value) = featured { return value }
-        return nil
+    private var featured: FocusBadge? {
+        if let selectedBadge, badges.contains(selectedBadge) { return selectedBadge }
+        return badges.first
     }
 
     private var heading: String {
-        if let award {
+        guard let featured else { return "Focus complete" }
+        if featured.title != featured.defaultTitle { return featured.title }
+        if case .sessions(let award) = featured {
             return award == .first ? "Your first session" : "\(award.rawValue) sessions complete"
         }
         if case .hours(let hours) = featured { return hours == 1 ? "1 hour in total" : "\(hours) hours in total" }
-        return featured?.title ?? "Focus complete"
+        return featured.title
     }
 
     var body: some View {
@@ -90,12 +91,17 @@ struct FocusCompletionView: View {
         let center = (geometry.size.height + geometry.safeAreaInsets.bottom - geometry.safeAreaInsets.top) / 2
         let duration = featured == nil ? 2.4 : 3.0
         let visible = revealed || reduceMotion
+        // Resolve the cached texture before the keyframe closure starts interpolating.
+        let image = featured?.image()
+        let inset = featured?.insetRatio
+        let setting = inset.flatMap { inset in image.map { KeepsakeSetting(image: $0, insetRatio: inset) } }
+        let medal = inset == nil ? image : nil
         return VStack(spacing: 0) {
             GeometryReader { art in
                 // Begin on the row of marks along the bottom of GlassCountdown.
                 let origin = center + faceWidth * 0.1485 - art.frame(in: .named("completion")).midY
                 CompletionAnimation(duration: duration, skip: reduceMotion || showFinalArtwork) { time in
-                    FocusKeepsake(theme: session.theme, award: award, medal: featured?.medal,
+                    FocusKeepsake(theme: session.theme, award: setting, medal: medal,
                                   size: diameter,
                                   lineWidth: faceWidth * 0.74, startY: min(origin, diameter * 0.75),
                                   time: time)
@@ -109,11 +115,11 @@ struct FocusCompletionView: View {
             .onChange(of: reduceMotion, initial: true) {
                 if reduceMotion { showFinalArtwork = true }
             }
-            .task {
+            .task(id: inset) {
                 // Prepare the first-use Metal pipeline while the orb rises.
-                guard #available(iOS 18, *), let award, !reduceMotion else { return }
+                guard #available(iOS 18, *), let setting, !reduceMotion else { return }
                 do {
-                    try await award.bloom(diameter: diameter, time: 0).compile(as: .layerEffect)
+                    try await setting.bloom(diameter: diameter, time: 0).compile(as: .layerEffect)
                 } catch {
                     if !Task.isCancelled { showFinalArtwork = true }
                 }
@@ -253,9 +259,12 @@ private extension SolemTheme {
     }
 }
 
-private extension FocusMilestone {
+private struct KeepsakeSetting {
+    let image: UIImage
+    let insetRatio: CGFloat
+
     func bloom(diameter: CGFloat, time: Double) -> Shader {
-        ShaderLibrary.solemBloom(.float(diameter), .float(artwork.insetRatio), .float(time))
+        ShaderLibrary.solemBloom(.float(diameter), .float(insetRatio), .float(time))
     }
 }
 
@@ -282,8 +291,8 @@ private struct CompletionAnimation: View {
 private struct FocusKeepsake: View {
     @Environment(\.colorScheme) private var scheme
     let theme: SolemTheme
-    let award: FocusMilestone?
-    let medal: ImageResource?
+    let award: KeepsakeSetting?
+    let medal: UIImage?
     let size: CGFloat
     let lineWidth: CGFloat
     let startY: CGFloat
@@ -300,7 +309,7 @@ private struct FocusKeepsake: View {
             let turn = phase(0.10, 1.55)
             let rest = phase(1.36, 2.62)
             let gloss = phase(0.92, 2.92)
-            let icon = Image(medal).resizable().scaledToFit().frame(width: size, height: size)
+            let icon = Image(uiImage: medal).resizable().scaledToFit().frame(width: size, height: size)
                 .accessibilityHidden(true)
             icon
                 .overlay {
@@ -329,7 +338,7 @@ private struct FocusKeepsake: View {
     private var dialOrMedallion: some View {
         let rise = phase(0.04, award == nil ? 0.94 : 0.82)
         let settle = phase(0.86, 1.44)
-        let orbSize = size * (award?.artwork.insetRatio ?? 0.66)
+        let orbSize = size * (award?.insetRatio ?? 0.66)
         let light = phase(0.18, 1.08) - phase(1.12, award == nil ? 2.35 : 2.9)
         return ZStack {
             Circle()
@@ -339,8 +348,8 @@ private struct FocusKeepsake: View {
                 .opacity(light)
 
             if let award {
-                let extent = size * (1 - award.artwork.insetRatio) * 0.5
-                Image(award.artwork.image)
+                let extent = size * (1 - award.insetRatio) * 0.5
+                Image(uiImage: award.image)
                     .resizable()
                     .frame(width: size, height: size)
                     .layerEffect(award.bloom(diameter: size, time: time),

@@ -23,7 +23,7 @@ private struct AchievementList: View {
     @State private var selectedInterval: DateInterval?
 
     private var goals: [AwardGoal] {
-        FocusBadge.all.filter { !awards.isEarned($0) }
+        awards.collection.filter { !awards.isEarned($0) }
             .compactMap { AwardGoal(badge: $0, sessions: total, hours: awards.hours, streak: streak) }
             .sorted { $0.fraction > $1.fraction }
     }
@@ -48,11 +48,12 @@ private struct AchievementList: View {
                     }
                     .buttonStyle(.plain)
                 }
-                if awards.collection.contains(.christmas2026) {
-                    let earned = awards.isEarned(.christmas2026)
-                    Button { chosenAward = .christmas2026 } label: {
-                        summary(.christmas2026, heading: "Limited Edition",
-                                subtitle: earned ? "Earned Dec 25, 2026" : "Dec 25, 2026",
+                ForEach(awards.collection.filter { $0.rule == .date }) { badge in
+                    let earned = awards.isEarned(badge)
+                    let date = awards.session(for: badge)?.awardDate(.abbreviated)
+                        ?? badge.limitedDateLabel(.abbreviated) ?? ""
+                    Button { chosenAward = badge } label: {
+                        summary(badge, heading: "Limited Edition", subtitle: earned ? "Earned \(date)" : date,
                                 link: earned ? "View" : "Preview")
                     }
                     .buttonStyle(.plain)
@@ -137,7 +138,7 @@ private struct AchievementList: View {
     }
 
     private func shelf(_ series: FocusBadge.Series) -> some View {
-        let badges = FocusBadge.all.filter { $0.series == series }
+        let badges = awards.collection.filter { $0.series == series }
         let wide = typeSize.isAccessibilitySize
         let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: wide ? 2 : 4)
         return VStack(spacing: 12) {
@@ -275,44 +276,27 @@ struct AwardGoal {
 
     init?(badge: FocusBadge, sessions: Int, hours: Double, streak: Int) {
         self.badge = badge
-        switch badge {
-        case .sessions(let goal):
-            fraction = Double(sessions) / Double(goal.rawValue)
-            label = "\(sessions) of \(goal.rawValue)"
+        let goal = badge.target
+        switch badge.rule {
+        case .sessions:
+            fraction = Double(sessions) / Double(goal)
+            label = "\(sessions) of \(goal)"
             shortProgress = label
-        case .hours(let goal):
+        case .hours:
             fraction = hours / Double(goal)
             label = "\(formattedFocusTime(hours * 3600)) of \(goal) hr"
             shortProgress = "\(hours.formatted(.number.precision(.fractionLength(0...1)).rounded(rule: .down))) of \(goal)"
-        case .streak(let goal):
+        case .streak:
             fraction = Double(streak) / Double(goal)
             label = "\(streak) of \(goal) days"
             shortProgress = "\(streak) of \(goal)"
-        case .christmas2026:
+        case .date:
             return nil
         }
     }
 }
 
-extension FocusMilestone {
-    var title: String {
-        self == .first ? "First session" : "\(rawValue) sessions"
-    }
-
-    // Diameter of the central setting as a fraction of each glass award.
-    var artwork: (image: ImageResource, insetRatio: CGFloat) {
-        switch self {
-        case .first: return (.firstAward, 0.59)
-        case .ten: return (.tenAward, 0.34)
-        case .fifty: return (.fiftyAward, 0.32)
-        case .hundred: return (.hundredAward, 0.29)
-        }
-    }
-}
-
-extension FocusBadge: Identifiable {
-    var id: Self { self }
-
+extension FocusBadge {
     enum Series: String, CaseIterable {
         case sessions = "Sessions"
         case hours = "Focus time"
@@ -320,52 +304,94 @@ extension FocusBadge: Identifiable {
     }
 
     var series: Series? {
-        switch self {
+        switch rule {
         case .sessions: .sessions
         case .hours: .hours
         case .streak: .streak
-        case .christmas2026: nil
+        case .date: nil
         }
     }
 
     var title: String {
-        switch self {
-        case .sessions(let milestone): milestone.title
-        case .hours(let n): n == 1 ? "1 hour of focus" : "\(n) hours of focus"
-        case .streak(let n): "\(n)-day streak"
-        case .christmas2026: "Christmas 2026"
+        catalogEntry?.title ?? defaultTitle
+    }
+
+    var defaultTitle: String {
+        switch rule {
+        case .sessions: return target == 1 ? "First session" : "\(target) sessions"
+        case .hours: return target == 1 ? "1 hour of focus" : "\(target) hours of focus"
+        case .streak: return "\(target)-day streak"
+        case .date: return self == .christmas2026 ? "Christmas 2026" : (limitedDateLabel(.long) ?? "")
         }
     }
 
     var caption: String {
-        switch self {
-        case .sessions(let milestone): milestone.rawValue.formatted()
-        case .hours(let n): "\(n) hr"
-        case .streak(let n): "\(n) days"
-        case .christmas2026: title
+        if let entry = catalogEntry { return entry.caption }
+        switch rule {
+        case .sessions: return target.formatted()
+        case .hours: return "\(target) hr"
+        case .streak: return "\(target) days"
+        case .date: return title
         }
     }
 
     var shortTitle: String {
-        if case .hours(let hours) = self { return hours == 1 ? "1 hour" : "\(hours) hours" }
+        if case .hours(let hours) = self, title == defaultTitle { return hours == 1 ? "1 hour" : "\(hours) hours" }
         return title
     }
 
-    var medal: ImageResource? { artwork?.enamel }
-
-    var artwork: (enamel: ImageResource, outline: ImageResource)? {
+    // Diameter of the central setting as a fraction of each glass award.
+    var insetRatio: CGFloat? {
+        if let inset = catalogEntry?.inset { return CGFloat(inset) }
         switch self {
-        case .hours(1): (.hourOne, .hourOneOutline)
-        case .hours(5): (.hourFive, .hourFiveOutline)
-        case .hours(25): (.hourTwentyFive, .hourTwentyFiveOutline)
-        case .hours(100): (.hourHundred, .hourHundredOutline)
-        case .streak(3): (.streakThree, .streakThreeOutline)
-        case .streak(7): (.streakSeven, .streakSevenOutline)
-        case .streak(14): (.streakFourteen, .streakFourteenOutline)
-        case .streak(30): (.streakThirty, .streakThirtyOutline)
-        case .christmas2026: (.christmas2026, .christmas2026Outline)
+        case .sessions(.first): return 0.59
+        case .sessions(.ten): return 0.34
+        case .sessions(.fifty): return 0.32
+        case .sessions(.hundred): return 0.29
+        default: return nil
+        }
+    }
+
+    private var bundledArtwork: (art: String, outline: String?)? {
+        switch self {
+        case .sessions(.first): ("FirstAward", nil)
+        case .sessions(.ten): ("TenAward", nil)
+        case .sessions(.fifty): ("FiftyAward", nil)
+        case .sessions(.hundred): ("HundredAward", nil)
+        case .hours(1): ("HourOne", "HourOneOutline")
+        case .hours(5): ("HourFive", "HourFiveOutline")
+        case .hours(25): ("HourTwentyFive", "HourTwentyFiveOutline")
+        case .hours(100): ("HourHundred", "HourHundredOutline")
+        case .streak(3): ("StreakThree", "StreakThreeOutline")
+        case .streak(7): ("StreakSeven", "StreakSevenOutline")
+        case .streak(14): ("StreakFourteen", "StreakFourteenOutline")
+        case .streak(30): ("StreakThirty", "StreakThirtyOutline")
+        case .christmas2026: ("Christmas2026", "Christmas2026Outline")
         default: nil
         }
+    }
+
+    private static let imageCache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.totalCostLimit = 64 * 1_024 * 1_024
+        return cache
+    }()
+
+    func image(outline: Bool = false) -> UIImage? {
+        let catalog = ContentCatalog.current
+        let entry = catalog?.badges.first { $0.id == id }
+        let key = outline ? entry?.outline : entry?.art
+        if let catalog, let key, let url = catalog.assetURL(key) {
+            let cacheKey = "\(catalog.revision):\(url.path)" as NSString
+            if let image = Self.imageCache.object(forKey: cacheKey) { return image }
+            if let image = UIImage(contentsOfFile: url.path) {
+                let cost = image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
+                Self.imageCache.setObject(image, forKey: cacheKey, cost: cost)
+                return image
+            }
+        }
+        let bundled = outline ? bundledArtwork?.outline : bundledArtwork?.art
+        return bundled.flatMap { UIImage(named: $0) }
     }
 }
 
@@ -376,43 +402,37 @@ struct BadgeArtwork: View {
     let size: CGFloat
 
     var body: some View {
-        if case .sessions(let milestone) = badge {
-            AwardMedallion(award: milestone, session: session, earned: earned, size: size)
+        if let insetRatio = badge.insetRatio, let image = badge.image() {
+            let center = size * insetRatio
+            Image(uiImage: image)
+                .resizable()
+                .frame(width: size, height: size)
+                .overlay {
+                    if let session {
+                        ThemeOrb(theme: session.theme, size: center)
+                    } else {
+                        Image(systemName: earned ? "checkmark" : "lock.fill")
+                            .font(.system(size: center * 0.46, weight: .medium))
+                            .foregroundStyle(.white)
+                    }
+                }
                 .saturation(earned ? 1 : 0)
                 .opacity(earned ? 1 : 0.5)
-        } else if let artwork = badge.artwork {
-            Image(earned ? artwork.enamel : artwork.outline)
-                .resizable()
-                .renderingMode(earned ? .original : .template)
-                .foregroundStyle(.secondary)
-                .scaledToFit()
-                .frame(width: size, height: size)
                 .accessibilityHidden(true)
-        }
-    }
-}
-
-private struct AwardMedallion: View {
-    let award: FocusMilestone
-    let session: FocusSession?
-    let earned: Bool
-    let size: CGFloat
-
-    var body: some View {
-        let center = size * award.artwork.insetRatio
-        Image(award.artwork.image)
-            .resizable()
-            .frame(width: size, height: size)
-            .overlay {
-                if let session {
-                    ThemeOrb(theme: session.theme, size: center)
-                } else {
-                    Image(systemName: earned ? "checkmark" : "lock.fill")
-                        .font(.system(size: center * 0.46, weight: .medium))
-                        .foregroundStyle(.white)
-                }
+        } else {
+            let outline = earned ? nil : badge.image(outline: true)
+            if let image = outline ?? badge.image() {
+                Image(uiImage: image)
+                    .resizable()
+                    .renderingMode(outline == nil ? .original : .template)
+                    .foregroundStyle(.secondary)
+                    .scaledToFit()
+                    .frame(width: size, height: size)
+                    .saturation(!earned && outline == nil ? 0 : 1)
+                    .opacity(!earned && outline == nil ? 0.5 : 1)
+                    .accessibilityHidden(true)
             }
-            .accessibilityHidden(true)
+        }
     }
 }
 
@@ -433,7 +453,7 @@ struct ThemeOrb: View {
     let size: CGFloat
 
     var body: some View {
-        Image(theme.artwork.image)
+        theme.orbImage
             .resizable()
             .frame(width: size, height: size)
             .scaleEffect(1.3)

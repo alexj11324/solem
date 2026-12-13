@@ -152,6 +152,12 @@ final class TimerStore: ObservableObject {
         surfaces.syncActivity(display)
     }
 
+    @MainActor func useCatalog(_ catalog: ContentCatalog) {
+        ContentCatalog.activate(catalog)
+        awards = FocusAwards(history: history, total: completedFocusSessions)
+        surfaces.publish(display)
+    }
+
     private var countdownDuration: TimeInterval {
         sessionDuration ?? mode.duration(using: settings)
     }
@@ -171,7 +177,8 @@ final class TimerStore: ObservableObject {
             let seconds = max(0, Int(remaining.rounded(.up)))
             clock = hasStarted ? .paused(seconds: seconds) : .ready(seconds: seconds)
         }
-        return TimerDisplay(mode: mode, clock: clock, theme: settings.theme)
+        return TimerDisplay(mode: mode, clock: clock, theme: settings.theme,
+                            catalogRevision: ContentCatalog.current?.revision)
     }
 
     func persistNow() {

@@ -1,8 +1,56 @@
+import ImageIO
 import SwiftUI
 
 extension SolemTheme {
-    // Pair each pre-rendered orb with a lighter accent for text against the dark background.
     var artwork: (image: ImageResource, accent: UInt32) {
+        let catalog = ContentCatalog.current
+        let bundled = engine(in: catalog).bundledArtwork
+        return (bundled.image, catalogEntry(in: catalog)?.accent ?? bundled.accent)
+    }
+
+    var orbImage: Image {
+        let catalog = ContentCatalog.current
+        if let catalog, let entry = catalogEntry(in: catalog),
+           let image = ThemeOrbImages.image(for: entry.orb, in: catalog) {
+            return Image(uiImage: image)
+        }
+        return Image(engine(in: catalog).bundledArtwork.image)
+    }
+}
+
+private enum ThemeOrbImages {
+    private static let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.totalCostLimit = 24 * 1024 * 1024
+        return cache
+    }()
+    private static let missingImage = UIImage()
+
+    static func image(for key: String, in catalog: ContentCatalog) -> UIImage? {
+        let cacheKey = "\(catalog.revision)/\(key)" as NSString
+        if let image = cache.object(forKey: cacheKey) {
+            return image === missingImage ? nil : image
+        }
+        guard let url = catalog.assetURL(key),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let artwork = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true,
+                  kCGImageSourceCreateThumbnailWithTransform: true,
+                  kCGImageSourceShouldCacheImmediately: true,
+                  kCGImageSourceThumbnailMaxPixelSize: 512
+              ] as CFDictionary) else {
+            cache.setObject(missingImage, forKey: cacheKey)
+            return nil
+        }
+        let image = UIImage(cgImage: artwork)
+        cache.setObject(image, forKey: cacheKey, cost: artwork.bytesPerRow * artwork.height)
+        return image
+    }
+}
+
+private extension SolemThemeEngine {
+    // Pair each pre-rendered orb with a lighter accent for text against the dark background.
+    var bundledArtwork: (image: ImageResource, accent: UInt32) {
         switch self {
         case .dusk: return (.focusOrb, 0xFFA646)
         case .amberSun: return (.amberSunOrb, 0xFFBC54)

@@ -5,6 +5,8 @@ struct ThemePreview: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var isVisible = false
+    // Include the catalog in SwiftUI's inputs even when the selected ID stays the same.
+    private let catalogRevision = ContentCatalog.current?.revision
 
     let theme: SolemTheme
     var isCovered = false
@@ -26,6 +28,7 @@ struct ThemePreview: View {
 }
 
 struct MetalThemeBackground: UIViewRepresentable {
+    private let catalogRevision = ContentCatalog.current?.revision
     let theme: SolemTheme
     let reduceMotion: Bool
     let isAnimating: Bool
@@ -36,8 +39,10 @@ struct MetalThemeBackground: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> UIView {
+        let catalog = ContentCatalog.current
+        let engine = theme.engine(in: catalog)
         guard let resources = ThemeResources.shared,
-              let pipeline = resources.pipeline(for: theme) else {
+              let pipeline = resources.pipeline(for: engine) else {
             let fallback = UIView()
             fallback.backgroundColor = theme.fallbackUIColor
             return fallback
@@ -51,7 +56,9 @@ struct MetalThemeBackground: UIViewRepresentable {
             pipeline: pipeline,
             noiseTexture: resources.noiseTexture
         )
-        renderer.imageTexture = resources.image(for: theme)
+        let entry = theme.catalogEntry(in: catalog)
+        renderer.imageTexture = resources.image(for: engine, key: entry?.texture, in: catalog)
+        renderer.animationSpeed = entry?.speed ?? 1
         view.delegate = renderer
         renderer.reduceMotion = reduceMotion
         context.coordinator.renderer = renderer
@@ -67,13 +74,18 @@ struct MetalThemeBackground: UIViewRepresentable {
             uiView.backgroundColor = theme.fallbackUIColor
             return
         }
-        guard let renderer = context.coordinator.renderer,
-              let pipeline = ThemeResources.shared?.pipeline(for: theme) else { return }
-        let needsRedraw = renderer.pipeline !== pipeline || renderer.reduceMotion != reduceMotion
-        if renderer.pipeline !== pipeline {
-            renderer.pipeline = pipeline
-            renderer.imageTexture = ThemeResources.shared?.image(for: theme)
-        }
+        let catalog = ContentCatalog.current
+        let engine = theme.engine(in: catalog)
+        guard let renderer = context.coordinator.renderer, let resources = ThemeResources.shared,
+              let pipeline = resources.pipeline(for: engine) else { return }
+        let entry = theme.catalogEntry(in: catalog)
+        let texture = resources.image(for: engine, key: entry?.texture, in: catalog)
+        let speed = entry?.speed ?? 1
+        let needsRedraw = renderer.pipeline !== pipeline || renderer.imageTexture !== texture ||
+            renderer.animationSpeed != speed || renderer.reduceMotion != reduceMotion
+        renderer.pipeline = pipeline
+        renderer.imageTexture = texture
+        renderer.animationSpeed = speed
         renderer.reduceMotion = reduceMotion
         configure(metalView)
         if needsRedraw && metalView.isPaused {
@@ -116,8 +128,10 @@ private final class ThemeResources {
     let noiseTexture: MTLTexture
     private let library: MTLLibrary
     private let vertexFunction: MTLFunction
-    private var images: [String: MTLTexture] = [:]
-    private var pipelines: [SolemTheme: MTLRenderPipelineState] = [:]
+    private var bundledImages: [String: MTLTexture] = [:]
+    private var remoteImages: [String: MTLTexture?] = [:]
+    private var remoteImageRevision: String?
+    private var pipelines: [SolemThemeEngine: MTLRenderPipelineState] = [:]
 
     private init?() {
         guard let device = MTLCreateSystemDefaultDevice(),
@@ -138,9 +152,9 @@ private final class ThemeResources {
     }
 
     // The seven filters share one photograph. Each logo shader has its own preprocessed mask.
-    func image(for theme: SolemTheme) -> MTLTexture? {
+    func image(for engine: SolemThemeEngine, key: String?, in catalog: ContentCatalog?) -> MTLTexture? {
         let name: String
-        switch theme {
+        switch engine {
         case .paperTexture, .flutedGlass, .water, .imageDithering, .halftoneDots, .halftoneCmyk, .lensDistortion:
             name = "PaperFlowers"
         case .heatmap: name = "PaperHeatmap"
@@ -148,27 +162,45 @@ private final class ThemeResources {
         case .gemSmoke: name = "PaperGemSmoke"
         default: return nil
         }
-        if let image = images[name] { return image }
+        if let catalog, let key, let texture = remoteImage(for: key, in: catalog) {
+            return texture
+        }
+        if let image = bundledImages[name] { return image }
         let fileExtension = name == "PaperFlowers" ? "webp" : "png"
-        guard let url = Bundle.main.url(forResource: name, withExtension: fileExtension),
-              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
-        let texture = try? MTKTextureLoader(device: device).newTexture(
-            cgImage: image, options: [.SRGB: false, .generateMipmaps: true]
-        )
-        images[name] = texture
+        guard let url = Bundle.main.url(forResource: name, withExtension: fileExtension) else { return nil }
+        let texture = loadImage(at: url)
+        bundledImages[name] = texture
         return texture
     }
 
-    func pipeline(for theme: SolemTheme) -> MTLRenderPipelineState? {
-        if let pipeline = pipelines[theme] { return pipeline }
-        guard let fragment = library.makeFunction(name: theme.shaderFunctionName) else { return nil }
+    private func remoteImage(for key: String, in catalog: ContentCatalog) -> MTLTexture? {
+        if remoteImageRevision != catalog.revision {
+            remoteImages.removeAll()
+            remoteImageRevision = catalog.revision
+        }
+        if let image = remoteImages[key] { return image }
+        let image = catalog.assetURL(key).flatMap(loadImage(at:))
+        remoteImages.updateValue(image, forKey: key)
+        return image
+    }
+
+    private func loadImage(at url: URL) -> MTLTexture? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        return try? MTKTextureLoader(device: device).newTexture(
+            cgImage: image, options: [.SRGB: false, .generateMipmaps: true]
+        )
+    }
+
+    func pipeline(for engine: SolemThemeEngine) -> MTLRenderPipelineState? {
+        if let pipeline = pipelines[engine] { return pipeline }
+        guard let fragment = library.makeFunction(name: engine.shaderFunctionName) else { return nil }
         let descriptor = MTLRenderPipelineDescriptor()
         descriptor.vertexFunction = vertexFunction
         descriptor.fragmentFunction = fragment
         descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
         let pipeline = try? device.makeRenderPipelineState(descriptor: descriptor)
-        pipelines[theme] = pipeline
+        pipelines[engine] = pipeline
         return pipeline
     }
 }
@@ -177,10 +209,19 @@ final class MetalThemeRenderer: NSObject, MTKViewDelegate {
     var pipeline: MTLRenderPipelineState
     var imageTexture: MTLTexture?
     var reduceMotion = false
+    var animationSpeed: Double = 1 {
+        didSet {
+            guard animationSpeed != oldValue else { return }
+            let now = CACurrentMediaTime()
+            phase += (now - speedChangedAt) * oldValue
+            speedChangedAt = now
+        }
+    }
 
     private let commandQueue: MTLCommandQueue
     private let noiseTexture: MTLTexture
-    private let startTime = CACurrentMediaTime()
+    private var speedChangedAt = CACurrentMediaTime()
+    private var phase: Double = 0
 
     init(commandQueue: MTLCommandQueue, pipeline: MTLRenderPipelineState, noiseTexture: MTLTexture) {
         self.noiseTexture = noiseTexture
@@ -202,7 +243,7 @@ final class MetalThemeRenderer: NSObject, MTKViewDelegate {
             return
         }
 
-        var time = reduceMotion ? Float(0) : Float(CACurrentMediaTime() - startTime)
+        var time = reduceMotion ? Float(0) : Float(phase + (CACurrentMediaTime() - speedChangedAt) * animationSpeed)
         var resolution = SIMD2<Float>(Float(view.drawableSize.width), Float(view.drawableSize.height))
 
         encoder.setRenderPipelineState(pipeline)

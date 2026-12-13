@@ -14,6 +14,7 @@ targets:
     sources:
       - path: Solem
       - path: Shared/TimerDisplay.swift
+      - path: Shared/ContentCatalog.swift
       - path: Shared/ThemeArtwork.swift
       - path: SolemWidgets/Assets.xcassets
     dependencies:
@@ -50,6 +51,7 @@ targets:
     sources:
       - path: SolemWidgets
       - path: Shared/TimerDisplay.swift
+      - path: Shared/ContentCatalog.swift
       - path: Shared/ThemeArtwork.swift
       - path: Solem/Models/TimerModels.swift
     settings:

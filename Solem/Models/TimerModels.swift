@@ -24,48 +24,118 @@ enum TimerMode: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-enum SolemTheme: String, Codable, CaseIterable, Identifiable {
-    case simplexNoise
-    case amberSun
-    case paperTexture
-    case flutedGlass
-    case water
-    case imageDithering
-    case halftoneDots
-    case halftoneCmyk
-    case lensDistortion
-    case heatmap
-    case liquidMetal
-    case gemSmoke
-    case meshGradient
-    case staticMeshGradient
-    case staticRadialGradient
-    case dithering = "sphereDithering" // Persisted identifier from the original sphere preset.
-    case grainGradient
-    case dotOrbit
-    case dotGrid
-    case warp
-    case spiral
-    case swirl
-    case waves
-    case neuroNoise
-    case perlinNoise
-    case voronoi
-    case pulsingBorder
-    case metaballs
-    case colorPanels
-    case smokeRing
-    case godRays
-    case dusk
+struct SolemTheme: RawRepresentable, Codable, CaseIterable, Identifiable, Hashable {
+    let rawValue: String
+
+    static let simplexNoise = Self(engine: .simplexNoise)
+    static let amberSun = Self(engine: .amberSun)
+    static let paperTexture = Self(engine: .paperTexture)
+    static let flutedGlass = Self(engine: .flutedGlass)
+    static let water = Self(engine: .water)
+    static let imageDithering = Self(engine: .imageDithering)
+    static let halftoneDots = Self(engine: .halftoneDots)
+    static let halftoneCmyk = Self(engine: .halftoneCmyk)
+    static let lensDistortion = Self(engine: .lensDistortion)
+    static let heatmap = Self(engine: .heatmap)
+    static let liquidMetal = Self(engine: .liquidMetal)
+    static let gemSmoke = Self(engine: .gemSmoke)
+    static let meshGradient = Self(engine: .meshGradient)
+    static let staticMeshGradient = Self(engine: .staticMeshGradient)
+    static let staticRadialGradient = Self(engine: .staticRadialGradient)
+    static let dithering = Self(engine: .dithering)
+    static let grainGradient = Self(engine: .grainGradient)
+    static let dotOrbit = Self(engine: .dotOrbit)
+    static let dotGrid = Self(engine: .dotGrid)
+    static let warp = Self(engine: .warp)
+    static let spiral = Self(engine: .spiral)
+    static let swirl = Self(engine: .swirl)
+    static let waves = Self(engine: .waves)
+    static let neuroNoise = Self(engine: .neuroNoise)
+    static let perlinNoise = Self(engine: .perlinNoise)
+    static let voronoi = Self(engine: .voronoi)
+    static let pulsingBorder = Self(engine: .pulsingBorder)
+    static let metaballs = Self(engine: .metaballs)
+    static let colorPanels = Self(engine: .colorPanels)
+    static let smokeRing = Self(engine: .smokeRing)
+    static let godRays = Self(engine: .godRays)
+    static let dusk = Self(engine: .dusk)
+
+    private static let bundledThemes = SolemThemeEngine.allCases.map(Self.init(engine:))
+
+    static var allCases: [Self] {
+        guard let catalog = ContentCatalog.current else { return bundledThemes }
+        let themes = catalog.themes.compactMap { entry -> Self? in
+            guard SolemThemeEngine(rawValue: entry.engine) != nil else { return nil }
+            return Self(id: entry.id)
+        }
+        return themes.isEmpty ? bundledThemes : themes
+    }
 
     var id: String { rawValue }
 
-    init(from decoder: Decoder) throws {
-        // Earlier versions stored the botanical theme as "dithering".
-        let value = try decoder.singleValueContainer().decode(String.self)
-        self = value == "dithering" ? .imageDithering : SolemTheme(rawValue: value) ?? PomodoroSettings.defaults.theme
+    init?(rawValue: String) {
+        guard SolemThemeEngine(rawValue: rawValue) != nil ||
+                ContentCatalog.current?.themes.contains(where: { $0.id == rawValue }) == true else { return nil }
+        self.init(id: rawValue)
     }
 
+    private init(id: String) {
+        rawValue = id
+    }
+
+    private init(engine: SolemThemeEngine) {
+        self.init(id: engine.rawValue)
+    }
+
+    init(from decoder: Decoder) throws {
+        let value = try decoder.singleValueContainer().decode(String.self)
+        // Earlier versions stored the botanical theme as "dithering".
+        // Preserve remote IDs in settings and history even when the catalog is unavailable.
+        self = value == "dithering" ? .imageDithering : Self(id: value)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+
+    func catalogEntry(in catalog: ContentCatalog?) -> CatalogTheme? {
+        catalog?.themes.first { $0.id == rawValue }
+    }
+
+    func engine(in catalog: ContentCatalog?) -> SolemThemeEngine {
+        if let entry = catalogEntry(in: catalog), let engine = SolemThemeEngine(rawValue: entry.engine) {
+            return engine
+        }
+        return SolemThemeEngine(rawValue: rawValue) ?? .simplexNoise
+    }
+
+    var engine: SolemThemeEngine { engine(in: ContentCatalog.current) }
+    var displayName: String {
+        let catalog = ContentCatalog.current
+        return catalogEntry(in: catalog)?.title ?? engine(in: catalog).displayName
+    }
+    var isDark: Bool { engine.isDark }
+    var foreground: Color { isDark ? .white : .black }
+    var base: Color { engine.base }
+    var fallbackUIColor: UIColor { UIColor(base) }
+
+    var accent: Color {
+        let catalog = ContentCatalog.current
+        guard let accent = catalogEntry(in: catalog)?.accent else { return engine(in: catalog).accent }
+        return Self.color(rgb: accent)
+    }
+
+    static func color(rgb: UInt32) -> Color {
+        Color(
+            red: Double((rgb >> 16) & 0xFF) / 255,
+            green: Double((rgb >> 8) & 0xFF) / 255,
+            blue: Double(rgb & 0xFF) / 255
+        )
+    }
+}
+
+extension SolemThemeEngine {
     var displayName: String {
         switch self {
         case .dusk: return "Dusk"
@@ -116,8 +186,6 @@ enum SolemTheme: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    var foreground: Color { isDark ? .white : .black }
-
     var accent: Color {
         switch self {
         case .dusk: return Color(red: 1.0, green: 0.57, blue: 0.41)
@@ -138,10 +206,6 @@ enum SolemTheme: String, Codable, CaseIterable, Identifiable {
         case .voronoi: return Color(red: 1, green: 0.90, blue: 0.24)
         default: return isDark ? .black : .white
         }
-    }
-
-    var fallbackUIColor: UIColor {
-        UIColor(base)
     }
 }
 

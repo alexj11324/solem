@@ -7,7 +7,16 @@ struct FocusShareView: View {
     let history: FocusHistory
     let badges: [FocusBadge]
     @State private var badge: FocusBadge?
-    @State private var rendered: (badge: FocusBadge?, image: UIImage)?
+    @State private var rendered: (input: CardInput, image: UIImage)?
+
+    private struct CardInput: Equatable {
+        let badge: FocusBadge?
+        let revision: String?
+    }
+
+    private var cardInput: CardInput {
+        CardInput(badge: badge, revision: ContentCatalog.current?.revision)
+    }
 
     init(session: FocusSession, history: FocusHistory, badges: [FocusBadge], preferred: FocusBadge? = nil) {
         self.session = session
@@ -25,7 +34,7 @@ struct FocusShareView: View {
                     } else if !badges.isEmpty {
                         cardPicker.pickerStyle(.menu)
                     }
-                    if let rendered, rendered.badge == badge {
+                    if let rendered, rendered.input == cardInput {
                         let preview = Image(uiImage: rendered.image)
                         preview.resizable()
                             .scaledToFit()
@@ -55,10 +64,10 @@ struct FocusShareView: View {
                     Button("Close", systemImage: "xmark") { dismiss() }
                 }
             }
-            .onChange(of: badge, initial: true) {
+            .onChange(of: cardInput, initial: true) {
                 let renderer = ImageRenderer(content: card)
                 renderer.scale = 3
-                rendered = renderer.uiImage.map { (badge: badge, image: $0) }
+                rendered = renderer.uiImage.map { (input: cardInput, image: $0) }
             }
         }
     }
@@ -71,7 +80,7 @@ struct FocusShareView: View {
         Picker("Card", selection: $badge) {
             ForEach(badges, id: \.self) { item in
                 Group {
-                    if case .sessions = item, usesSegments {
+                    if item.insetRatio != nil, usesSegments {
                         Text("Milestone")
                     } else {
                         Text(item.title)
@@ -94,8 +103,11 @@ private struct FocusCard: View {
     let badge: FocusBadge?
 
     private var milestone: Bool {
-        if case .sessions = badge { return true }
-        return false
+        badge?.insetRatio != nil
+    }
+
+    private var showsMedal: Bool {
+        badge != nil && !milestone
     }
 
     private var sessions: [FocusSession] {
@@ -104,6 +116,7 @@ private struct FocusCard: View {
 
     private var title: String {
         guard milestone else { return "Focus session" }
+        if let badge, badge.title != badge.defaultTitle { return badge.title }
         return session.id == 1 ? "First focus session" : "\(session.id) focus sessions"
     }
 
@@ -112,7 +125,7 @@ private struct FocusCard: View {
     }
 
     var description: String {
-        if let badge, badge.medal != nil {
+        if let badge, showsMedal {
             return "\(badge.title), earned \(date)"
         }
         return "\(title), \(sessions.focusTime), \(date)"
@@ -127,10 +140,10 @@ private struct FocusCard: View {
                     .clipShape(RoundedRectangle(cornerRadius: 7))
                 Text("Solem").font(.system(size: 22, weight: .semibold))
                 Spacer()
-                Text(badge?.medal == nil ? date : "Earned \(date)")
+                Text(showsMedal ? "Earned \(date)" : date)
                     .font(.system(size: 15, weight: .medium))
             }
-            if let badge, badge.medal != nil {
+            if let badge, showsMedal {
                 Spacer(minLength: 0)
                 VStack(spacing: 8) {
                     BadgeArtwork(badge: badge, session: session, earned: true, size: 264)

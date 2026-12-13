@@ -17,7 +17,9 @@
 		2D09B1723BABAB86BFBFC1FA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6C1EB74D8CF4DF45A7E96545 /* Assets.xcassets */; };
 		3029C77EC52E1B5B1E6DF76A /* PaperGemSmoke.png in Resources */ = {isa = PBXBuildFile; fileRef = D9C8E912C8B21BBC8BED87CA /* PaperGemSmoke.png */; };
 		355DE3B37C174190B597C445 /* FocusExitSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE3DE9BBD62F82EFE5BA1499 /* FocusExitSheet.swift */; };
+		35AB3FCCF187C4DD7FD6142D /* ContentCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7D8243A00B5E36DC5903F18 /* ContentCatalog.swift */; };
 		3B95EC3FFE8E68FC17DB3597 /* PricingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D7E916BDFDB3ABA91F72421 /* PricingView.swift */; };
+		3C4FACACAAFA9B09CD1ECC38 /* ContentCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7D8243A00B5E36DC5903F18 /* ContentCatalog.swift */; };
 		3FC77F66AF6894A4DC10F29F /* PaperFlowers.webp in Resources */ = {isa = PBXBuildFile; fileRef = 31E53425DFC7A374D71F0F08 /* PaperFlowers.webp */; };
 		4048A10FE309F7A1D34CDF9E /* TimerDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E65D80F8E5D22EB7450D193 /* TimerDisplay.swift */; };
 		482B2C661D354BBB4D1DF06D /* SolemApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 588DDA4B5555D1B9E6B62A95 /* SolemApp.swift */; };
@@ -35,6 +37,7 @@
 		9E29554C2393FE96877C6565 /* AchievementsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6D96F17E67D4F3E3626D8A /* AchievementsView.swift */; };
 		A238881DEFCD8F9513C5CCA5 /* MedalSurface.metal in Sources */ = {isa = PBXBuildFile; fileRef = 1C40D106FE76E6835304B426 /* MedalSurface.metal */; };
 		A702800A27994EC2BE42C08A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6C1EB74D8CF4DF45A7E96545 /* Assets.xcassets */; };
+		AAA311887E990CE620E6954E /* CatalogSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A7C8EF5FC3D1934C4156BC /* CatalogSync.swift */; };
 		AF73B2B4E60A0D235A37C1DC /* TimerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 630A6EC30753F26216F49031 /* TimerModels.swift */; };
 		BABDDEDFF22F939EDCD9CCC2 /* PaperLiquidMetal.png in Resources */ = {isa = PBXBuildFile; fileRef = 45C85B7DFFAB10975A8AE246 /* PaperLiquidMetal.png */; };
 		BB711DF2182E40CFA3ECADD1 /* SolemWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5182661382115D02365BA922 /* SolemWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -97,6 +100,7 @@
 		919282230EFC088CD0CB72E1 /* MedalSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedalSurface.swift; sourceTree = "<group>"; };
 		96876C42464ECCAF1922B007 /* PaperHeatmap.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperHeatmap.png; sourceTree = "<group>"; };
 		A0150C8BBD3402F29D6646CD /* PaperNoise.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperNoise.png; sourceTree = "<group>"; };
+		A1A7C8EF5FC3D1934C4156BC /* CatalogSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogSync.swift; sourceTree = "<group>"; };
 		A1C478ECF6E165CD79A37128 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		A2ADD6AE032FAB224F0175EE /* TimerLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerLiveActivity.swift; sourceTree = "<group>"; };
 		A7546BE8068388587CDA25A6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -108,6 +112,7 @@
 		DC577D71B31B948E1D01301A /* FocusShareView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusShareView.swift; sourceTree = "<group>"; };
 		E4EA3A6B295E7375F3494114 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E7C74172CBEC40DDDC48670A /* Purchases.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Purchases.xcconfig; sourceTree = "<group>"; };
+		F7D8243A00B5E36DC5903F18 /* ContentCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentCatalog.swift; sourceTree = "<group>"; };
 		F95380C23979AEBB161A2707 /* ProStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProStore.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -154,6 +159,7 @@
 				588DDA4B5555D1B9E6B62A95 /* SolemApp.swift */,
 				3D416518042E4BDD790E56A3 /* Models */,
 				59C2190A3ADA2B8E60090E60 /* Rendering */,
+				EFAEFC0E7D7F127CC16F6F8C /* Services */,
 				3F6E846DC8EFD7B2AC9103EA /* ViewModels */,
 				087CF5D07048D6B313874DD9 /* Views */,
 			);
@@ -193,6 +199,7 @@
 		7AC473717A1AC73C066C7E76 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				F7D8243A00B5E36DC5903F18 /* ContentCatalog.swift */,
 				61112946919219C7605C0E21 /* ThemeArtwork.swift */,
 				4E65D80F8E5D22EB7450D193 /* TimerDisplay.swift */,
 			);
@@ -226,6 +233,14 @@
 				5182661382115D02365BA922 /* SolemWidgets.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		EFAEFC0E7D7F127CC16F6F8C /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				A1A7C8EF5FC3D1934C4156BC /* CatalogSync.swift */,
+			);
+			path = Services;
 			sourceTree = "<group>";
 		};
 		F8CDAFBA68FD201D63B9D938 /* SolemWidgets */ = {
@@ -349,6 +364,8 @@
 			files = (
 				9E29554C2393FE96877C6565 /* AchievementsView.swift in Sources */,
 				1EBD6B987CF7D9768BBC068A /* AwardDetailView.swift in Sources */,
+				AAA311887E990CE620E6954E /* CatalogSync.swift in Sources */,
+				35AB3FCCF187C4DD7FD6142D /* ContentCatalog.swift in Sources */,
 				733629E398A622E23F539B52 /* FocusChart.swift in Sources */,
 				4A564FDBC0FD35FC974E8047 /* FocusCompletionView.swift in Sources */,
 				355DE3B37C174190B597C445 /* FocusExitSheet.swift in Sources */,
@@ -376,6 +393,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3C4FACACAAFA9B09CD1ECC38 /* ContentCatalog.swift in Sources */,
 				E0C64AC9E22518883904ED3A /* ThemeArtwork.swift in Sources */,
 				4048A10FE309F7A1D34CDF9E /* TimerDisplay.swift in Sources */,
 				54C8E341E8C602D1A9E6B0A5 /* TimerLiveActivity.swift in Sources */,

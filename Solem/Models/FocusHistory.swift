@@ -60,11 +60,16 @@ struct FocusHistory: Codable {
     }
 }
 
-enum FocusBadge: Hashable {
+enum FocusBadge: Hashable, Identifiable {
     case sessions(FocusMilestone)
     case hours(Int)
     case streak(Int)
     case christmas2026
+    case catalog(id: String, rule: Rule, target: Int)
+
+    enum Rule: String {
+        case sessions, hours, streak, date
+    }
 
     // FocusHistory records the local civil day as a UTC day number, even after travel.
     static let christmasDay: Int = {
@@ -74,10 +79,65 @@ enum FocusBadge: Hashable {
         return FocusHistory.day(for: date, calendar: utc)
     }()
 
-    static let all: [FocusBadge] = FocusMilestone.allCases.map(FocusBadge.sessions)
+    private static let bundled: [FocusBadge] = FocusMilestone.allCases.map(FocusBadge.sessions)
         + [1, 5, 25, 100].map(FocusBadge.hours)
         + [3, 7, 14, 30].map(FocusBadge.streak)
         + [.christmas2026]
+
+    private static let bundledByID = Dictionary(uniqueKeysWithValues: bundled.map { ($0.id, $0) })
+
+    static var all: [FocusBadge] {
+        guard let catalog = ContentCatalog.current else { return bundled }
+        return catalog.badges.compactMap { entry in
+            guard let rule = Rule(rawValue: entry.rule) else { return nil }
+            if let badge = bundledByID[entry.id], badge.rule == rule, badge.target == entry.target {
+                return badge
+            }
+            return .catalog(id: entry.id, rule: rule, target: entry.target)
+        }
+    }
+
+    var id: String {
+        switch self {
+        case .sessions, .hours, .streak: "\(rule.rawValue)-\(target)"
+        case .christmas2026: "christmas-2026"
+        case .catalog(let id, _, _): id
+        }
+    }
+
+    var rule: Rule {
+        switch self {
+        case .sessions: .sessions
+        case .hours: .hours
+        case .streak: .streak
+        case .christmas2026: .date
+        case .catalog(_, let rule, _): rule
+        }
+    }
+
+    var target: Int {
+        switch self {
+        case .sessions(let milestone): milestone.rawValue
+        case .hours(let target), .streak(let target), .catalog(_, _, let target): target
+        case .christmas2026: Self.christmasDay
+        }
+    }
+
+    var catalogEntry: CatalogBadge? {
+        ContentCatalog.current?.badges.first { $0.id == id }
+    }
+
+    var limitedDate: Date? {
+        guard rule == .date else { return nil }
+        return Date(timeIntervalSince1970: Double(target) * 86_400)
+    }
+
+    func limitedDateLabel(_ style: Date.FormatStyle.DateStyle) -> String? {
+        guard let limitedDate else { return nil }
+        var format = Date.FormatStyle(date: style, time: .omitted)
+        format.timeZone = TimeZone(secondsFromGMT: 0)!
+        return limitedDate.formatted(format)
+    }
 }
 
 struct FocusAwards {
@@ -86,9 +146,14 @@ struct FocusAwards {
     let latest: FocusBadge?
     private let total: Int
     private let earningSessions: [FocusBadge: FocusSession]
+    private let badges: [FocusBadge]
+    private let calendar: Calendar
 
     init(history: FocusHistory, total: Int, calendar: Calendar = .current) {
         self.total = total
+        self.calendar = calendar
+        let badges = FocusBadge.all
+        self.badges = badges
         var seconds: TimeInterval = 0
         var longestStreak = 0
         var streakLengths: [Int: Int] = [:]
@@ -113,13 +178,13 @@ struct FocusAwards {
             }
 
             var firstBadge: FocusBadge?
-            for badge in FocusBadge.all where earned[badge] == nil {
+            for badge in badges where earned[badge] == nil {
                 let reached: Bool
-                switch badge {
-                case .sessions(let milestone): reached = session.id == milestone.rawValue
-                case .hours(let threshold): reached = seconds >= Double(threshold) * 3_600
-                case .streak(let threshold): reached = longestStreak >= threshold
-                case .christmas2026: reached = day == FocusBadge.christmasDay
+                switch badge.rule {
+                case .sessions: reached = session.id == badge.target
+                case .hours: reached = seconds >= Double(badge.target) * 3_600
+                case .streak: reached = longestStreak >= badge.target
+                case .date: reached = day == badge.target
                 }
                 if reached {
                     earned[badge] = session
@@ -132,12 +197,12 @@ struct FocusAwards {
         hours = seconds / 3_600
         bestStreak = longestStreak
         earningSessions = earned
-        latest = latestRecordedBadge ?? FocusMilestone.allCases.last { $0.rawValue <= total }
-            .map(FocusBadge.sessions)
+        latest = latestRecordedBadge ?? badges.filter { $0.rule == .sessions && $0.target <= total }
+            .max { $0.target < $1.target }
     }
 
     func isEarned(_ badge: FocusBadge) -> Bool {
-        if case .sessions(let milestone) = badge, total >= milestone.rawValue { return true }
+        if badge.rule == .sessions, total >= badge.target { return true }
         return earningSessions[badge] != nil
     }
 
@@ -147,14 +212,12 @@ struct FocusAwards {
 
     var collection: [FocusBadge] {
         // Retire an unearned challenge once the window closes. Earned editions stay on display.
-        if !isEarned(.christmas2026), FocusHistory.day(for: .now) > FocusBadge.christmasDay {
-            return FocusBadge.all.filter { $0 != .christmas2026 }
-        }
-        return FocusBadge.all
+        let day = FocusHistory.day(for: .now, calendar: calendar)
+        return badges.filter { $0.rule != .date || $0.target >= day || isEarned($0) }
     }
 
     func badges(for session: FocusSession) -> [FocusBadge] {
-        FocusBadge.all.filter { earningSessions[$0]?.id == session.id }
+        badges.filter { earningSessions[$0]?.id == session.id }
     }
 }
 

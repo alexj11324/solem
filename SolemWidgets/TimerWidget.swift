@@ -38,6 +38,7 @@ private struct TimerProvider: TimelineProvider {
               let display = try? JSONDecoder().decode(TimerDisplay.self, from: data) else {
             return TimerEntry(date: now, display: .initial)
         }
+        display.loadCatalogIfNeeded()
         if let end = display.deadline, end <= now {
             return TimerEntry(date: now, display: display.completed)
         }
@@ -58,21 +59,19 @@ private struct TimerWidget: Widget {
 }
 
 extension TimerDisplay {
-    private var artwork: (image: ImageResource, accent: UInt32) {
-        (theme ?? .dusk).artwork
+    func loadCatalogIfNeeded() {
+        if let catalogRevision, catalogRevision != ContentCatalog.current?.revision,
+           let updated = ContentCatalog.readCache() {
+            ContentCatalog.activate(updated)
+        }
     }
 
     var tint: Color {
         guard mode == .focus else { return .mint }
-        let rgb = artwork.accent
-        return Color(
-            red: Double(rgb >> 16) / 255,
-            green: Double((rgb >> 8) & 0xFF) / 255,
-            blue: Double(rgb & 0xFF) / 255
-        )
+        return SolemTheme.color(rgb: (theme ?? .dusk).artwork.accent)
     }
 
-    var orb: Image { Image(artwork.image) }
+    var orb: Image { (theme ?? .dusk).orbImage }
 }
 
 struct RemainingTicks: View {

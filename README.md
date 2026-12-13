@@ -36,6 +36,26 @@ Both configurations use Apple's product catalog by default. Use a development-si
 
 The Pro entry is hidden if the selected configuration has a missing or mismatched public key. Use Settings → Pro to test purchasing and restoring. Only the main app links RevenueCat.
 
+## Theme and award catalog
+
+The app checks [the live catalog](https://solem-content.pages.dev/v1/catalog.json) on foreground entry.
+It downloads new images by SHA-256 and publishes the manifest to the widget App Group only after every
+referenced asset passes validation. A failed refresh keeps the last complete version. The bundled
+collection covers a first launch without a connection.
+
+Edit `Content/catalog.json` to reorder themes, change artwork or add presets. Choose an existing
+`SolemThemeEngine` and a unique ID. Use the `texture` field only on image filters. Keep IDs stable
+so saved settings and history still resolve. Awards support sessions, hours, streaks and dates.
+A date target counts civil days from 1970-01-01 using the local date when the session ended.
+Keep published award IDs, rules and targets in the catalog. An unearned date award disappears
+after its day, while an earned award stays in the collection.
+
+On macOS, run `Content/publish.sh` to build a temporary package, compare the active award rules
+and validate the files with the app's Swift parser and ImageIO. With authenticated Wrangler on
+PATH, `Content/publish.sh --publish` also uploads the static assets to the `solem-content` Pages
+project and verifies the live manifest. Set `WRANGLER` to an absolute executable path if needed.
+New rendering engines or new rule types require an app build.
+
 ## CI
 
 GitHub Actions builds the app, fails on deprecated API warnings, and runs `xcodebuild analyze`.

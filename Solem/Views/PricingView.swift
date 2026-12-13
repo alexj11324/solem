@@ -6,6 +6,7 @@ struct PricingView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var selection: String?
+    let catalogRevision: String?
 
     private var selectedPackage: Package? {
         pro.packages.first { $0.identifier == selection } ?? pro.packages.first
@@ -17,7 +18,8 @@ struct PricingView: View {
                 ScrollView {
                     VStack(spacing: 16) {
                         FeaturePreview(height: min(300, proxy.size.height * 0.35),
-                                       isCovered: pro.isTransacting)
+                                       isCovered: pro.isTransacting,
+                                       catalogRevision: catalogRevision)
                         if let entitlement = pro.entitlement {
                             activePlan(entitlement)
                         } else if pro.isLoading {
@@ -192,6 +194,7 @@ private struct FeaturePreview: View {
 
     let height: CGFloat
     let isCovered: Bool
+    let catalogRevision: String?
     @State private var feature = Feature.themes
 
     var body: some View {

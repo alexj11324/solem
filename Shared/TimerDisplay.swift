@@ -15,6 +15,7 @@ struct TimerDisplay: Codable, Hashable {
     let clock: Clock
     // Snapshots and Live Activities created before theme sync omit this field.
     let theme: SolemTheme?
+    var catalogRevision: String?
 
     static let kind = "SolemTimer"
     static let presets = [15, 25, 50, PomodoroSettings.unlimited]
@@ -25,7 +26,7 @@ struct TimerDisplay: Codable, Hashable {
     )
 
     var completed: TimerDisplay {
-        TimerDisplay(mode: mode, clock: .complete, theme: theme)
+        TimerDisplay(mode: mode, clock: .complete, theme: theme, catalogRevision: catalogRevision)
     }
 
     static var sharedURL: URL? {

@@ -75,21 +75,26 @@ struct AwardDetailView: View {
     }
 
     private var explanation: String {
-        switch badge {
-        case .sessions(.first):
-            earned ? "You finished your first focus session." : "Complete your first focus session to earn this award."
-        case .sessions(let milestone):
-            earned ? "You earned this award by completing \(milestone.rawValue) focus sessions."
-                   : "Complete \(milestone.rawValue) focus sessions to earn this award."
-        case .hours(let n):
-            earned ? "Your focus sessions added up to \(n == 1 ? "your first hour" : "\(n) hours")."
-                   : "Reach \(n == 1 ? "an hour" : "\(n) hours") of focus across as many sessions as you like."
-        case .streak(let n):
-            earned ? "You earned this award by focusing for \(n) days in a row."
-                   : "Complete a focus session each day for \(n) days in a row."
-        case .christmas2026:
-            earned ? "You made time for yourself on Christmas Day."
-                   : "Finish one focus session on December 25, 2026 to earn this limited edition award."
+        let entry = badge.catalogEntry
+        if let customText = earned ? entry?.earnedText : entry?.lockedText { return customText }
+        let target = badge.target
+        switch badge.rule {
+        case .sessions where target == 1:
+            return earned ? "You finished your first focus session." : "Complete your first focus session to earn this award."
+        case .sessions:
+            return earned ? "You earned this award by completing \(target) focus sessions."
+                          : "Complete \(target) focus sessions to earn this award."
+        case .hours:
+            return earned ? "Your focus sessions added up to \(target == 1 ? "your first hour" : "\(target) hours")."
+                          : "Reach \(target == 1 ? "an hour" : "\(target) hours") of focus across as many sessions as you like."
+        case .streak:
+            return earned ? "You earned this award by focusing for \(target) days in a row."
+                          : "Complete a focus session each day for \(target) days in a row."
+        case .date:
+            if badge == .christmas2026, earned { return "You made time for yourself on Christmas Day." }
+            let date = badge.limitedDateLabel(.long) ?? ""
+            return earned ? "You earned this award by completing a focus session on \(date)."
+                          : "Finish one focus session on \(date) to earn this limited edition award."
         }
     }
 }
@@ -107,7 +112,14 @@ private struct TurnableAward: View {
     @State private var returnStart: Date?
     @GestureState private var touching = false
 
-    private var showsEnamel: Bool { earned || badge == .christmas2026 }
+    private var showsEnamel: Bool { earned || badge.rule == .date }
+
+    private struct FaceInput: Equatable {
+        let badge: FocusBadge
+        let earned: Bool
+        let sessionID: Int?
+        let revision: String?
+    }
 
     var body: some View {
         ZStack {
@@ -136,9 +148,13 @@ private struct TurnableAward: View {
             pose = CGPoint(x: restingPose.x + 180, y: 0)
             finishTurn()
         }
-        .onChange(of: earned, initial: true) {
-            guard let front = render(obverse), let back = render(reverse) else { return }
-            let relief = showsEnamel ? badge.artwork.map { UIImage(resource: $0.outline) } : nil
+        .onChange(of: FaceInput(badge: badge, earned: earned, sessionID: session?.id,
+                                revision: ContentCatalog.current?.revision), initial: true) {
+            guard let image = badge.image(), let front = render(obverse(image)), let back = render(reverse(image)) else {
+                faces = nil
+                return
+            }
+            let relief = showsEnamel ? badge.image(outline: true) : nil
             faces = (front, back, relief)
         }
         .onChange(of: touching) {
@@ -191,34 +207,28 @@ private struct TurnableAward: View {
         return renderer.uiImage
     }
 
-    private var silhouette: some View {
-        Group {
-            if case .sessions(let milestone) = badge {
-                Image(milestone.artwork.image).resizable()
-            } else if let artwork = badge.artwork {
-                Image(artwork.enamel).resizable()
-            }
-        }
-        .frame(width: 320, height: 320)
+    private func silhouette(_ image: UIImage) -> some View {
+        Image(uiImage: image).resizable()
+            .frame(width: 320, height: 320)
     }
 
-    private var obverse: some View {
+    private func obverse(_ image: UIImage) -> some View {
         ZStack {
             if !showsEnamel {
-                Color(white: 0.07).mask(silhouette)
+                Color(white: 0.07).mask(silhouette(image))
             }
             BadgeArtwork(badge: badge, session: session, earned: showsEnamel, size: 320)
         }
     }
 
-    private var reverse: some View {
+    private func reverse(_ image: UIImage) -> some View {
         let metal = [Color(red: 0.62, green: 0.51, blue: 0.25),
                      Color(red: 0.76, green: 0.65, blue: 0.33),
                      Color(red: 0.66, green: 0.55, blue: 0.28)]
         return ZStack {
             Color(red: 1, green: 0.9, blue: 0.55)
             LinearGradient(colors: metal, startPoint: .topLeading, endPoint: .bottomTrailing)
-                .mask(silhouette.scaleEffect(0.994))
+                .mask(silhouette(image).scaleEffect(0.994))
             VStack(spacing: 16) {
                 Text(inscription.uppercased())
                     .tracking(0.95)
@@ -242,15 +252,15 @@ private struct TurnableAward: View {
             .foregroundStyle(Color(red: 1, green: 0.93, blue: 0.59))
             .shadow(color: .black.opacity(0.28), radius: 0.5, y: -0.6)
         }
-        .mask(silhouette)
+        .mask(silhouette(image))
     }
 
     private var inscription: String {
         if let session {
             return "Earned on\n\(session.awardDate(.long))"
         }
-        if badge == .christmas2026 {
-            return "Limited Edition\nChristmas 2026"
+        if badge.rule == .date {
+            return "Limited Edition\n\(badge.title)"
         }
         return earned ? "Solem\n\(badge.title)" : "Locked\n\(badge.title)"
     }

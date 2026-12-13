@@ -122,7 +122,8 @@ private struct LockScreenTimer: View {
 
 private extension ActivityViewContext where Attributes == SolemActivity {
     var currentDisplay: TimerDisplay {
-        isStale ? state.completed : state
+        state.loadCatalogIfNeeded()
+        return isStale ? state.completed : state
     }
 }
 

@@ -112,7 +112,7 @@ struct SettingsView: View {
             }
         }
         .fullScreenCover(isPresented: $showingPricing) {
-            PricingView()
+            PricingView(catalogRevision: ContentCatalog.current?.revision)
         }
         .sheet(item: $editingDuration) { field in
             DurationEditView(field: field, value: $store.settings[dynamicMember: field.key])
@@ -120,13 +120,13 @@ struct SettingsView: View {
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showingThemes) {
-            ThemePicker(selection: $store.settings.theme)
+            ThemePicker(selection: $store.settings.theme, catalogRevision: ContentCatalog.current?.revision)
         }
         .tint(.primary)
     }
 
     private var themeBanner: some View {
-        let showsSun = theme == .amberSun
+        let showsSun = theme.engine == .amberSun
         let ink = showsSun ? Color.black : Color.white
         return Button {
             showingThemes = true
@@ -250,6 +250,7 @@ struct SettingsView: View {
 private struct ThemePicker: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var selection: SolemTheme
+    let catalogRevision: String?
 
     var body: some View {
         NavigationStack {
