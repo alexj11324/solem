@@ -15,13 +15,22 @@
       "access": "free"
     },
     {
+      "id": "dusk",
+      "engine": "dusk",
+      "title": "Dusk",
+      "accent": 16754246,
+      "speed": 1.0,
+      "orb": "orb-dusk",
+      "access": "free"
+    },
+    {
       "id": "amberSun",
       "engine": "amberSun",
       "title": "Amber Sun",
       "accent": 16759892,
       "speed": 1.0,
       "orb": "orb-amberSun",
-      "access": "free"
+      "access": "pro"
     },
     {
       "id": "paperTexture",
@@ -146,7 +155,7 @@
       "accent": 16495076,
       "speed": 1.0,
       "orb": "orb-staticMeshGradient",
-      "access": "free"
+      "access": "pro"
     },
     {
       "id": "staticRadialGradient",
@@ -164,7 +173,7 @@
       "accent": 5622015,
       "speed": 1.0,
       "orb": "orb-sphereDithering",
-      "access": "free"
+      "access": "pro"
     },
     {
       "id": "grainGradient",
@@ -191,7 +200,7 @@
       "accent": 13093844,
       "speed": 1.0,
       "orb": "orb-dotGrid",
-      "access": "free"
+      "access": "pro"
     },
     {
       "id": "warp",
@@ -218,7 +227,7 @@
       "accent": 16751782,
       "speed": 1.0,
       "orb": "orb-swirl",
-      "access": "free"
+      "access": "pro"
     },
     {
       "id": "waves",
@@ -299,16 +308,7 @@
       "accent": 11049727,
       "speed": 1.0,
       "orb": "orb-godRays",
-      "access": "free"
-    },
-    {
-      "id": "dusk",
-      "engine": "dusk",
-      "title": "Dusk",
-      "accent": 16754246,
-      "speed": 1.0,
-      "orb": "orb-dusk",
-      "access": "free"
+      "access": "pro"
     }
   ],
   "badges": [

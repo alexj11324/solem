@@ -5,6 +5,7 @@ import os
 
 enum SolemThemeEngine: String, CaseIterable {
     case simplexNoise
+    case dusk
     case amberSun
     case paperTexture
     case flutedGlass
@@ -35,7 +36,6 @@ enum SolemThemeEngine: String, CaseIterable {
     case colorPanels
     case smokeRing
     case godRays
-    case dusk
 
     var isPhotoFilter: Bool {
         switch self {
@@ -74,7 +74,7 @@ struct CatalogTheme: Decodable, Sendable {
 
     static func defaultRequiresPro(_ id: String) -> Bool {
         switch id {
-        case "simplexNoise", "amberSun", "dusk", "staticMeshGradient", "sphereDithering", "dotGrid", "swirl", "godRays":
+        case "simplexNoise", "dusk":
             false
         default:
             true
