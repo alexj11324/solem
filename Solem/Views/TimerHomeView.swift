@@ -5,7 +5,6 @@ struct TimerHomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isShowingSettings = false
-    @State private var breathingInterval: DateInterval?
     @State private var sharedSession: FocusSession?
     @State private var preferredBadge: FocusBadge?
     @Namespace private var focusActions
@@ -22,60 +21,38 @@ struct TimerHomeView: View {
 
     var body: some View {
         ZStack {
+            // Keep the last rendered frame available when a break ends.
             MetalThemeBackground(
                 theme: theme,
                 reduceMotion: reduceMotion,
-                isAnimating: scenePhase == .active && !isShowingSettings && sharedSession == nil && breathingInterval == nil
+                isAnimating: store.mode == .focus && scenePhase == .active && !isShowingSettings && sharedSession == nil
             )
             .ignoresSafeArea()
             .accessibilityHidden(true)
 
-            if let breathingInterval, store.mode != .focus && store.isRunning {
-                BreakBreathingView(theme: theme, interval: breathingInterval) {
-                    self.breathingInterval = nil
-                }
-                .transition(.opacity)
+            if store.mode != .focus && store.completedSession == nil {
+                let last = store.history.sessions.last
+                BreakTimerView(
+                    title: status ?? store.mode.title,
+                    secondsRemaining: max(0, Int(store.remaining.rounded(.up))),
+                    isRunning: store.isRunning,
+                    hasStarted: store.hasStarted,
+                    onToggle: store.toggleRunning,
+                    onSkip: store.finishBreak,
+                    onShare: last.map { session in
+                        {
+                            preferredBadge = nil
+                            sharedSession = session
+                        }
+                    },
+                    onSettings: { isShowingSettings = true }
+                )
             } else if store.completedSession == nil {
                 timerFace
             }
         }
-        .overlay(alignment: .bottom) {
-            if store.mode != .focus, store.isRunning, breathingInterval == nil,
-               BreakBreathingView.duration(within: store.remaining) > 0 {
-                Button {
-                    store.refreshFromClock()
-                    let duration = BreakBreathingView.duration(within: store.remaining)
-                    guard store.mode != .focus, store.isRunning, duration > 0 else { return }
-                    breathingInterval = DateInterval(start: .now, duration: duration)
-                } label: {
-                    Label("Breathe", systemImage: "wind")
-                        .font(.headline)
-                }
-                .timerButtonStyle(theme: theme)
-                .controlSize(.large)
-                .accessibilityHint("Follow a breathing exercise for up to a minute while your break continues.")
-                .padding(.bottom, 24)
-            }
-        }
-        .overlay(alignment: .topLeading) {
-            if store.mode != .focus, breathingInterval == nil, let last = store.history.sessions.last {
-                Button {
-                    preferredBadge = nil
-                    sharedSession = last
-                } label: {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.title3.weight(.medium))
-                        .frame(width: 30, height: 30)
-                }
-                .accessibilityLabel("Share focus")
-                .timerButtonStyle(shape: .circle, theme: theme)
-                .controlSize(.large)
-                .padding(.leading, 22)
-                .padding(.top, 10)
-            }
-        }
         .overlay(alignment: .topTrailing) {
-            if !isEditingFocus && store.completedSession == nil && breathingInterval == nil {
+            if store.mode == .focus && !isEditingFocus && store.completedSession == nil {
                 Button {
                     isShowingSettings = true
                 } label: {
@@ -104,11 +81,11 @@ struct TimerHomeView: View {
                 .transition(.opacity)
             }
         }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: store.completedSession?.id)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: breathingInterval)
+        // Remove the result before the break's dark appearance can recolor it.
+        .animation(reduceMotion || store.mode != .focus ? nil : .easeInOut(duration: 0.28),
+                   value: store.completedSession?.id)
         .onChange(of: store.mode) {
             exitPrompt = nil
-            breathingInterval = nil
         }
         .onChange(of: store.completedSession?.id) {
             if store.completedSession != nil { exitPrompt = nil }
@@ -186,7 +163,6 @@ struct TimerHomeView: View {
         if isEditingFocus {
             return focusMinutes == PomodoroSettings.unlimited ? "Unlimited focus" : "Focus duration"
         }
-        if let notice = store.completionNotice { return notice }
         if store.countUpStart != nil { return "Unlimited focus" }
         if store.hasStarted && !store.isRunning { return "\(store.mode.title) paused" }
         if store.mode == .focus && !store.hasStarted { return nil }
@@ -395,15 +371,6 @@ struct TimerHomeView: View {
                         .contentShape(Circle())
                 }
                 .accessibilityLabel(store.isRunning ? "Pause timer" : store.hasStarted ? "Resume timer" : "Start timer")
-
-                if store.mode != .focus && store.hasStarted {
-                    Button(action: store.finishBreak) {
-                        Image(systemName: "checkmark")
-                            .frame(width: 44, height: 44)
-                            .contentShape(Circle())
-                    }
-                    .accessibilityLabel("Finish break")
-                }
             }
             .timerButtonStyle(shape: .circle, theme: theme)
         }

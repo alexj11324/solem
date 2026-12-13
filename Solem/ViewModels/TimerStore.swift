@@ -13,7 +13,6 @@ final class TimerStore: ObservableObject {
     @Published private(set) var history = FocusHistory()
     @Published private(set) var awards = FocusAwards(history: FocusHistory(), total: 0)
     @Published private(set) var historyError: String?
-    @Published private(set) var completionNotice: String?
     @Published private(set) var completedSession: FocusSession?
     @Published private var hasProAccess: Bool
 
@@ -32,7 +31,6 @@ final class TimerStore: ObservableObject {
     private let surfaces = TimerSurfaces()
     private var sessionDuration: TimeInterval?
     private var endDate: Date?
-    private var completionNoticeToken = UUID()
     private var ticker: Timer?
     private var isSceneActive = false
     private let settingsKey = "solem.settings.v1"
@@ -59,7 +57,6 @@ final class TimerStore: ObservableObject {
 
     func toggleRunning() {
         guard countUpStart == nil else { return }
-        completionNotice = nil
         if settings.soundAndHaptics {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         }
@@ -74,7 +71,6 @@ final class TimerStore: ObservableObject {
             toggleRunning()
         case "focus" where mode == .focus:
             guard let minutes = Int(url.lastPathComponent), TimerDisplay.presets.contains(minutes) else { return }
-            completionNotice = nil
             start(focusMinutes: minutes)
         default:
             return
@@ -119,7 +115,6 @@ final class TimerStore: ObservableObject {
     }
 
     private func resetFocus() {
-        completionNotice = nil
         countUpStart = nil
         ticker?.invalidate()
         ticker = nil
@@ -260,12 +255,12 @@ final class TimerStore: ObservableObject {
                 guard interval > 1 else { return }
 
                 let content = UNMutableNotificationContent()
-                content.title = self.mode == .focus ? "Focus complete" : "Break complete"
                 if self.mode == .focus {
+                    content.title = "Focus complete"
                     let minutes = Int(self.countdownDuration / 60)
                     content.body = "You stayed focused for \(minutes) minutes. Nice work."
                 } else {
-                    content.body = "Ready to focus again?"
+                    content.title = self.autoStartsFocus ? "Time to focus" : "Ready to focus?"
                 }
                 if self.settings.soundAndHaptics {
                     content.sound = .default
@@ -342,9 +337,8 @@ final class TimerStore: ObservableObject {
         // Completing a focus session always stops the timer. Only a break the
         // user chose to take can lead to one more timed session.
         let shouldAutoStart = completedMode != .focus && reason == .timerElapsed && autoStartsFocus
-        if reason != .expiredWhileClosed {
+        if reason == .timerElapsed || (completedMode == .focus && reason == .finishedByUser) {
             completionFeedback()
-            if completedMode != .focus { presentBreakNotice(startingFocus: shouldAutoStart) }
         }
 
         mode = .focus
@@ -356,16 +350,6 @@ final class TimerStore: ObservableObject {
             persistNow()
         }
         return true
-    }
-
-    private func presentBreakNotice(startingFocus: Bool) {
-        let token = UUID()
-        completionNoticeToken = token
-        completionNotice = startingFocus ? "Break complete · Focus started" : "Break complete"
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { [weak self] in
-            guard self?.completionNoticeToken == token else { return }
-            self?.completionNotice = nil
-        }
     }
 
     private func completionFeedback() {

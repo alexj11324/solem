@@ -7,8 +7,7 @@ Native iOS Pomodoro / focus timer built with SwiftUI and Metal.
 - Tap or hold and drag the timer to set 5–180 minutes or choose ∞ for an open-ended session
 - Finish an open-ended session to count it toward the next long break, or give up to discard a session
 - Each completed focus session stops at the result screen. Choose Done or take a short or long break.
-- Optional guided breathing during a break, for up to one minute or the remaining break time
-- Auto-start can begin one timed focus session when a break expires. Ending a break early returns to the idle timer.
+- Auto-start can begin one timed focus session when a break expires. Skip Break returns to the idle timer.
 - Dusk and all 30 [Paper Shaders gallery entries](https://github.com/paper-design/shaders/blob/main/docs/src/app/home-thumbnails.ts) with native Metal previews (7 image filters, 3 logo animations and 20 effects) under [Apache 2.0](Solem/PaperShaders.txt)
 - Lifecycle-correct timer persistence across relaunch and backgrounding
 - Branded settings with shader theme tiles, preset-based duration sheets, cycle length, auto-start, sounds, and haptics
