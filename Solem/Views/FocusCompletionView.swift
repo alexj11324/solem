@@ -11,6 +11,7 @@ struct FocusCompletionView: View {
 
     let session: FocusSession
     let history: FocusHistory
+    let editTag: () -> Void
     let share: (FocusBadge?) -> Void
 
     private var badges: [FocusBadge] { store.awards.badges(for: session) }
@@ -39,7 +40,21 @@ struct FocusCompletionView: View {
                     Button("Done", action: store.dismissCompletion)
                         .timerButtonStyle()
                         .controlSize(.large)
-                    Spacer()
+                        .layoutPriority(1)
+                    Spacer(minLength: 4)
+                    let tag = store.tag(for: session.tagID)
+                    Button(action: editTag) {
+                        Label(tag?.name ?? "Add tag", systemImage: "tag")
+                            .font(.body)
+                            .lineLimit(1)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Edit focus tag")
+                    .accessibilityValue(tag?.name ?? "Untagged")
+                    .accessibilityIdentifier("completedFocusTag")
+                    Spacer(minLength: 4)
                     Button { share(featured) } label: {
                         Image(systemName: "square.and.arrow.up")
                             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -47,6 +62,7 @@ struct FocusCompletionView: View {
                     }
                     .accessibilityLabel("Share focus")
                     .timerButtonStyle(shape: .circle)
+                    .layoutPriority(1)
                 }
                 .font(.headline)
                 .padding(.horizontal, 22)

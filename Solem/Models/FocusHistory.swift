@@ -1,5 +1,18 @@
 import Foundation
 
+struct FocusTag: Codable, Identifiable, Hashable {
+    static let builtIns = [
+        Self(id: "work", name: "Work"),
+        Self(id: "study", name: "Study"),
+        Self(id: "reading", name: "Reading")
+    ]
+
+    let id: String
+    var name: String
+    var isArchived = false
+    var isBuiltIn: Bool { Self.builtIns.contains { $0.id == id } }
+}
+
 struct FocusSession: Codable, Identifiable {
     // The lifetime number includes sessions completed before detailed tracking.
     let id: Int
@@ -10,6 +23,7 @@ struct FocusSession: Codable, Identifiable {
     var focusDay: Int?
     // Intervals preserve their actual focus windows for reports that cross a break or pause.
     var focusIntervals: [DateInterval]?
+    var tagID: String?
 
     var start: Date { focusIntervals?.first?.start ?? end.addingTimeInterval(-duration) }
 
@@ -304,11 +318,59 @@ struct FocusReport {
     }
 }
 
+struct ProjectInsight: Identifiable {
+    let tag: FocusTag?
+    var id: String? { tag?.id }
+    private(set) var lastWeek: TimeInterval = 0
+    private var hours = Array(repeating: TimeInterval.zero, count: 24)
+    var thisWeek: TimeInterval { hours.reduce(0, +) }
+    var peakDuration: TimeInterval { hours.max() ?? 0 }
+    var peakHour: Int? {
+        let duration = peakDuration
+        return duration > 0 ? hours.firstIndex(of: duration) : nil
+    }
+
+    static func weekly(history: FocusHistory, tags: [FocusTag], at date: Date, calendar: Calendar) -> [Self] {
+        guard let start = calendar.dateInterval(of: .weekOfYear, for: date)?.start,
+              let previous = calendar.dateInterval(of: .weekOfYear, for: start.addingTimeInterval(-1))
+        else { return [] }
+        let current = DateInterval(start: start, end: date)
+        var rows: [String?: Self] = [:]
+        for session in history.sessions where session.end > previous.start && session.start < date {
+            let tag = tags.first { $0.id == session.tagID }
+            let windows = session.focusIntervals ?? [DateInterval(start: session.start, end: session.end)]
+            for window in windows where window.duration > 0 && window.end > previous.start && window.start < date {
+                rows[tag?.id, default: Self(tag: tag)].add(window, current: current, previous: previous, calendar: calendar)
+            }
+        }
+        return rows.values.sorted {
+            if $0.thisWeek != $1.thisWeek { return $0.thisWeek > $1.thisWeek }
+            if $0.lastWeek != $1.lastWeek { return $0.lastWeek > $1.lastWeek }
+            return ($0.tag?.name ?? "") < ($1.tag?.name ?? "")
+        }
+    }
+
+    private mutating func add(_ window: DateInterval, current: DateInterval, previous: DateInterval, calendar: Calendar) {
+        lastWeek += window.intersection(with: previous)?.duration ?? 0
+        guard let focus = window.intersection(with: current) else { return }
+        // Split by local clock hours, combining both occurrences of a repeated hour.
+        var start = focus.start
+        while start < focus.end, let hour = calendar.dateInterval(of: .hour, for: start), hour.end > start {
+            let end = min(hour.end, focus.end)
+            hours[calendar.component(.hour, from: start)] += end.timeIntervalSince(start)
+            start = end
+        }
+    }
+}
+
 // Save the timer and the session it just completed together. A relaunch can
 // replay an expired countdown or restore its result, never both.
 struct TimerArchive: Codable {
     let timer: TimerSnapshot
     let history: FocusHistory
+    // These stay in the private app archive, separate from widget and Live Activity state.
+    var projects: [FocusTag]?
+    var selectedTagID: String?
 
     private static let legacyKey = "solem.timerSnapshot.v1"
     private static var url: URL {

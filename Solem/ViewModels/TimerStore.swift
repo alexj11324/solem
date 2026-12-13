@@ -14,6 +14,8 @@ final class TimerStore: ObservableObject {
     @Published private(set) var awards = FocusAwards(history: FocusHistory(), total: 0)
     @Published private(set) var historyError: String?
     @Published private(set) var completedSession: FocusSession?
+    @Published private(set) var selectedTagID: String?
+    @Published private var projects: [FocusTag] = []
     @Published private(set) var intervalPlan: IntervalPlan?
     @Published private var hasProAccess: Bool
 
@@ -211,6 +213,7 @@ final class TimerStore: ObservableObject {
     private func resetFocus() {
         intervalPlan = nil
         focusIntervals = nil
+        selectedTagID = nil
         mode = .focus
         countUpStart = nil
         ticker?.invalidate()
@@ -293,6 +296,90 @@ final class TimerStore: ObservableObject {
         return hasProAccess || !requiresPro
     }
 
+    var tags: [FocusTag] { FocusTag.builtIns + projects }
+
+    func tag(for id: String?) -> FocusTag? {
+        guard let id else { return nil }
+        return tags.first { $0.id == id }
+    }
+
+    private func canAssignTag(_ id: String?) -> Bool {
+        guard let id else { return true }
+        guard let tag = tag(for: id), !tag.isArchived else { return false }
+        return tag.isBuiltIn || canUse(.projectInsights)
+    }
+
+    @discardableResult
+    func selectTag(_ id: String?) -> Bool {
+        guard archiveLoaded, !hasStarted, completedSession == nil, canAssignTag(id) else { return false }
+        selectedTagID = id
+        persistNow()
+        return true
+    }
+
+    @discardableResult
+    func assignTag(_ id: String?, to sessionID: Int) -> Bool {
+        guard archiveLoaded, canAssignTag(id),
+              let index = history.sessions.firstIndex(where: { $0.id == sessionID }) else { return false }
+        history.sessions[index].tagID = id
+        if completedSession?.id == sessionID { completedSession = history.sessions[index] }
+        awards = FocusAwards(history: history, total: completedFocusSessions)
+        persistNow()
+        return true
+    }
+
+    func projectName(_ input: String, excluding id: String? = nil) -> String? {
+        let name = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard archiveLoaded, canUse(.projectInsights), (1...40).contains(name.count),
+              name.rangeOfCharacter(from: .newlines) == nil,
+              name.caseInsensitiveCompare("Untagged") != .orderedSame,
+              !tags.contains(where: { $0.id != id && $0.name.caseInsensitiveCompare(name) == .orderedSame })
+        else { return nil }
+        return name
+    }
+
+    @discardableResult
+    func createProject(named input: String) -> FocusTag? {
+        guard let name = projectName(input) else { return nil }
+        let project = FocusTag(id: UUID().uuidString, name: name)
+        projects.append(project)
+        persistNow()
+        return project
+    }
+
+    @discardableResult
+    func renameProject(_ id: String, to input: String) -> Bool {
+        guard let name = projectName(input, excluding: id),
+              let index = projects.firstIndex(where: { $0.id == id && !$0.isArchived }) else { return false }
+        projects[index].name = name
+        persistNow()
+        return true
+    }
+
+    @discardableResult
+    func archiveProject(_ id: String) -> Bool {
+        setArchived(true, for: id)
+    }
+
+    @discardableResult
+    func restoreProject(_ id: String) -> Bool {
+        setArchived(false, for: id)
+    }
+
+    private func setArchived(_ archived: Bool, for id: String) -> Bool {
+        guard archiveLoaded, canUse(.projectInsights),
+              let index = projects.firstIndex(where: { $0.id == id && $0.isArchived != archived }) else { return false }
+        projects[index].isArchived = archived
+        if archived, !hasStarted, selectedTagID == id { selectedTagID = nil }
+        persistNow()
+        return true
+    }
+
+    func projectInsights(at date: Date = .now, calendar: Calendar = .current) -> [ProjectInsight] {
+        guard canUse(.projectInsights) else { return [] }
+        return ProjectInsight.weekly(history: history, tags: tags, at: date, calendar: calendar)
+    }
+
     var effectiveTheme: SolemTheme {
         // The catalog reserves the default theme as a free fallback.
         canUse(settings.theme) ? settings.theme : PomodoroSettings.defaults.theme
@@ -346,7 +433,7 @@ final class TimerStore: ObservableObject {
         )
         if archiveLoaded {
             do {
-                try TimerArchive(timer: snapshot, history: history).save()
+                try TimerArchive(timer: snapshot, history: history, projects: projects, selectedTagID: selectedTagID).save()
                 historyError = nil
             } catch {
                 historyError = "Couldn’t save your timer and focus history. Check your device storage."
@@ -451,8 +538,10 @@ final class TimerStore: ObservableObject {
             completedFocusSessions += 1
             let session = FocusSession(id: completedFocusSessions, end: end,
                                        duration: duration, theme: effectiveTheme,
-                                       focusDay: FocusHistory.day(for: end), focusIntervals: focusIntervals)
+                                       focusDay: FocusHistory.day(for: end), focusIntervals: focusIntervals,
+                                       tagID: selectedTagID)
             history.sessions.append(session)
+            selectedTagID = nil
             awards = FocusAwards(history: history, total: completedFocusSessions)
             completedSession = session
         }
@@ -510,6 +599,8 @@ final class TimerStore: ObservableObject {
         var restoredHistory = archive.history
         var shouldSaveHistory = restoredHistory.recordMissingDays()
         history = restoredHistory
+        projects = archive.projects ?? []
+        selectedTagID = archive.selectedTagID
         let snapshot = archive.timer
         defer {
             if shouldSaveHistory { persistNow() }

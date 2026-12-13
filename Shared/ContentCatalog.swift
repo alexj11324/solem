@@ -59,6 +59,7 @@ enum CatalogFeature: String, CaseIterable, Sendable {
     case autoStart
     case advancedStats
     case intervals
+    case projectInsights
 }
 
 struct CatalogTheme: Decodable, Sendable {
@@ -143,7 +144,7 @@ struct ContentCatalog: Decodable, Sendable {
         // First launch and catalogs from before a feature shipped use the same defaults.
         switch feature {
         case .autoStart, .advancedStats: return false
-        case .intervals: return true
+        case .intervals, .projectInsights: return true
         }
     }
 

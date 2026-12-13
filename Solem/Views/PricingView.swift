@@ -369,9 +369,11 @@ private struct FeatureComparison: View {
             Divider()
             row(Text("Focus themes"), free: Text("\(free)"), pro: Text("\(total)"))
             row(Text("Focus intervals"), feature: .intervals, detail: Text("Alternate focus and breaks"))
+            row(Text("Custom projects"), feature: .projectInsights,
+                detail: Text("Compare weeks and see when you focus most"))
             row(Text("Auto-focus after breaks"), feature: .autoStart)
             row(Text("Monthly & yearly stats"), feature: .advancedStats)
-            Text("Both include timed and unlimited focus, breaks, daily and weekly stats, achievements, widgets and Live Activities.")
+            Text("Both include Work, Study and Reading tags, timed and unlimited focus, breaks, daily and weekly stats, achievements, widgets and Live Activities.")
                 .font(.subheadline)
                 .foregroundStyle(.primary.opacity(0.66))
                 .padding(.top, 14)

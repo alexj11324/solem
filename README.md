@@ -17,6 +17,10 @@ Native iOS Pomodoro / focus timer built with SwiftUI and Metal.
 - Live Activities on the Lock Screen and Dynamic Island for countdowns, unlimited focus and breaks
 - Local completion notifications and optional idle-timer prevention during foreground focus
 
+## Tags and projects
+
+Tag focus sessions with Work, Study or Reading for free. Daily, weekly, monthly and yearly totals stay free. With Solem Pro, create custom projects, compare weekly focus time for each one and see when you focus most. Your projects and session history stay on your device if Pro expires.
+
 ## Intervals
 
 To split a timed session into focus periods and breaks, tap the timer to edit its duration and choose **Intervals**. You can also add intervals to a running countdown with enough time left. Intervals are hidden for unlimited focus (∞). They require Solem Pro by default and can be opened to everyone through the [feature catalog](Content/README.md).

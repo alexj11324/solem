@@ -3,7 +3,8 @@
   "features": {
     "autoStart": "free",
     "advancedStats": "free",
-    "intervals": "pro"
+    "intervals": "pro",
+    "projectInsights": "pro"
   },
   "themes": [
     {

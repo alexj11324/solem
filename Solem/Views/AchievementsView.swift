@@ -11,6 +11,7 @@ struct AchievementsView: View {
 }
 
 private struct AchievementList: View {
+    @EnvironmentObject private var store: TimerStore
     @Environment(\.dynamicTypeSize) private var typeSize
     let history: FocusHistory
     let total: Int
@@ -20,6 +21,7 @@ private struct AchievementList: View {
     @State private var chosenAward: FocusBadge?
     @State private var chosenGoal: FocusBadge?
     @State private var selection: FocusSession?
+    @State private var tagSheet: FocusTagSheet.Target?
     @State private var selectedInterval: DateInterval?
 
     private var goals: [AwardGoal] {
@@ -73,6 +75,10 @@ private struct AchievementList: View {
         }
         .awardPage("Achievements")
         .fullScreenCover(item: $chosenAward, content: detail)
+        .sheet(item: $tagSheet) { target in
+            FocusTagSheet(target: target)
+                .preferredColorScheme(.dark)
+        }
         .sheet(item: $selection) { session in
             FocusShareView(session: session, history: history, badges: awards.badges(for: session),
                            defaultsToBadge: false)
@@ -185,6 +191,21 @@ private struct AchievementList: View {
             : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
         return VStack(alignment: .leading, spacing: 14) {
             FocusChart(history: history, selectedInterval: $selectedInterval)
+            Button {
+                tagSheet = .totals
+            } label: {
+                HStack {
+                    Label("Time by tag", systemImage: "tag")
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("timeByTag")
             Divider()
             layout {
                 statistic("All time", sessions: history.sessions, count: total)
@@ -220,7 +241,9 @@ private struct AchievementList: View {
 
     private var sessionHistory: some View {
         let sessions = selectedInterval.map { interval in
-            history.sessions.filter { $0.end >= interval.start && $0.start < interval.end }
+            var bucket = FocusBucket(interval: interval)
+            for session in history.sessions { bucket.add(session) }
+            return bucket.sessions
         } ?? history.sessions
         return LazyVStack(alignment: .leading, spacing: 18) {
             Text("Focus history")
@@ -233,24 +256,37 @@ private struct AchievementList: View {
                     .foregroundStyle(.secondary)
             }
             ForEach(sessions.reversed()) { session in
-                Button {
-                    selection = session
-                } label: {
-                    HStack(spacing: 14) {
-                        ThemeOrb(theme: session.theme, size: 38)
+                HStack(spacing: 12) {
+                    ThemeOrb(theme: session.theme, size: 38)
+                    Button {
+                        tagSheet = .session(session.id)
+                    } label: {
                         VStack(alignment: .leading, spacing: 3) {
                             Text([session].focusTime).font(.headline)
                             Text(session.end.formatted(date: .abbreviated, time: .shortened))
-                                .font(.subheadline)
                                 .foregroundStyle(.secondary)
+                            Label(store.tag(for: session.tagID)?.name ?? "Add tag", systemImage: "tag")
+                                .foregroundStyle(.mint)
                         }
-                        Spacer()
-                        Image(systemName: "square.and.arrow.up").foregroundStyle(.secondary)
+                        .font(.subheadline)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+                    .accessibilityHint("Change the tag for this session")
+                    .accessibilityIdentifier("historyTag-\(session.id)")
+                    Button {
+                        selection = session
+                    } label: {
+                        Image(systemName: "square.and.arrow.up")
+                            .foregroundStyle(.secondary)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Share focus")
+                    .accessibilityValue(session.end.formatted(date: .abbreviated, time: .shortened))
+                    .accessibilityHint("Preview and share this session")
                 }
-                .accessibilityHint("Preview and share this session")
                 .buttonStyle(.plain)
             }
         }

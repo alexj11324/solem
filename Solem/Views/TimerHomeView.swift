@@ -6,6 +6,7 @@ struct TimerHomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isShowingSettings = false
+    @State private var tagSheet: FocusTagSheet.Target?
     @State private var sharedSession: FocusSession?
     @State private var preferredBadge: FocusBadge?
     @Namespace private var focusActions
@@ -29,7 +30,7 @@ struct TimerHomeView: View {
                 theme: theme,
                 reduceMotion: reduceMotion,
                 isAnimating: store.mode == .focus && scenePhase == .active
-                    && !isShowingSettings && sharedSession == nil && intervalSheet == nil
+                    && !isShowingSettings && sharedSession == nil && intervalSheet == nil && tagSheet == nil
             )
             .ignoresSafeArea()
             .accessibilityHidden(true)
@@ -62,7 +63,12 @@ struct TimerHomeView: View {
             }
         }
         .overlay(alignment: .topLeading) {
-            if store.mode == .focus, store.hasStarted, store.countUpStart == nil,
+            if store.mode == .focus, !store.hasStarted, !isEditingFocus, store.completedSession == nil {
+                tagButton
+                    .controlSize(.large)
+                    .padding(.leading, 22)
+                    .padding(.top, 10)
+            } else if store.mode == .focus, store.hasStarted, store.countUpStart == nil,
                store.intervalPlan != nil || store.remaining >= TimeInterval(IntervalPreset.pomodoro.minimumMinutes * 60) {
                 intervalsButton
                     .controlSize(.large)
@@ -91,7 +97,9 @@ struct TimerHomeView: View {
         .foregroundStyle(theme.timerForeground)
         .overlay {
             if let session = store.completedSession {
-                FocusCompletionView(session: session, history: store.history) { badge in
+                FocusCompletionView(session: session, history: store.history, editTag: {
+                    tagSheet = .session(session.id)
+                }) { badge in
                     preferredBadge = badge
                     sharedSession = session
                 }
@@ -119,6 +127,9 @@ struct TimerHomeView: View {
                 SettingsView()
             }
         }
+        .sheet(item: $tagSheet) { target in
+            FocusTagSheet(target: target)
+        }
         .sheet(item: $intervalSheet) { context in
             IntervalSheet(context: context) {
                 isEditingFocus = false
@@ -130,6 +141,7 @@ struct TimerHomeView: View {
         }
         .onOpenURL { url in
             sharedSession = nil
+            tagSheet = nil
             isShowingSettings = false
             intervalSheet = nil
             isEditingFocus = false
@@ -201,6 +213,33 @@ struct TimerHomeView: View {
         if store.hasStarted && !store.isRunning { return "\(store.mode.title) paused" }
         if store.mode == .focus && !store.hasStarted { return nil }
         return store.mode.title
+    }
+
+    private var tagButton: some View {
+        let tag = store.tag(for: store.selectedTagID)
+        return Button {
+            tagSheet = .next
+        } label: {
+            if let tag {
+                HStack(spacing: 7) {
+                    Image(systemName: "tag")
+                    Text(tag.name).lineLimit(1)
+                }
+                .font(.body.weight(.medium))
+                .frame(maxWidth: 160, minHeight: 30)
+                .fixedSize(horizontal: true, vertical: false)
+                .contentShape(Rectangle())
+            } else {
+                Image(systemName: "tag")
+                    .font(.title3.weight(.medium))
+                    .frame(width: 30, height: 30)
+                    .contentShape(Rectangle())
+            }
+        }
+        .timerButtonStyle(shape: tag == nil ? .circle : .capsule, theme: theme)
+        .accessibilityLabel("Focus tag")
+        .accessibilityValue(tag?.name ?? "Untagged")
+        .accessibilityIdentifier("focusTag")
     }
 
     private var intervalsButton: some View {
