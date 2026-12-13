@@ -5505,3 +5505,34 @@ fragment half4 gemSmokeFragment(
 
   return half4(half3(color), half(opacity));
 }
+
+#include <SwiftUI/SwiftUI_Metal.h>
+
+// Project the glass outward from its fixed central setting. The upper petals
+// open first, followed by the sides and the lower petals, with no cut seams.
+[[ stitchable ]] half4 solemBloom(float2 position, SwiftUI::Layer layer,
+                                 float diameter, float inset, float time) {
+    float2 p = position * (2.0 / diameter) - 1.0;
+    float r = length(p);
+    if (r <= inset) return layer.sample(position);
+    if (r > 1.0) return half4(0.0h);
+
+    float2 direction = p / r;
+    float delay = 0.38 * (1.0 + direction.y);
+    float opened = smoothstep(0.68, 1.88, time - delay);
+    float tilt = 1.50 * (1.0 - opened);
+    float distanceFromSeat = (r - inset) / cos(tilt);
+    if (distanceFromSeat > 1.0 - inset) return half4(0.0h);
+    float2 source = direction * (inset + distanceFromSeat);
+    half4 glass = layer.sample((source + 1.0) * (0.5 * diameter));
+
+    // Catch the raised edge, then let a soft reflection cross the open facets.
+    float height = distanceFromSeat * sin(tilt);
+    float grazing = sin(tilt * 2.0) * smoothstep(0.0, 0.28, height);
+    float band = dot(p, float2(0.92, 0.39)) + 0.18 * r * r
+                 - mix(-1.25, 1.55, smoothstep(1.56, 3.0, time));
+    float light = 0.24 * grazing + 0.36 * exp(-band * band * 34.0)
+                  + 0.25 * exp(-band * band * 570.0);
+    glass.rgb = mix(glass.rgb, half3(glass.a), half(light));
+    return glass;
+}

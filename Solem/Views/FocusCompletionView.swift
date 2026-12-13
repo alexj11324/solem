@@ -7,6 +7,7 @@ struct FocusCompletionView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var revealed = false
+    @State private var showFinalArtwork = false
 
     let session: FocusSession
     let history: FocusHistory
@@ -40,8 +41,8 @@ struct FocusCompletionView: View {
                 .opacity(revealed ? 1 : 0)
 
                 ViewThatFits(in: .vertical) {
-                    result(diameter: diameter, width: width)
-                    ScrollView { result(diameter: diameter, width: width) }
+                    result(diameter: diameter, geometry: geometry)
+                    ScrollView { result(diameter: diameter, geometry: geometry) }
                 }
                 .frame(maxHeight: .infinity)
 
@@ -49,10 +50,11 @@ struct FocusCompletionView: View {
                     .padding(.horizontal, 26)
                     .padding(.bottom, 24)
                     .opacity(revealed ? 1 : 0)
-                    .offset(y: revealed ? 0 : 16)
-                    .animation(reduceMotion ? nil : .smooth.delay(0.33), value: revealed)
+                    .offset(y: revealed ? 0 : 10)
+                    .animation(reduceMotion ? nil : .smooth(duration: 0.3).delay(0.42), value: revealed)
             }
             .frame(maxWidth: .infinity)
+            .coordinateSpace(name: "completion")
             .foregroundStyle(.primary)
             .multilineTextAlignment(.center)
         }
@@ -65,36 +67,63 @@ struct FocusCompletionView: View {
                     .ignoresSafeArea()
             }
         }
-        .onAppear { withAnimation(reduceMotion ? nil : .smooth) { revealed = true } }
         .accessibilityAction(.escape, store.dismissCompletion)
     }
 
-    private func result(diameter: CGFloat, width: CGFloat) -> some View {
-        VStack(spacing: 0) {
-            FocusKeepsake(session: session, award: award, size: diameter, width: width)
+    private func result(diameter: CGFloat, geometry: GeometryProxy) -> some View {
+        let width = geometry.size.width
+        let faceWidth = min(width * 0.76, 460)
+        let center = (geometry.size.height + geometry.safeAreaInsets.bottom - geometry.safeAreaInsets.top) / 2
+        let duration = award == nil ? 2.4 : 3.0
+        let visible = revealed || reduceMotion
+        return VStack(spacing: 0) {
+            GeometryReader { art in
+                // Begin on the row of marks along the bottom of GlassCountdown.
+                let origin = center + faceWidth * 0.1485 - art.frame(in: .named("completion")).midY
+                CompletionAnimation(duration: duration, skip: reduceMotion || showFinalArtwork) { time in
+                    FocusKeepsake(theme: session.theme, award: award, size: diameter,
+                                  lineWidth: faceWidth * 0.74, startY: min(origin, diameter * 0.75),
+                                  time: time)
+                }
+            }
+            .frame(width: diameter, height: diameter)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+            .onChange(of: reduceMotion, initial: true) {
+                if reduceMotion { showFinalArtwork = true }
+            }
+            .task {
+                // Prepare the first-use Metal pipeline while the orb rises.
+                guard #available(iOS 18, *), let award, !reduceMotion else { return }
+                do {
+                    try await award.bloom(diameter: diameter, time: 0).compile(as: .layerEffect)
+                } catch {
+                    if !Task.isCancelled { showFinalArtwork = true }
+                }
+            }
             VStack(spacing: 10) {
                 Text(award.map { $0 == .first ? "Your first session" : "\($0.rawValue) sessions complete" } ?? "Focus complete")
                     .font(.title2.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
+                    .arrival(visible, after: 0.4)
                 Text(formattedFocusTime(session.duration))
                     .font(typeSize.isAccessibilitySize ? .largeTitle : .system(size: min(width * 0.17, 84), weight: .light))
                     .minimumScaleFactor(0.7)
                     .lineLimit(1)
-                DailyFocusSummary(history: history, date: session.end)
+                    .arrival(visible, after: 0.55)
+                DailyFocusSummary(history: history, date: session.end, revealed: visible)
                     .padding(.top, 14)
                 if let error = store.historyError {
                     Text(error).font(.footnote).foregroundStyle(.red)
                 }
             }
             .padding(.top, 24)
-            .opacity(revealed ? 1 : 0)
-            .offset(y: revealed ? 0 : 20)
-            .animation(reduceMotion ? nil : .smooth.delay(0.17), value: revealed)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
         .frame(maxWidth: .infinity)
         .fixedSize(horizontal: false, vertical: true)
+        .onAppear { revealed = true }
     }
 
     private var breakAction: some View {
@@ -133,9 +162,18 @@ struct FocusCompletionView: View {
     }
 }
 
+private extension View {
+    func arrival(_ visible: Bool, after delay: Double) -> some View {
+        opacity(visible ? 1 : 0)
+            .offset(y: visible ? 0 : 10)
+            .animation(.timingCurve(0.22, 0.8, 0.28, 1, duration: 0.48).delay(delay), value: visible)
+    }
+}
+
 private struct DailyFocusSummary: View {
     let history: FocusHistory
     let date: Date
+    let revealed: Bool
 
     var body: some View {
         let total = dailyTotal
@@ -145,15 +183,18 @@ private struct DailyFocusSummary: View {
                 let recent = total.sessions.suffix(total.count > 10 ? 9 : 10)
                 if total.count > recent.count {
                     Text("+\(total.count - recent.count)").font(.caption.weight(.medium))
+                        .arrival(revealed, after: 0.74)
                 }
-                ForEach(recent) { item in
+                ForEach(Array(recent.enumerated()), id: \.element.id) { index, item in
                     ThemeOrb(theme: item.theme, size: total.count > 7 ? 20 : 24)
+                        .arrival(revealed, after: 0.78 + Double(index) * 0.05)
                 }
             }
             .accessibilityHidden(true)
             Text("\(today) · \(total.count) \(total.count == 1 ? "session" : "sessions") · \(formattedFocusTime(total.duration))")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.secondary)
+                .arrival(revealed, after: 0.9)
         }
     }
 
@@ -163,54 +204,129 @@ private struct DailyFocusSummary: View {
     }
 }
 
-private struct FocusKeepsake: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var arrived = false
-    @State private var opened = false
-    let session: FocusSession
-    let award: FocusMilestone?
-    let size: CGFloat
-    let width: CGFloat
-
-    var body: some View {
-        ZStack {
-            if let award {
-                Image(award.artwork.image)
-                    .resizable()
-                    .rotationEffect(.degrees(opened ? 0 : -36))
-                    .scaleEffect(opened ? 1 : 0.42)
-                    .opacity(opened ? 1 : 0)
-            } else {
-                // Echo the timer’s 40 marks around the theme captured for this session.
-                ForEach(0..<40, id: \.self) { index in
-                    Capsule()
-                        .fill(session.theme.artworkColor)
-                        .frame(width: size * 0.012, height: size * (index.isMultiple(of: 5) ? 0.072 : 0.036))
-                        .offset(y: -size * (opened ? 0.456 : 0.29))
-                        .rotationEffect(.degrees(Double(index) * 9))
-                        .opacity(opened ? 0.8 : 0)
-                        .animation(reduceMotion ? nil : .smooth(duration: 0.34).delay(Double(index) * 0.009), value: opened)
-                }
-            }
-            ThemeOrb(theme: session.theme, size: size * (award?.artwork.insetRatio ?? 0.66))
-                .shadow(color: session.theme.artworkColor.opacity(0.24), radius: 22, y: 10)
-                .scaleEffect(arrived ? 1 : 0.04)
-                .rotationEffect(.degrees(arrived ? 0 : -55))
-                .offset(x: arrived ? 0 : -min(width * 0.76, 460) * 0.366, y: arrived ? 0 : size * 0.71)
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-        .onAppear {
-            withAnimation(reduceMotion ? nil : .spring(duration: 0.58, bounce: 0.23)) { arrived = true }
-            withAnimation(reduceMotion ? nil : .spring(duration: 0.62, bounce: 0.22).delay(0.25)) { opened = true }
-        }
-    }
-}
-
 private extension SolemTheme {
     var artworkColor: Color {
         let rgb = artwork.accent
         return Color(red: Double(rgb >> 16) / 255, green: Double((rgb >> 8) & 255) / 255,
                      blue: Double(rgb & 255) / 255)
+    }
+}
+
+private extension FocusMilestone {
+    func bloom(diameter: CGFloat, time: Double) -> Shader {
+        ShaderLibrary.solemBloom(.float(diameter), .float(artwork.insetRatio), .float(time))
+    }
+}
+
+// A single finite clock keeps the dial, glass and orb in phase. Only the artwork
+// interpolates on every frame, independent of the running break timer.
+private struct CompletionAnimation: View {
+    @State private var started = false
+    let duration: Double
+    let skip: Bool
+    let artwork: (Double) -> FocusKeepsake
+
+    var body: some View {
+        if skip {
+            artwork(duration)
+        } else {
+            KeyframeAnimator(initialValue: 0.0, trigger: started, content: artwork) { _ in
+                LinearKeyframe(duration, duration: duration)
+            }
+            .onAppear { started = true }
+        }
+    }
+}
+
+private struct FocusKeepsake: View {
+    @Environment(\.colorScheme) private var scheme
+    let theme: SolemTheme
+    let award: FocusMilestone?
+    let size: CGFloat
+    let lineWidth: CGFloat
+    let startY: CGFloat
+    let time: Double
+
+    private func phase(_ start: Double, _ end: Double) -> Double {
+        let t = min(1, max(0, (time - start) / (end - start)))
+        return t * t * (3 - 2 * t)
+    }
+
+    var body: some View {
+        let rise = phase(0.04, award == nil ? 0.94 : 0.82)
+        let settle = phase(0.86, 1.44)
+        let orbSize = size * (award?.artwork.insetRatio ?? 0.66)
+        let light = phase(0.18, 1.08) - phase(1.12, award == nil ? 2.35 : 2.9)
+        ZStack {
+            Circle()
+                .fill(RadialGradient(colors: [theme.artworkColor.opacity(0.58), .clear],
+                                     center: .center, startRadius: 0, endRadius: size * 0.68))
+                .frame(width: size * 1.36, height: size * 1.36)
+                .opacity(light)
+
+            if let award {
+                let extent = size * (1 - award.artwork.insetRatio) * 0.5
+                Image(award.artwork.image)
+                    .resizable()
+                    .frame(width: size, height: size)
+                    .layerEffect(award.bloom(diameter: size, time: time),
+                                 maxSampleOffset: CGSize(width: extent, height: extent),
+                                 isEnabled: time < 3)
+                    .opacity(phase(0.78, 1.06))
+            } else {
+                dial
+            }
+
+            ThemeOrb(theme: theme, size: orbSize)
+                .overlay {
+                    // A curved reflection travels across the glass as the orb settles.
+                    let sweep = phase(0.64, 2.24)
+                    Circle().fill(RadialGradient(colors: [.white.opacity(0.52), .clear],
+                                                 center: UnitPoint(x: -0.5 + 2 * sweep, y: 0.18 + 0.4 * sweep),
+                                                 startRadius: 0, endRadius: orbSize * 0.4))
+                        .opacity(light)
+                }
+                .shadow(color: theme.artworkColor.opacity(0.24), radius: 22, y: 10)
+                .rotationEffect(.degrees(-18 * (1 - phase(0.08, 1.55))))
+                .scaleEffect(0.31 + 0.73 * rise - 0.04 * settle)
+                .offset(y: (startY - orbSize * 0.2) * (1 - rise) -
+                        (award == nil ? size * 0.025 * (rise - settle) : 0))
+                .opacity(phase(0.04, 0.38))
+        }
+        .frame(width: size, height: size)
+    }
+
+    private var dial: some View {
+        let bend = phase(0.08, 1.24)
+        let arc = max(0.0001, .pi * bend)
+        let length = lineWidth / 2 + (.pi * size * 0.456 - lineWidth / 2) * bend
+        let radius = length / arc
+        let base = startY + (size * 0.456 - startY) * phase(0.06, 0.76)
+        let sweep = phase(1.02, 2.37)
+        let shine = phase(0.92, 1.23) - phase(2.06, 2.4)
+        let tint = theme.artworkColor
+        let ink = scheme == .dark ? Color.white : theme.accent
+
+        return Canvas { context, bounds in
+            // Bend the straight row around its midpoint. The two ends meet at twelve.
+            context.translateBy(x: bounds.width / 2, y: bounds.height / 2)
+            for index in 0..<40 {
+                let u = (Double(index) + 0.5 * (1 - bend)) / 40
+                let angle = (2 * u - 1) * arc
+                let wave = shine * pow(max(0, cos((u + sweep) * 2 * .pi)), 12)
+                let major = index.isMultiple(of: 5)
+                let height = size * (0.029 + (major ? 0.043 : 0.007) * bend + 0.058 * wave)
+                let width = size * (0.012 + 0.003 * wave)
+                var mark = context
+                mark.translateBy(x: radius * sin(angle), y: base + radius * (cos(angle) - 1))
+                mark.rotate(by: .radians(-angle))
+                let rect = CGRect(x: -width / 2, y: -height / 2, width: width, height: height)
+                let shape = Path(roundedRect: rect, cornerRadius: width / 2)
+                mark.fill(shape, with: .color(tint.opacity(0.84)))
+                mark.fill(shape, with: .color(ink.opacity(0.12 + 0.75 * wave)))
+            }
+        }
+        // The open arc extends past both the original line and the final dial.
+        .frame(width: lineWidth + size, height: max(size * 1.64, lineWidth + size * 0.5))
     }
 }
