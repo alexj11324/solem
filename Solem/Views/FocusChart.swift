@@ -18,7 +18,11 @@ struct FocusChart: View {
         allowsAdvancedStats || !selectedPeriod.isAdvanced ? selectedPeriod : .week
     }
     private var periodSelection: Binding<FocusPeriod> {
-        Binding(get: { period }, set: { selectedPeriod = $0 })
+        Binding(get: { period }, set: { newPeriod in
+            guard newPeriod != period else { return }
+            store.selectionFeedback()
+            selectedPeriod = newPeriod
+        })
     }
 
     var body: some View {
@@ -44,6 +48,7 @@ struct FocusChart: View {
                     }
                     if !allowsAdvancedStats {
                         Button {
+                            store.tapFeedback()
                             showingPricing = true
                         } label: {
                             Label("Month and year", systemImage: "lock.fill")
@@ -91,11 +96,15 @@ struct FocusChart: View {
     private func navigation(_ interval: DateInterval, now: Date) -> some View {
         HStack(spacing: 4) {
             Button("Previous \(period.rawValue)", systemImage: "chevron.left") {
+                store.selectionFeedback()
                 anchor = interval.start.addingTimeInterval(-1)
                 selectedInterval = nil
             }
             .disabled(!history.sessions.contains { $0.start < interval.start })
             Button {
+                if selectedInterval != nil || !(interval.start..<interval.end).contains(now) {
+                    store.selectionFeedback()
+                }
                 if selectedInterval != nil { selectedInterval = nil }
                 else { anchor = nil }
             } label: {
@@ -110,6 +119,7 @@ struct FocusChart: View {
             }
             .accessibilityHint(selectedInterval == nil ? "Return to the current period" : "Clear selection")
             Button("Next \(period.rawValue)", systemImage: "chevron.right") {
+                store.selectionFeedback()
                 anchor = calendar.isDate(interval.end, equalTo: now, toGranularity: period.component)
                     ? nil : interval.end
                 selectedInterval = nil
@@ -257,8 +267,9 @@ struct FocusChart: View {
         guard let key: String = proxy.value(atX: x),
               let index = Int(key), buckets.indices.contains(index) else { return }
         let interval = buckets[index].interval
-        if selectedInterval != interval { selectedInterval = interval }
-        else if toggle { selectedInterval = nil }
+        guard selectedInterval != interval || toggle else { return }
+        store.selectionFeedback()
+        selectedInterval = selectedInterval == interval ? nil : interval
     }
 }
 

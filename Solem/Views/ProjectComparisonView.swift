@@ -148,6 +148,8 @@ private struct PeakFocusHours: View {
 
     private func filterButton(_ name: String, value: Filter, selected: Bool) -> some View {
         Button {
+            guard filter != value else { return }
+            store.selectionFeedback()
             filter = value
         } label: {
             Text(name)

@@ -4,6 +4,7 @@ import SwiftUI
 private let proGold = Color(red: 1, green: 0.78, blue: 0.35)
 
 struct PricingView: View {
+    @EnvironmentObject private var store: TimerStore
     @EnvironmentObject private var pro: ProStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
@@ -90,8 +91,11 @@ struct PricingView: View {
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
-                        .disabled(pro.isTransacting)
+                    Button("Close", systemImage: "xmark") {
+                        store.tapFeedback()
+                        dismiss()
+                    }
+                    .disabled(pro.isTransacting)
                 }
             }
         }
@@ -109,7 +113,10 @@ struct PricingView: View {
     private func unavailable(_ reason: LocalizedStringKey) -> some View {
         VStack(spacing: 12) {
             Text(reason).multilineTextAlignment(.center)
-            Button("Try Again") { Task { await pro.loadPlans() } }
+            Button("Try Again") {
+                store.tapFeedback()
+                Task { await pro.loadPlans() }
+            }
                 .frame(minHeight: 44)
         }
         .frame(maxWidth: .infinity)
@@ -204,6 +211,7 @@ struct PricingView: View {
             .foregroundStyle(selected ? Color.black : Color.secondary, proGold)
             .accessibilityHidden(true)
         return Button {
+            if !selected { store.selectionFeedback() }
             pro.message = nil
             selection = plan.identifier
         } label: {
@@ -278,6 +286,7 @@ struct PricingView: View {
     @ViewBuilder
     private var accountActions: some View {
         Button {
+            store.tapFeedback()
             pro.message = nil
             restoring = true
             Task {
@@ -344,6 +353,7 @@ struct PricingView: View {
         default: "Subscribe Monthly"
         }
         return Button {
+            store.tapFeedback()
             pro.message = nil
             Task { await pro.purchase(package) }
         } label: {
@@ -559,6 +569,7 @@ private struct TrialTimeline: View {
 }
 
 private struct ReminderStatus: View {
+    @EnvironmentObject private var store: TimerStore
     @ObservedObject var reminder: TrialReminder
     let confirmedEnd: Date?
     @Environment(\.openURL) private var openURL
@@ -568,6 +579,7 @@ private struct ReminderStatus: View {
             switch reminder.issue {
             case .permission:
                 Button {
+                    store.tapFeedback()
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
@@ -581,6 +593,7 @@ private struct ReminderStatus: View {
             case .needsAuthorization, .scheduling:
                 if let confirmedEnd {
                     Button(reminder.issue == .needsAuthorization ? "Allow notifications for a trial reminder" : "Try setting the reminder again") {
+                        store.tapFeedback()
                         Task { await reminder.update(trialEnd: confirmedEnd, requestPermission: true) }
                     }
                     .frame(minHeight: 44)

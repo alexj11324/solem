@@ -116,7 +116,10 @@ struct FocusExitSheet: View {
                 .foregroundStyle(Color(uiColor: .label).opacity(0.78))
                 .padding(.top, 6)
                 .padding(.bottom, 22)
-            Button { dismiss() } label: {
+            Button {
+                store.tapFeedback()
+                dismiss()
+            } label: {
                 Text("Keep Focusing")
                     .font(.headline)
                     .foregroundStyle(scheme == .dark ? Color.black : .white)
@@ -126,6 +129,7 @@ struct FocusExitSheet: View {
                     .background(scheme == .dark ? Color.white : .black, in: Capsule())
             }
             Button(role: .destructive) {
+                store.tapFeedback(.medium)
                 dismiss()
                 store.giveUp()
             } label: {

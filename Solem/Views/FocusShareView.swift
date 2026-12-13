@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct FocusShareView: View {
+    @EnvironmentObject private var store: TimerStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     let session: FocusSession
@@ -58,7 +59,10 @@ struct FocusShareView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
+                    Button("Close", systemImage: "xmark") {
+                        store.tapFeedback()
+                        dismiss()
+                    }
                 }
             }
             .onChange(of: cardInput, initial: true) {
@@ -73,6 +77,7 @@ struct FocusShareView: View {
 
     private var cardPicker: some View {
         let selection = Binding(get: { badge }, set: { newBadge in
+            if badge != newBadge { store.selectionFeedback() }
             badge = newBadge
             renderCard(CardInput(badge: newBadge, revision: ContentCatalog.current?.revision))
         })

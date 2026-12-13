@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct AwardDetailView: View {
+    @EnvironmentObject private var store: TimerStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sharing = false
@@ -34,11 +35,17 @@ struct AwardDetailView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
+                    Button("Close", systemImage: "xmark") {
+                        store.tapFeedback()
+                        dismiss()
+                    }
                 }
                 if session != nil {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Share badge", systemImage: "square.and.arrow.up") { sharing = true }
+                        Button("Share badge", systemImage: "square.and.arrow.up") {
+                            store.tapFeedback()
+                            sharing = true
+                        }
                     }
                 }
             }

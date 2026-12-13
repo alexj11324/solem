@@ -11,6 +11,7 @@ struct AchievementsView: View {
 }
 
 private struct AchievementList: View {
+    @EnvironmentObject private var store: TimerStore
     @Environment(\.dynamicTypeSize) private var typeSize
     let history: FocusHistory
     let total: Int
@@ -19,6 +20,7 @@ private struct AchievementList: View {
     let streak: Int
     @State private var chosenAward: FocusBadge?
     @State private var chosenGoal: FocusBadge?
+    @State private var showingUpcoming = false
 
     private var goals: [AwardGoal] {
         awards.collection.filter { !awards.isEarned($0) }
@@ -34,14 +36,15 @@ private struct AchievementList: View {
                 }
                 let targets = goals
                 if let next = targets.first {
-                    NavigationLink {
-                        upcoming(targets)
+                    Button {
+                        store.tapFeedback()
+                        showingUpcoming = true
                     } label: {
                         summary(next.badge, heading: "Up Next", subtitle: next.label, link: "Show All")
                     }
                     .buttonStyle(.plain)
                 } else if let latest = awards.latest, awards.collection.allSatisfy(awards.isEarned) {
-                    Button { chosenAward = latest } label: {
+                    Button { showAward(latest) } label: {
                         summary(latest, heading: "Latest Award", subtitle: "Collection complete", link: "View")
                     }
                     .buttonStyle(.plain)
@@ -50,7 +53,7 @@ private struct AchievementList: View {
                     let earned = awards.isEarned(badge)
                     let date = awards.session(for: badge)?.awardDate(.abbreviated)
                         ?? badge.limitedDateLabel(.abbreviated) ?? ""
-                    Button { chosenAward = badge } label: {
+                    Button { showAward(badge) } label: {
                         summary(badge, heading: "Limited Edition", subtitle: earned ? "Earned \(date)" : date,
                                 link: earned ? "View" : "Preview")
                     }
@@ -66,7 +69,13 @@ private struct AchievementList: View {
             .frame(maxWidth: .infinity)
         }
         .awardPage("Achievements")
+        .navigationDestination(isPresented: $showingUpcoming) { upcoming(goals) }
         .fullScreenCover(item: $chosenAward, content: detail)
+    }
+
+    private func showAward(_ badge: FocusBadge) {
+        store.tapFeedback()
+        chosenAward = badge
     }
 
     private func detail(_ badge: FocusBadge) -> some View {
@@ -100,7 +109,10 @@ private struct AchievementList: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: count),
                       alignment: .leading, spacing: 30) {
                 ForEach(targets, id: \.badge) { target in
-                    Button { chosenGoal = target.badge } label: {
+                    Button {
+                        store.tapFeedback()
+                        chosenGoal = target.badge
+                    } label: {
                         VStack(spacing: 5) {
                             BadgeArtwork(badge: target.badge, session: nil, earned: false, size: 82)
                             VStack(spacing: 2) {
@@ -145,7 +157,7 @@ private struct AchievementList: View {
             LazyVGrid(columns: columns, spacing: 18) {
                 ForEach(badges, id: \.self) { badge in
                     let earned = awards.isEarned(badge)
-                    Button { chosenAward = badge } label: {
+                    Button { showAward(badge) } label: {
                         VStack(spacing: 7) {
                             Color.clear.aspectRatio(1, contentMode: .fit)
                                 .frame(maxWidth: wide ? 108 : 80)
@@ -313,6 +325,7 @@ struct StatsView: View {
                 HStack(spacing: 12) {
                     ThemeOrb(theme: session.theme, size: 38)
                     Button {
+                        store.tapFeedback()
                         tagSheet = .session(session.id)
                     } label: {
                         VStack(alignment: .leading, spacing: 3) {
@@ -333,6 +346,7 @@ struct StatsView: View {
                     .accessibilityHint("Change the tag for this session")
                     .accessibilityIdentifier("historyTag-\(session.id)")
                     Button {
+                        store.tapFeedback()
                         selection = session
                     } label: {
                         Image(systemName: "square.and.arrow.up")

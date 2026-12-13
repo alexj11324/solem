@@ -30,6 +30,8 @@ private struct DurationField: Identifiable {
 }
 
 struct SettingsView: View {
+    private enum Destination: Hashable { case stats, achievements, benefits }
+
     @EnvironmentObject private var store: TimerStore
     @EnvironmentObject private var pro: ProStore
     @EnvironmentObject private var sync: FocusSync
@@ -38,6 +40,7 @@ struct SettingsView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
+    @State private var destination: Destination?
     @State private var editingDuration: DurationField?
     @State private var showingThemes = false
     @State private var showingPricing = false
@@ -64,30 +67,18 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 26) {
                 themeBanner
                 VStack(spacing: 0) {
-                    NavigationLink {
-                        StatsView()
-                    } label: {
+                    Button { open(.stats) } label: {
                         progressRow("Stats", symbol: "chart.bar")
                     }
                     divider
-                    NavigationLink {
-                        AchievementsView()
-                    } label: {
+                    Button { open(.achievements) } label: {
                         let badges = store.awards.collection
                         progressRow("Achievements", symbol: "trophy",
                                     value: "\(badges.filter(store.awards.isEarned).count) / \(badges.count)")
                     }
                     if pro.isPro {
                         divider
-                        NavigationLink {
-                            ScrollView {
-                                ProBenefitsView()
-                                    .frame(maxWidth: 540)
-                                    .padding(.vertical, 8)
-                            }
-                            .navigationTitle("Solem Pro")
-                            .navigationBarTitleDisplayMode(.inline)
-                        } label: {
+                        Button { open(.benefits) } label: {
                             progressRow("Solem Pro", symbol: "sun.max")
                         }
                     }
@@ -134,13 +125,33 @@ struct SettingsView: View {
         .background(Color(uiColor: colorScheme == .dark ? .systemBackground : .systemGroupedBackground))
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(item: $destination) { page in
+            switch page {
+            case .stats:
+                StatsView()
+            case .achievements:
+                AchievementsView()
+            case .benefits:
+                ScrollView {
+                    ProBenefitsView()
+                        .frame(maxWidth: 540)
+                        .padding(.vertical, 8)
+                }
+                .navigationTitle("Solem Pro")
+                .navigationBarTitleDisplayMode(.inline)
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Close", systemImage: "xmark") { dismiss() }
+                Button("Close", systemImage: "xmark") {
+                    store.tapFeedback()
+                    dismiss()
+                }
             }
             if pro.isConfigured && !pro.isPro {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
+                        store.tapFeedback()
                         showingPricing = true
                     } label: {
                         HStack(spacing: 5) {
@@ -167,10 +178,16 @@ struct SettingsView: View {
         .tint(.primary)
     }
 
+    private func open(_ page: Destination) {
+        store.tapFeedback()
+        destination = page
+    }
+
     private var themeBanner: some View {
         let showsSun = theme.engine == .amberSun
         let ink = showsSun ? Color.black : Color.white
         return Button {
+            store.tapFeedback()
             showingThemes = true
         } label: {
             HStack {
@@ -273,6 +290,7 @@ struct SettingsView: View {
     private func durationRow(_ field: DurationField) -> some View {
         let value = field.formatted(store.settings[keyPath: field.key])
         return Button {
+            store.tapFeedback()
             editingDuration = field
         } label: {
             HStack(spacing: 10) {
@@ -319,6 +337,7 @@ struct SettingsView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Button {
+                            store.tapFeedback()
                             sync.activate()
                         } label: {
                             Text("Retry")
@@ -342,6 +361,7 @@ struct SettingsView: View {
                         Text("This includes history, tags and settings changed while another Apple Account was active.")
                             .font(.footnote).foregroundStyle(.secondary)
                         Button {
+                            store.tapFeedback()
                             sync.resumeAfterAccountChange()
                         } label: {
                             Text("Sync all local changes to this account")
@@ -390,6 +410,7 @@ struct SettingsView: View {
             layout {
                 Button {
                     isOn.wrappedValue.toggle()
+                    store.selectionFeedback()
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(title)
@@ -417,6 +438,7 @@ struct SettingsView: View {
         HStack(spacing: 0) {
             Button {
                 value.wrappedValue.toggle()
+                store.selectionFeedback()
             } label: {
                 rowLabel(title, symbol: symbol)
                     .padding(.leading, 16)
@@ -458,8 +480,10 @@ private struct ThemePicker: View {
                         let isLocked = !store.canUse(theme)
                         Button {
                             if isLocked {
+                                store.tapFeedback()
                                 lockedTheme = theme
                             } else {
+                                if !isSelected { store.selectionFeedback() }
                                 store.settings.theme = theme
                                 dismiss()
                             }
@@ -508,7 +532,10 @@ private struct ThemePicker: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
+                    Button("Close", systemImage: "xmark") {
+                        store.tapFeedback()
+                        dismiss()
+                    }
                 }
             }
         }
@@ -519,6 +546,7 @@ private struct ThemePicker: View {
 }
 
 private struct DurationEditView: View {
+    @EnvironmentObject private var store: TimerStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     let field: DurationField
@@ -531,10 +559,13 @@ private struct DurationEditView: View {
                     Text(field.title)
                         .font(.title2.weight(.semibold))
                     Spacer()
-                    Button("Done") { dismiss() }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                        .controlSize(.large)
+                    Button("Done") {
+                        store.tapFeedback()
+                        dismiss()
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.large)
                 }
                 if field.key == \.focusMinutes {
                     Stepper {
@@ -553,6 +584,7 @@ private struct DurationEditView: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: columns)) {
                     ForEach(field.presets, id: \.self) { preset in
                         Button {
+                            if value != preset { store.selectionFeedback() }
                             value = preset
                         } label: {
                             Text(preset == FocusSettings.unlimited ? "∞" : "\(preset)")

@@ -74,6 +74,7 @@ struct FocusTagSheet: View {
                 }
                 Section {
                     Button {
+                        store.tapFeedback()
                         if canUseProjects { editor = .create }
                         else { showingPricing = true }
                     } label: {
@@ -114,7 +115,10 @@ struct FocusTagSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
+                    Button("Close", systemImage: "xmark") {
+                        store.tapFeedback()
+                        dismiss()
+                    }
                 }
             }
             .navigationDestination(item: $editor) { action in
@@ -124,7 +128,8 @@ struct FocusTagSheet: View {
                 get: { archiving != nil }, set: { if !$0 { archiving = nil } }
             ), titleVisibility: .visible, presenting: archiving) { project in
                 Button("Archive", role: .destructive) {
-                    if !store.archiveProject(project.id) { saveFailed = true }
+                    if store.archiveProject(project.id) { store.tapFeedback() }
+                    else { saveFailed = true }
                 }
                 Button("Cancel", role: .cancel) {}
             } message: { project in
@@ -167,8 +172,10 @@ struct FocusTagSheet: View {
                 label
             } else {
                 Button {
-                    if locked { showingPricing = true }
-                    else { select(tag?.id) }
+                    if locked {
+                        store.tapFeedback()
+                        showingPricing = true
+                    } else { select(tag?.id) }
                 } label: {
                     label
                     if locked { Image(systemName: "lock.fill").font(.footnote) }
@@ -179,7 +186,8 @@ struct FocusTagSheet: View {
             }
             if let tag, tag.isArchived, canUseProjects {
                 Button("Restore") {
-                    if !store.restoreProject(tag.id) { saveFailed = true }
+                    if store.restoreProject(tag.id) { store.tapFeedback() }
+                    else { saveFailed = true }
                 }
                 .buttonStyle(.borderless)
                 .frame(minHeight: 44)
@@ -206,8 +214,10 @@ struct FocusTagSheet: View {
         case .next: saved = store.selectTag(id)
         case .session(let sessionID): saved = store.assignTag(id, to: sessionID)
         }
-        if saved && store.historyError == nil { dismiss() }
-        else { saveFailed = true }
+        if saved && store.historyError == nil {
+            store.selectionFeedback()
+            dismiss()
+        } else { saveFailed = true }
     }
 }
 
@@ -273,7 +283,10 @@ private struct ProjectEditor: View {
         case .create:
             if let project = store.createProject(named: validName) { onCreate(project) }
         case .rename(let tag):
-            if store.renameProject(tag.id, to: validName) && store.historyError == nil { dismiss() }
+            if store.renameProject(tag.id, to: validName) && store.historyError == nil {
+                store.tapFeedback()
+                dismiss()
+            }
         }
     }
 }

@@ -37,13 +37,19 @@ struct FocusCompletionView: View {
             let diameter = min(300, width * 0.61, max(128, height * 0.32))
             VStack(spacing: 0) {
                 HStack {
-                    Button("Done", action: store.dismissCompletion)
-                        .timerButtonStyle()
-                        .controlSize(.large)
-                        .layoutPriority(1)
+                    Button("Done") {
+                        store.tapFeedback()
+                        store.dismissCompletion()
+                    }
+                    .timerButtonStyle()
+                    .controlSize(.large)
+                    .layoutPriority(1)
                     Spacer(minLength: 4)
                     let tag = store.tag(for: session.tagID)
-                    Button(action: editTag) {
+                    Button {
+                        store.tapFeedback()
+                        editTag()
+                    } label: {
                         Label(tag?.name ?? "Add tag", systemImage: "tag")
                             .font(.body)
                             .lineLimit(1)
@@ -55,7 +61,10 @@ struct FocusCompletionView: View {
                     .accessibilityValue(tag?.name ?? "Untagged")
                     .accessibilityIdentifier("completedFocusTag")
                     Spacer(minLength: 4)
-                    Button { share(featured) } label: {
+                    Button {
+                        store.tapFeedback()
+                        share(featured)
+                    } label: {
                         Image(systemName: "square.and.arrow.up")
                             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                             .frame(width: 32, height: 32)
@@ -168,6 +177,7 @@ struct FocusCompletionView: View {
         HStack(spacing: 8) {
             ForEach(badges, id: \.self) { badge in
                 Button {
+                    if featured != badge { store.selectionFeedback() }
                     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.24)) {
                         showFinalArtwork = true
                         selectedBadge = badge
@@ -187,7 +197,10 @@ struct FocusCompletionView: View {
 
     private var breakAction: some View {
         let minutes = Int(store.suggestedBreak.duration(using: store.settings) / 60)
-        return Button(action: store.startSuggestedBreak) {
+        return Button {
+            store.tapFeedback(.medium)
+            store.startSuggestedBreak()
+        } label: {
             VStack(spacing: 3) {
                 Group {
                     if typeSize.isAccessibilitySize {

@@ -83,11 +83,19 @@ final class TimerStore: ObservableObject {
         UIApplication.shared.isIdleTimerDisabled = false
     }
 
+    func tapFeedback(_ style: UIImpactFeedbackGenerator.FeedbackStyle = .light) {
+        guard settings.soundAndHaptics else { return }
+        UIImpactFeedbackGenerator(style: style).impactOccurred()
+    }
+
+    func selectionFeedback() {
+        guard settings.soundAndHaptics else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
+
     func toggleRunning() {
         guard countUpStart == nil else { return }
-        if settings.soundAndHaptics {
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        }
+        tapFeedback(.medium)
         isRunning ? pause() : start()
     }
 

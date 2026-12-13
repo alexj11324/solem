@@ -38,14 +38,18 @@ struct TimerHomeView: View {
                     isRunning: store.isRunning,
                     hasStarted: store.hasStarted,
                     onToggle: store.toggleRunning,
-                    onSkip: store.finishBreak,
+                    onSkip: {
+                        store.tapFeedback()
+                        store.finishBreak()
+                    },
                     onShare: last.map { session in
                         {
+                            store.tapFeedback()
                             preferredBadge = nil
                             sharedSession = session
                         }
                     },
-                    onSettings: { isShowingSettings = true }
+                    onSettings: openSettings
                 )
             } else if store.completedSession == nil {
                 if #available(iOS 26.0, *) {
@@ -116,6 +120,11 @@ struct TimerHomeView: View {
         }
     }
 
+    private func openSettings() {
+        store.tapFeedback()
+        isShowingSettings = true
+    }
+
     private var focusToolbar: some View {
         HStack(spacing: 12) {
             if !store.hasStarted {
@@ -125,9 +134,7 @@ struct TimerHomeView: View {
             if store.countUpStart == nil && store.remaining > 0 {
                 repeatButton
             }
-            Button {
-                isShowingSettings = true
-            } label: {
+            Button(action: openSettings) {
                 Image(systemName: "slider.horizontal.3")
                     .font(.title3.weight(.medium))
                     .frame(width: 30, height: 30)
@@ -143,7 +150,11 @@ struct TimerHomeView: View {
     }
 
     private var repeatButton: some View {
-        let repeating = Binding(get: { store.repeats }, set: store.setRepeating)
+        let repeating = Binding(get: { store.repeats }, set: { enabled in
+            let previous = store.repeats
+            store.setRepeating(enabled)
+            if store.repeats != previous { store.selectionFeedback() }
+        })
         let button = Button {
             repeating.wrappedValue.toggle()
         } label: {
@@ -225,6 +236,7 @@ struct TimerHomeView: View {
     private var tagButton: some View {
         let tag = store.tag(for: store.selectedTagID)
         return Button {
+            store.tapFeedback()
             tagSheet = .next
         } label: {
             if let tag {
@@ -288,6 +300,7 @@ struct TimerHomeView: View {
 
     private func beginEditing() {
         guard !isEditingFocus else { return }
+        store.tapFeedback()
         rulerPosition = CGFloat(store.settings.focusMinutes)
         dragOrigin = nil
         isEditingFocus = true
@@ -401,6 +414,7 @@ struct TimerHomeView: View {
 
             HStack(spacing: 18) {
                 Button {
+                    store.tapFeedback()
                     isEditingFocus = false
                 } label: {
                     Image(systemName: "xmark")
@@ -409,6 +423,7 @@ struct TimerHomeView: View {
                 }
                 .accessibilityLabel("Cancel")
                 Button {
+                    store.tapFeedback()
                     store.settings.focusMinutes = focusMinutes
                     isEditingFocus = false
                 } label: {
@@ -430,7 +445,10 @@ struct TimerHomeView: View {
             HStack(spacing: 18) {
                 giveUpButton
                 Button {
-                    if !store.finishCountUp() { exitPrompt = .minimum }
+                    if !store.finishCountUp() {
+                        store.tapFeedback()
+                        exitPrompt = .minimum
+                    }
                 } label: {
                     Image(systemName: "checkmark")
                         .frame(width: 54, height: 44)
@@ -459,7 +477,10 @@ struct TimerHomeView: View {
     private var giveUpButton: some View {
         Button {
             store.refreshFromClock()
-            if store.mode == .focus && store.isRunning { exitPrompt = .giveUp(for: store) }
+            if store.mode == .focus && store.isRunning {
+                store.tapFeedback()
+                exitPrompt = .giveUp(for: store)
+            }
         } label: {
             Text("Give Up")
                 .font(.body.weight(.semibold))
