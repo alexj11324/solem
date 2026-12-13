@@ -1,0 +1,7 @@
+.hyperframes/
+renders/
+snapshots/
+node_modules/
+device/plate/
+device/preview-*.jpg
+device/phone.mp4
