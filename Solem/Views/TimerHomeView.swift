@@ -55,29 +55,9 @@ struct TimerHomeView: View {
                 }
             }
         }
-        .overlay(alignment: .topLeading) {
-            if store.mode == .focus, !store.hasStarted, !isEditingFocus, store.completedSession == nil {
-                tagButton
-                    .controlSize(.large)
-                    .padding(.leading, 22)
-                    .padding(.top, 10)
-            }
-        }
-        .overlay(alignment: .topTrailing) {
+        .overlay(alignment: .top) {
             if store.mode == .focus && !isEditingFocus && store.completedSession == nil {
-                Button {
-                    isShowingSettings = true
-                } label: {
-                    Image(systemName: "slider.horizontal.3")
-                        .font(.title3.weight(.medium))
-                        .frame(width: 30, height: 30)
-                        .contentShape(Rectangle())
-                }
-                .timerButtonStyle(shape: .circle, theme: theme)
-                .controlSize(.large)
-                .accessibilityLabel("Settings")
-                .padding(.trailing, 22)
-                .padding(.top, 10)
+                focusToolbar
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isEditingFocus)
@@ -136,20 +116,69 @@ struct TimerHomeView: View {
         }
     }
 
+    private var focusToolbar: some View {
+        HStack(spacing: 12) {
+            if !store.hasStarted {
+                tagButton.frame(maxWidth: 200, alignment: .leading)
+            }
+            Spacer(minLength: 0)
+            if store.countUpStart == nil && store.remaining > 0 {
+                repeatButton
+            }
+            Button {
+                isShowingSettings = true
+            } label: {
+                Image(systemName: "slider.horizontal.3")
+                    .font(.title3.weight(.medium))
+                    .frame(width: 30, height: 30)
+                    .contentShape(Rectangle())
+            }
+            .timerButtonStyle(shape: .circle, theme: theme)
+            .accessibilityLabel("Settings")
+        }
+        .controlSize(.large)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .padding(.horizontal, 22)
+        .padding(.top, 10)
+    }
+
+    private var repeatButton: some View {
+        let repeating = Binding(get: { store.repeats }, set: store.setRepeating)
+        let button = Button {
+            repeating.wrappedValue.toggle()
+        } label: {
+            Image(systemName: "repeat")
+                .font(.title3.weight(.medium))
+                .frame(width: 30, height: 30)
+                .contentShape(Rectangle())
+        }
+        return Group {
+            if store.repeats {
+                button
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.circle)
+                    .tint(theme.timerForeground)
+                    .foregroundStyle(theme.timerBackground)
+            } else {
+                button.timerButtonStyle(shape: .circle, theme: theme)
+            }
+        }
+        .accessibilityRepresentation {
+            Toggle("Auto-repeat", isOn: repeating)
+                .accessibilityIdentifier("autoRepeat")
+                .accessibilityHint("Alternate focus and breaks until you stop.")
+        }
+    }
+
     private var timerFace: some View {
         GeometryReader { geometry in
             let width = min(geometry.size.width * 0.76, 460)
             let center = (geometry.size.height + geometry.safeAreaInsets.bottom - geometry.safeAreaInsets.top) / 2
             if let status {
-                let title = VStack(spacing: 4) {
-                    Text(status)
-                        .font(.headline)
-                    if store.repeats && !isEditingFocus {
-                        Label("Auto-repeat", systemImage: "repeat").font(.subheadline)
-                    }
-                }
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 16)
+                let title = Text(status)
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 16)
                 Group {
                     if theme.needsTimerContrast {
                         title.padding(.vertical, 6)
@@ -189,7 +218,7 @@ struct TimerHomeView: View {
         }
         if store.countUpStart != nil { return "Unlimited focus" }
         if store.hasStarted && !store.isRunning { return "\(store.mode.title) paused" }
-        if store.mode == .focus && !store.hasStarted && !store.repeats { return nil }
+        if store.mode == .focus && !store.hasStarted { return nil }
         return store.mode.title
     }
 
@@ -204,8 +233,7 @@ struct TimerHomeView: View {
                     Text(tag.name).lineLimit(1)
                 }
                 .font(.body.weight(.medium))
-                .frame(maxWidth: 160, minHeight: 30)
-                .fixedSize(horizontal: true, vertical: false)
+                .frame(minHeight: 30)
                 .contentShape(Rectangle())
             } else {
                 Image(systemName: "tag")
