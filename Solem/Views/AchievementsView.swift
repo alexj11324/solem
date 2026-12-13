@@ -5,191 +5,171 @@ struct AchievementsView: View {
 
     var body: some View {
         AchievementList(history: store.history, total: store.completedFocusSessions,
-                        awards: store.awards, error: store.historyError)
-            .navigationTitle("Achievements")
-            .navigationBarTitleDisplayMode(.inline)
+                        awards: store.awards, error: store.historyError,
+                        streak: store.history.streak(at: .now))
     }
 }
 
 private struct AchievementList: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     let history: FocusHistory
     let total: Int
     let awards: FocusAwards
     let error: String?
+    let streak: Int
     @State private var chosenAward: FocusBadge?
+    @State private var chosenGoal: FocusBadge?
     @State private var selection: FocusSession?
     @State private var selectedInterval: DateInterval?
 
-    private var featured: FocusBadge {
-        chosenAward ?? awards.latest ?? .sessions(.first)
+    private var goals: [AwardGoal] {
+        FocusBadge.all.filter { !awards.isEarned($0) }
+            .map { AwardGoal(badge: $0, sessions: total, hours: awards.hours, streak: streak) }
+            .sorted { $0.fraction > $1.fraction }
     }
 
     var body: some View {
-        ScrollViewReader { reader in
-            ScrollView {
-                VStack(spacing: 20) {
-                    if let error {
-                        Text(error).foregroundStyle(.red)
-                    }
-                    featuredAward.padding(.top, 16).id("featured")
-                    ForEach(FocusBadge.Series.allCases, id: \.self) { series in
-                        awardPicker(series) { badge in
-                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) {
-                                chosenAward = badge
-                                reader.scrollTo("featured", anchor: .top)
-                            }
-                        }
-                    }
-                    progress
-                    Divider()
-                    statistics
-                    Divider()
-                    sessionHistory
+        ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
+                if let error {
+                    Text(error).foregroundStyle(.red)
                 }
-                .frame(maxWidth: 540)
-                .padding(.horizontal, 22)
-                .padding(.bottom, 16)
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .toolbar {
-            if let session = awards.session(for: featured) {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Share badge", systemImage: "square.and.arrow.up") {
-                        selection = session
+                let targets = goals
+                if let next = targets.first {
+                    NavigationLink {
+                        upcoming(targets)
+                    } label: {
+                        summary(next.badge, heading: "Up Next", subtitle: next.label, link: "Show All")
                     }
+                    .buttonStyle(.plain)
+                } else if let latest = awards.latest {
+                    Button { chosenAward = latest } label: {
+                        summary(latest, heading: "Latest Award", subtitle: "Collection complete", link: "View")
+                    }
+                    .buttonStyle(.plain)
                 }
+                ForEach(FocusBadge.Series.allCases, id: \.self) { series in
+                    shelf(series)
+                }
+                Divider()
+                statistics
+                Divider()
+                sessionHistory
             }
+            .frame(maxWidth: 540)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity)
         }
-        .onChange(of: awards.latest) { chosenAward = nil }
+        .awardPage("Achievements")
+        .fullScreenCover(item: $chosenAward, content: detail)
         .sheet(item: $selection) { session in
-            FocusShareView(session: session, history: history,
-                           badges: awards.badges(for: session), preferred: featured)
+            FocusShareView(session: session, history: history, badges: awards.badges(for: session))
         }
     }
 
-    private var featuredAward: some View {
-        let earned = awards.isEarned(featured)
-        let session = awards.session(for: featured)
-        return VStack(spacing: 6) {
-            BadgeArtwork(badge: featured, session: session, earned: earned, size: 152)
-                .id(featured)
-                .transition(.scale(scale: 0.92).combined(with: .opacity))
-                .padding(.bottom, 5)
-            Text(featured.title).font(.title2.bold())
-            Group {
-                if let session {
-                    let date = session.end.formatted(date: .abbreviated, time: .omitted)
-                    Text("Earned \(date)")
-                } else if earned {
-                    Text("Unlocked")
-                } else {
-                    Label(unlockHint, systemImage: "lock.fill")
+    private func detail(_ badge: FocusBadge) -> some View {
+        AwardDetailView(badge: badge, history: history, awards: awards,
+                        goal: goals.first { $0.badge == badge })
+    }
+
+    private func summary(_ badge: FocusBadge, heading: String, subtitle: String, link: String) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 14))
+        return layout {
+            BadgeArtwork(badge: badge, session: awards.session(for: badge),
+                         earned: awards.isEarned(badge), size: 68)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(heading).font(.headline)
+                Text(badge.title).font(.subheadline)
+                Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(link).font(.subheadline).foregroundStyle(Color.mint)
+        }
+        .padding(16)
+        .background(Color(white: 0.115), in: RoundedRectangle(cornerRadius: 22))
+        .multilineTextAlignment(.leading)
+    }
+
+    private func upcoming(_ targets: [AwardGoal]) -> some View {
+        ScrollView {
+            let count = typeSize.isAccessibilitySize ? 1 : (typeSize > .large ? 2 : 3)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: count),
+                      alignment: .leading, spacing: 30) {
+                ForEach(targets, id: \.badge) { target in
+                    Button { chosenGoal = target.badge } label: {
+                        VStack(spacing: 5) {
+                            BadgeArtwork(badge: target.badge, session: nil, earned: false, size: 82)
+                            VStack(spacing: 2) {
+                                Text(target.badge.shortTitle).font(.footnote)
+                                Text(target.shortProgress).font(.caption).foregroundStyle(.secondary)
+                            }
+                            .padding(.bottom, 4)
+                            ProgressView(value: target.fraction).tint(.mint)
+                                .accessibilityHidden(true)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .multilineTextAlignment(.center)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(target.badge.title)
+                    .accessibilityValue(target.label)
                 }
             }
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .frame(maxWidth: 540)
+            .padding(20)
+            .frame(maxWidth: .infinity)
         }
-        .multilineTextAlignment(.center)
-        .accessibilityElement(children: .combine)
+        .awardPage("Up Next")
+        .fullScreenCover(item: $chosenGoal, content: detail)
     }
 
-    private var unlockHint: String {
-        switch featured {
-        case .sessions(.first): "Complete your first focus session."
-        case .sessions(let goal): "\(sessionCount(goal.rawValue - total)) to unlock"
-        case .hours(let goal):
-            "\(formattedFocusTime(awards.hours * 3600)) of \(goal) hr total"
-        case .streak(let goal):
-            "Focus \(goal) days in a row. Your best is \(awards.bestStreak)."
-        }
-    }
-
-    private func awardPicker(_ series: FocusBadge.Series, select: @escaping (FocusBadge) -> Void) -> some View {
+    private func shelf(_ series: FocusBadge.Series) -> some View {
         let badges = FocusBadge.all.filter { $0.series == series }
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: typeSize.isAccessibilitySize ? 2 : 4)
-        return VStack(spacing: 6) {
+        let wide = typeSize.isAccessibilitySize
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: wide ? 2 : 4)
+        return VStack(spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text(series.rawValue)
-                    .font(.headline)
+                    .font(.title3.bold())
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Text("\(badges.filter(awards.isEarned).count) / \(badges.count)")
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
-            LazyVGrid(columns: columns, spacing: 8) {
+            LazyVGrid(columns: columns, spacing: 18) {
                 ForEach(badges, id: \.self) { badge in
                     let earned = awards.isEarned(badge)
-                    let selected = badge == featured
-                    Button { select(badge) } label: {
-                        VStack(spacing: 6) {
-                            BadgeArtwork(badge: badge, session: awards.session(for: badge),
-                                         earned: earned, size: 58)
-                            Text(badge.caption)
-                                .font(.footnote.weight(selected ? .bold : .medium))
-                                .foregroundStyle(earned || selected ? .primary : .secondary)
+                    Button { chosenAward = badge } label: {
+                        VStack(spacing: 7) {
+                            Color.clear.aspectRatio(1, contentMode: .fit)
+                                .frame(maxWidth: wide ? 108 : 80)
+                                .overlay {
+                                    GeometryReader { bounds in
+                                        BadgeArtwork(badge: badge, session: awards.session(for: badge),
+                                                     earned: earned, size: bounds.size.width)
+                                    }
+                                }
+                            Text(badge.caption).font(.footnote.weight(.medium))
+                                .foregroundStyle(earned ? .primary : .secondary)
                         }
-                        .padding(.vertical, 8)
                         .frame(maxWidth: .infinity)
-                        .background(.primary.opacity(selected ? 0.065 : 0), in: RoundedRectangle(cornerRadius: 18))
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(badge.title)
-                    .accessibilityValue(earned ? "Unlocked" : "Locked")
-                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    .accessibilityValue(earned ? "Earned" : "Locked")
                 }
             }
-        }
-    }
-
-    private var nextTarget: (fraction: Double, label: String)? {
-        guard let target = FocusBadge.all.first(where: {
-            $0.series == featured.series && !awards.isEarned($0)
-        }) else { return nil }
-        switch target {
-        case .sessions(let goal):
-            return (Double(total) / Double(goal.rawValue), "\(total) / \(sessionCount(goal.rawValue))")
-        case .hours(let goal):
-            return (awards.hours / Double(goal), "\(formattedFocusTime(awards.hours * 3600)) / \(goal) hr")
-        case .streak(let goal):
-            let days = history.streak(at: .now)
-            return (Double(days) / Double(goal), "\(days) / \(goal) days")
-        }
-    }
-
-    @ViewBuilder
-    private var progress: some View {
-        if let goal = nextTarget {
-            VStack(spacing: 12) {
-                let layout = typeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
-                layout {
-                    Text("Next milestone")
-                        .fontWeight(.medium)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(goal.label)
-                        .foregroundStyle(.secondary)
-                }
-                .font(.subheadline)
-                HStack(spacing: 3) {
-                    ForEach(0..<40) { tick in
-                        Capsule().fill(.primary.opacity(tick < Int(40 * goal.fraction) ? 1 : 0.12))
-                    }
-                }
-                .frame(height: 12)
-                .accessibilityHidden(true)
-            }
-            .accessibilityElement(children: .combine)
         }
     }
 
     private var statistics: some View {
-        let days = history.streak(at: .now)
+        let days = streak
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 22))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
         return VStack(alignment: .leading, spacing: 14) {
@@ -266,6 +246,43 @@ private struct AchievementList: View {
     }
 }
 
+
+private extension View {
+    func awardPage(_ title: String) -> some View {
+        self.background(Color.black.ignoresSafeArea())
+            .environment(\.colorScheme, .dark)
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.large)
+            .toolbarBackground(.black, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+    }
+}
+
+struct AwardGoal {
+    let badge: FocusBadge
+    let fraction: Double
+    let label: String
+    let shortProgress: String
+
+    init(badge: FocusBadge, sessions: Int, hours: Double, streak: Int) {
+        self.badge = badge
+        switch badge {
+        case .sessions(let goal):
+            fraction = Double(sessions) / Double(goal.rawValue)
+            label = "\(sessions) of \(goal.rawValue)"
+            shortProgress = label
+        case .hours(let goal):
+            fraction = hours / Double(goal)
+            label = "\(formattedFocusTime(hours * 3600)) of \(goal) hr"
+            shortProgress = "\(hours.formatted(.number.precision(.fractionLength(0...1)).rounded(rule: .down))) of \(goal)"
+        case .streak(let goal):
+            fraction = Double(streak) / Double(goal)
+            label = "\(streak) of \(goal) days"
+            shortProgress = "\(streak) of \(goal)"
+        }
+    }
+}
+
 extension FocusMilestone {
     var title: String {
         self == .first ? "First session" : "\(rawValue) sessions"
@@ -282,7 +299,9 @@ extension FocusMilestone {
     }
 }
 
-extension FocusBadge {
+extension FocusBadge: Identifiable {
+    var id: Self { self }
+
     enum Series: String, CaseIterable {
         case sessions = "Sessions"
         case hours = "Focus time"
@@ -311,6 +330,11 @@ extension FocusBadge {
         case .hours(let n): "\(n) hr"
         case .streak(let n): "\(n) days"
         }
+    }
+
+    var shortTitle: String {
+        if case .hours(let hours) = self { return hours == 1 ? "1 hour" : "\(hours) hours" }
+        return title
     }
 
     var medal: ImageResource? { artwork?.enamel }
