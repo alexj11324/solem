@@ -10,6 +10,15 @@ struct FocusSession: Codable, Identifiable {
     var focusDay: Int?
 
     var start: Date { end.addingTimeInterval(-duration) }
+
+    // The award keeps the civil date on which it was earned, including after travel.
+    func awardDate(_ style: Date.FormatStyle.DateStyle) -> String {
+        guard let focusDay else { return end.formatted(date: style, time: .omitted) }
+        let day = Date(timeIntervalSince1970: Double(focusDay) * 86_400)
+        var format = Date.FormatStyle(date: style, time: .omitted)
+        format.timeZone = TimeZone(secondsFromGMT: 0)!
+        return day.formatted(format)
+    }
 }
 
 enum FocusMilestone: Int, CaseIterable {
@@ -55,10 +64,20 @@ enum FocusBadge: Hashable {
     case sessions(FocusMilestone)
     case hours(Int)
     case streak(Int)
+    case christmas2026
+
+    // FocusHistory records the local civil day as a UTC day number, even after travel.
+    static let christmasDay: Int = {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        let date = utc.date(from: DateComponents(year: 2026, month: 12, day: 25))!
+        return FocusHistory.day(for: date, calendar: utc)
+    }()
 
     static let all: [FocusBadge] = FocusMilestone.allCases.map(FocusBadge.sessions)
         + [1, 5, 25, 100].map(FocusBadge.hours)
         + [3, 7, 14, 30].map(FocusBadge.streak)
+        + [.christmas2026]
 }
 
 struct FocusAwards {
@@ -100,6 +119,7 @@ struct FocusAwards {
                 case .sessions(let milestone): reached = session.id == milestone.rawValue
                 case .hours(let threshold): reached = seconds >= Double(threshold) * 3_600
                 case .streak(let threshold): reached = longestStreak >= threshold
+                case .christmas2026: reached = day == FocusBadge.christmasDay
                 }
                 if reached {
                     earned[badge] = session
@@ -123,6 +143,14 @@ struct FocusAwards {
 
     func session(for badge: FocusBadge) -> FocusSession? {
         earningSessions[badge]
+    }
+
+    var collection: [FocusBadge] {
+        // Retire an unearned challenge once the window closes. Earned editions stay on display.
+        if !isEarned(.christmas2026), FocusHistory.day(for: .now) > FocusBadge.christmasDay {
+            return FocusBadge.all.filter { $0 != .christmas2026 }
+        }
+        return FocusBadge.all
     }
 
     func badges(for session: FocusSession) -> [FocusBadge] {

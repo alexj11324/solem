@@ -112,6 +112,10 @@ struct TimerHomeView: View {
                 break
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            // An idle timer has no ticks to refresh daily streaks and limited editions at midnight.
+            store.objectWillChange.send()
+        }
     }
 
     private var timerFace: some View {

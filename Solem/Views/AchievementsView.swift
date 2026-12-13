@@ -24,7 +24,7 @@ private struct AchievementList: View {
 
     private var goals: [AwardGoal] {
         FocusBadge.all.filter { !awards.isEarned($0) }
-            .map { AwardGoal(badge: $0, sessions: total, hours: awards.hours, streak: streak) }
+            .compactMap { AwardGoal(badge: $0, sessions: total, hours: awards.hours, streak: streak) }
             .sorted { $0.fraction > $1.fraction }
     }
 
@@ -42,9 +42,18 @@ private struct AchievementList: View {
                         summary(next.badge, heading: "Up Next", subtitle: next.label, link: "Show All")
                     }
                     .buttonStyle(.plain)
-                } else if let latest = awards.latest {
+                } else if let latest = awards.latest, awards.collection.allSatisfy(awards.isEarned) {
                     Button { chosenAward = latest } label: {
                         summary(latest, heading: "Latest Award", subtitle: "Collection complete", link: "View")
+                    }
+                    .buttonStyle(.plain)
+                }
+                if awards.collection.contains(.christmas2026) {
+                    let earned = awards.isEarned(.christmas2026)
+                    Button { chosenAward = .christmas2026 } label: {
+                        summary(.christmas2026, heading: "Limited Edition",
+                                subtitle: earned ? "Earned Dec 25, 2026" : "Dec 25, 2026",
+                                link: earned ? "View" : "Preview")
                     }
                     .buttonStyle(.plain)
                 }
@@ -264,7 +273,7 @@ struct AwardGoal {
     let label: String
     let shortProgress: String
 
-    init(badge: FocusBadge, sessions: Int, hours: Double, streak: Int) {
+    init?(badge: FocusBadge, sessions: Int, hours: Double, streak: Int) {
         self.badge = badge
         switch badge {
         case .sessions(let goal):
@@ -279,6 +288,8 @@ struct AwardGoal {
             fraction = Double(streak) / Double(goal)
             label = "\(streak) of \(goal) days"
             shortProgress = "\(streak) of \(goal)"
+        case .christmas2026:
+            return nil
         }
     }
 }
@@ -308,11 +319,12 @@ extension FocusBadge: Identifiable {
         case streak = "Daily streak"
     }
 
-    var series: Series {
+    var series: Series? {
         switch self {
         case .sessions: .sessions
         case .hours: .hours
         case .streak: .streak
+        case .christmas2026: nil
         }
     }
 
@@ -321,6 +333,7 @@ extension FocusBadge: Identifiable {
         case .sessions(let milestone): milestone.title
         case .hours(let n): n == 1 ? "1 hour of focus" : "\(n) hours of focus"
         case .streak(let n): "\(n)-day streak"
+        case .christmas2026: "Christmas 2026"
         }
     }
 
@@ -329,6 +342,7 @@ extension FocusBadge: Identifiable {
         case .sessions(let milestone): milestone.rawValue.formatted()
         case .hours(let n): "\(n) hr"
         case .streak(let n): "\(n) days"
+        case .christmas2026: title
         }
     }
 
@@ -349,6 +363,7 @@ extension FocusBadge: Identifiable {
         case .streak(7): (.streakSeven, .streakSevenOutline)
         case .streak(14): (.streakFourteen, .streakFourteenOutline)
         case .streak(30): (.streakThirty, .streakThirtyOutline)
+        case .christmas2026: (.christmas2026, .christmas2026Outline)
         default: nil
         }
     }

@@ -87,6 +87,9 @@ struct AwardDetailView: View {
         case .streak(let n):
             earned ? "You earned this award by focusing for \(n) days in a row."
                    : "Complete a focus session each day for \(n) days in a row."
+        case .christmas2026:
+            earned ? "You made time for yourself on Christmas Day."
+                   : "Finish one focus session on December 25, 2026 to earn this limited edition award."
         }
     }
 }
@@ -104,6 +107,8 @@ private struct TurnableAward: View {
     @State private var returnStart: Date?
     @GestureState private var touching = false
 
+    private var showsEnamel: Bool { earned || badge == .christmas2026 }
+
     var body: some View {
         ZStack {
             if let faces {
@@ -116,7 +121,7 @@ private struct TurnableAward: View {
                         }
                 }
             } else {
-                BadgeArtwork(badge: badge, session: session, earned: earned, size: side)
+                BadgeArtwork(badge: badge, session: session, earned: showsEnamel, size: side)
             }
         }
         .frame(width: side, height: side)
@@ -133,7 +138,7 @@ private struct TurnableAward: View {
         }
         .onChange(of: earned, initial: true) {
             guard let front = render(obverse), let back = render(reverse) else { return }
-            let relief = earned ? badge.artwork.map { UIImage(resource: $0.outline) } : nil
+            let relief = showsEnamel ? badge.artwork.map { UIImage(resource: $0.outline) } : nil
             faces = (front, back, relief)
         }
         .onChange(of: touching) {
@@ -199,10 +204,10 @@ private struct TurnableAward: View {
 
     private var obverse: some View {
         ZStack {
-            if !earned {
+            if !showsEnamel {
                 Color(white: 0.07).mask(silhouette)
             }
-            BadgeArtwork(badge: badge, session: session, earned: earned, size: 320)
+            BadgeArtwork(badge: badge, session: session, earned: showsEnamel, size: 320)
         }
     }
 
@@ -242,7 +247,10 @@ private struct TurnableAward: View {
 
     private var inscription: String {
         if let session {
-            return "Earned on\n\(session.end.formatted(date: .long, time: .omitted))"
+            return "Earned on\n\(session.awardDate(.long))"
+        }
+        if badge == .christmas2026 {
+            return "Limited Edition\nChristmas 2026"
         }
         return earned ? "Solem\n\(badge.title)" : "Locked\n\(badge.title)"
     }

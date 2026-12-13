@@ -108,7 +108,7 @@ private struct FocusCard: View {
     }
 
     private var date: String {
-        session.end.formatted(date: .abbreviated, time: .omitted)
+        badge == nil ? session.end.formatted(date: .abbreviated, time: .omitted) : session.awardDate(.abbreviated)
     }
 
     var description: String {
