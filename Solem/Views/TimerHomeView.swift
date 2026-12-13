@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct TimerHomeView: View {
     @EnvironmentObject private var store: TimerStore
@@ -10,14 +11,12 @@ struct TimerHomeView: View {
     @Namespace private var focusActions
     @State private var exitPrompt: FocusExitPrompt?
     @State private var isEditingFocus = false
-    @State private var focusMinutes = 25
+    @State private var rulerPosition: CGFloat = 25
     @State private var dragOrigin: Int?
-    @State private var rulerOffset: CGFloat = 0
     @GestureState private var isDraggingCountdown = false
-    @GestureState private var isDraggingRuler = false
-    private let tickSpacing: CGFloat = 10
 
     private var theme: SolemTheme { store.effectiveTheme }
+    private var focusMinutes: Int { FocusRulerScrollView.minutes(at: rulerPosition) }
 
     var body: some View {
         ZStack {
@@ -90,7 +89,7 @@ struct TimerHomeView: View {
         .onChange(of: store.completedSession?.id) {
             if store.completedSession != nil { exitPrompt = nil }
         }
-        .onChange(of: isDraggingCountdown || isDraggingRuler) { _, isDragging in
+        .onChange(of: isDraggingCountdown) { _, isDragging in
             if !isDragging { snap() }
         }
         .sheet(isPresented: $isShowingSettings) {
@@ -209,9 +208,8 @@ struct TimerHomeView: View {
 
     private func beginEditing() {
         guard !isEditingFocus else { return }
-        focusMinutes = store.settings.focusMinutes
+        rulerPosition = CGFloat(store.settings.focusMinutes)
         dragOrigin = nil
-        rulerOffset = 0
         isEditingFocus = true
     }
 
@@ -222,32 +220,32 @@ struct TimerHomeView: View {
     private func scrub(_ translation: CGFloat) {
         let origin = dragOrigin ?? focusMinutes
         dragOrigin = origin
-        let position = min(CGFloat(PomodoroSettings.focusRange.upperBound),
-                           max(0, CGFloat(origin) - translation / tickSpacing))
-        let minimum = CGFloat(PomodoroSettings.focusRange.lowerBound)
-        focusMinutes = position < minimum / 2 ? PomodoroSettings.unlimited : Int(max(minimum, position.rounded()))
-        rulerOffset = (CGFloat(focusMinutes) - position) * tickSpacing
+        rulerPosition = min(CGFloat(PomodoroSettings.focusRange.upperBound),
+                            max(0, CGFloat(origin) - translation / FocusRulerScrollView.tickSpacing))
     }
 
     private func snap() {
         guard dragOrigin != nil else { return }
         dragOrigin = nil
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.12)) { rulerOffset = 0 }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.12)) {
+            rulerPosition = CGFloat(focusMinutes)
+        }
     }
 
     private func step(_ delta: Int) {
-        focusMinutes = PomodoroSettings.adjustedFocus(focusMinutes, by: delta)
+        rulerPosition = CGFloat(PomodoroSettings.adjustedFocus(focusMinutes, by: delta))
     }
 
     private var minuteRuler: some View {
         Canvas { context, size in
+            let tickSpacing = FocusRulerScrollView.tickSpacing
             let center = size.width / 2
             let ticks = Int(ceil(center / tickSpacing)) + 3
             let lower = max(0, focusMinutes - ticks)
             let upper = min(PomodoroSettings.focusRange.upperBound, focusMinutes + ticks)
             for minute in lower...upper {
                 if minute > 0 && minute < PomodoroSettings.focusRange.lowerBound { continue }
-                let x = center + CGFloat(minute - focusMinutes) * tickSpacing + rulerOffset
+                let x = center + (CGFloat(minute) - rulerPosition) * tickSpacing
                 let major = minute.isMultiple(of: 5)
                 let rect = CGRect(x: x - 0.75, y: 6, width: 1.5, height: major ? 20 : 10)
                 context.fill(Path(roundedRect: rect, cornerRadius: 0.75),
@@ -265,11 +263,11 @@ struct TimerHomeView: View {
         .frame(height: 52)
         .mask(LinearGradient(colors: [.clear, .black, .black, .black, .black, .black, .clear],
                              startPoint: .leading, endPoint: .trailing))
-        .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 0)
-            .updating($isDraggingRuler) { _, isDragging, _ in isDragging = true }
-            .onChanged { scrub($0.translation.width) }
-            .onEnded { _ in snap() })
+        .overlay {
+            GeometryReader { geometry in
+                FocusRulerScrollView(position: $rulerPosition, viewportSize: geometry.size, reduceMotion: reduceMotion)
+            }
+        }
         .accessibilityRepresentation {
             // The first stop is unlimited. The next stop is the shortest timed session.
             let range = PomodoroSettings.focusRange
@@ -277,7 +275,7 @@ struct TimerHomeView: View {
                 get: { focusMinutes == PomodoroSettings.unlimited ? 0 : Double(focusMinutes - range.lowerBound + 1) },
                 set: { value in
                     let stop = Int(value.rounded())
-                    focusMinutes = stop == 0 ? PomodoroSettings.unlimited : range.lowerBound + stop - 1
+                    rulerPosition = CGFloat(stop == 0 ? PomodoroSettings.unlimited : range.lowerBound + stop - 1)
                 }
             )
             Slider(value: position, in: 0...Double(range.count), step: 1) {
@@ -387,5 +385,138 @@ struct TimerHomeView: View {
                 .contentShape(Rectangle())
         }
         .focusSource(.giveUp, in: focusActions)
+    }
+}
+
+private struct FocusRulerScrollView: UIViewRepresentable {
+    static let tickSpacing: CGFloat = 10
+
+    @Binding var position: CGFloat
+    var viewportSize: CGSize
+    var reduceMotion: Bool
+
+    static func minutes(at position: CGFloat) -> Int {
+        let range = PomodoroSettings.focusRange
+        if position < CGFloat(range.lowerBound) / 2 {
+            return PomodoroSettings.unlimited
+        }
+        return min(range.upperBound, max(range.lowerBound, Int(position.rounded())))
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(position: $position)
+    }
+
+    func makeUIView(context: Context) -> UIScrollView {
+        let scrollView = UIScrollView()
+        scrollView.contentInsetAdjustmentBehavior = .never
+        scrollView.showsHorizontalScrollIndicator = false
+        scrollView.showsVerticalScrollIndicator = false
+        scrollView.scrollsToTop = false
+        scrollView.decelerationRate = .fast
+        scrollView.semanticContentAttribute = .forceLeftToRight
+        scrollView.accessibilityElementsHidden = true
+        scrollView.addGestureRecognizer(UITapGestureRecognizer(
+            target: context.coordinator, action: #selector(Coordinator.settleAfterTap(_:))
+        ))
+        scrollView.delegate = context.coordinator
+        return scrollView
+    }
+
+    func updateUIView(_ scrollView: UIScrollView, context: Context) {
+        context.coordinator.update(scrollView, position: $position, viewportSize: viewportSize, reduceMotion: reduceMotion)
+    }
+
+    final class Coordinator: NSObject, UIScrollViewDelegate {
+        private var position: Binding<CGFloat>
+        private var lastPublishedPosition: CGFloat?
+        private var isUpdating = false
+        private var reduceMotion = false
+
+        init(position: Binding<CGFloat>) {
+            self.position = position
+        }
+
+        func update(_ scrollView: UIScrollView, position: Binding<CGFloat>, viewportSize: CGSize, reduceMotion: Bool) {
+            self.position = position
+            self.reduceMotion = reduceMotion
+            let requestedPosition = position.wrappedValue
+            let contentSize = CGSize(
+                width: viewportSize.width + CGFloat(PomodoroSettings.focusRange.upperBound) * FocusRulerScrollView.tickSpacing,
+                height: viewportSize.height
+            )
+
+            // A scroll update already rendered by SwiftUI must leave UIKit's momentum alone.
+            isUpdating = true
+            defer { isUpdating = false }
+            let allowsBounce = !reduceMotion
+            if scrollView.bounces != allowsBounce {
+                scrollView.bounces = allowsBounce
+            }
+            let isResize = scrollView.contentSize != contentSize
+            if isResize {
+                scrollView.contentSize = contentSize
+            }
+            let hasNewPosition = requestedPosition != lastPublishedPosition
+            if hasNewPosition {
+                if #available(iOS 17.4, *), scrollView.isDecelerating {
+                    scrollView.stopScrollingAndZooming()
+                }
+            }
+            if hasNewPosition || isResize {
+                scrollView.setContentOffset(offset(for: requestedPosition), animated: false)
+                lastPublishedPosition = requestedPosition
+            }
+        }
+
+        func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            // A step or countdown scrub can arrive before SwiftUI updates the scroll view.
+            guard !isUpdating, position.wrappedValue == lastPublishedPosition else { return }
+            let currentPosition = scrollView.contentOffset.x / FocusRulerScrollView.tickSpacing
+            guard currentPosition != lastPublishedPosition else { return }
+            lastPublishedPosition = currentPosition
+            position.wrappedValue = currentPosition
+        }
+
+        func scrollViewWillEndDragging(
+            _ scrollView: UIScrollView,
+            withVelocity velocity: CGPoint,
+            targetContentOffset: UnsafeMutablePointer<CGPoint>
+        ) {
+            let projected = reduceMotion ? scrollView.contentOffset : targetContentOffset.pointee
+            targetContentOffset.pointee = snappedOffset(for: projected)
+        }
+
+        func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+            if reduceMotion || !decelerate {
+                settle(scrollView, animated: !reduceMotion)
+            }
+        }
+
+        func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+            guard !isUpdating, !scrollView.isTracking else { return }
+            settle(scrollView, animated: false)
+        }
+
+        @objc func settleAfterTap(_ gesture: UITapGestureRecognizer) {
+            // A tap can catch the ruler between ticks without starting a second drag.
+            guard let scrollView = gesture.view as? UIScrollView else { return }
+            settle(scrollView, animated: !reduceMotion)
+        }
+
+        private func settle(_ scrollView: UIScrollView, animated: Bool) {
+            let target = snappedOffset(for: scrollView.contentOffset)
+            guard target != scrollView.contentOffset else { return }
+            scrollView.setContentOffset(target, animated: animated)
+        }
+
+        private func snappedOffset(for offset: CGPoint) -> CGPoint {
+            let position = offset.x / FocusRulerScrollView.tickSpacing
+            return self.offset(for: CGFloat(FocusRulerScrollView.minutes(at: position)))
+        }
+
+        private func offset(for position: CGFloat) -> CGPoint {
+            CGPoint(x: position * FocusRulerScrollView.tickSpacing, y: 0)
+        }
     }
 }
