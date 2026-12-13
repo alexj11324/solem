@@ -102,7 +102,7 @@ struct SettingsView: View {
                         divider
                         preference("Keep screen on", symbol: "display", value: $store.settings.keepScreenOnDuringFocus)
                     }
-                    Text("Auto-start begins one timed focus session when a break ends. Unlimited focus always starts manually.")
+                    Text("Starts a timed session when your break ends.")
                         .font(.footnote)
                         .foregroundStyle(.primary.opacity(0.66))
                         .padding(.horizontal, 14)
@@ -273,7 +273,7 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var autoStartPreference: some View {
-        let title = "Auto-start focus after breaks"
+        let title = "Auto-start focus sessions"
         let symbol = "bolt.fill"
         if store.canUse(.autoStart) {
             preference(title, symbol: symbol, value: $store.settings.autoStartFocus)

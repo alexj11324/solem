@@ -39,7 +39,7 @@ struct PricingView: View {
                                           price: priceLabel(for: annual))
                                 .padding(.bottom, 14)
                         }
-                        if !loading, !themes.isEmpty {
+                        if pro.isPro, !themes.isEmpty {
                             ThemeLibraryPreview(themes: themes, isCovered: pro.isTransacting, page: $previewPage)
                                 .id(catalogRevision)
                                 .frame(height: min(264, max(112, proxy.size.height * 0.19)))
@@ -358,55 +358,47 @@ private struct FeatureComparison: View {
         let total = SolemTheme.allCases.count
         let free = total - ContentCatalog.proThemes(in: catalog).count
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("What’s included")
-                    .font(.title2.bold())
-                    .accessibilityAddTraits(.isHeader)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if !typeSize.isAccessibilitySize {
+            if !typeSize.isAccessibilitySize {
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
                     Text("Free").frame(width: 56)
                     Text("Pro").frame(width: 56)
                 }
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.bottom, 12)
             }
-            .font(.headline)
-            .padding(.bottom, 12)
             Divider()
-            row(Text("Timer themes"), free: Text("\(free)"), pro: Text("\(total)"))
-            row(Text("Automatic breaks"), feature: .intervals,
-                detail: Text("Turn them on for sessions of 45 minutes or more."))
-            row(Text("Track time by project"), feature: .projectInsights,
-                detail: Text("Compare this week’s focus time with last week’s."))
-            row(Text("Start a new timer after a break"), feature: .autoStart,
-                detail: Text("Choose whether it starts automatically."))
-            row(Text("Monthly and yearly totals"), feature: .advancedStats)
-            Text("Focus with or without a time limit. Both plans include breaks, tags, daily and weekly totals, awards and widgets.")
-                .font(.subheadline)
-                .foregroundStyle(.primary.opacity(0.66))
-                .padding(.top, 14)
+            if free < total {
+                row(Text("Timer Themes"), free: Text("\(free)"), pro: Text("\(total)"))
+            }
+            featureRow(Text("Auto-Start Focus"), isProOnly: ContentCatalog.requiresPro(.autoStart, in: catalog))
+            if ContentCatalog.requiresPro(.intervals, in: catalog) {
+                featureRow(Text("Focus Intervals"))
+            }
+            if ContentCatalog.requiresPro(.projectInsights, in: catalog) {
+                featureRow(Text("Custom Projects"))
+                featureRow(Text("Weekly Comparison"))
+            }
+            if ContentCatalog.requiresPro(.advancedStats, in: catalog) {
+                featureRow(Text("Advanced Statistics"))
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func row(_ title: Text, feature: CatalogFeature, detail: Text? = nil) -> some View {
-        let requiresPro = ContentCatalog.requiresPro(feature, in: catalog)
-        return row(title, free: requiresPro ? Text("Not included") : Text("Included"),
-                   pro: Text("Included"), isProOnly: requiresPro, detail: detail)
+    private func featureRow(_ title: Text, isProOnly: Bool = true) -> some View {
+        row(title, free: isProOnly ? Text("Not included") : Text("Included"),
+            pro: Text("Included"), isProOnly: isProOnly)
     }
 
-    private func row(_ title: Text, free: Text, pro: Text, isProOnly: Bool? = nil, detail: Text? = nil) -> some View {
-        let label = detail.map { Text("\(title). \($0)") } ?? Text("\(title).")
+    private func row(_ title: Text, free: Text, pro: Text, isProOnly: Bool? = nil) -> some View {
         let vertical = typeSize.isAccessibilitySize
         let layout = vertical ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
                               : AnyLayout(HStackLayout(spacing: 8))
         return VStack(spacing: 0) {
             layout {
-                VStack(alignment: .leading, spacing: 3) {
-                    title
-                    if let detail {
-                        detail.font(.subheadline).foregroundStyle(.primary.opacity(0.66))
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                title.frame(maxWidth: .infinity, alignment: .leading)
                 if vertical {
                     if let isProOnly {
                         Text(isProOnly ? "Pro only" : "Included in both").font(.subheadline)
@@ -423,7 +415,7 @@ private struct FeatureComparison: View {
             }
             .padding(.vertical, 12)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("\(label) Free, \(free). Pro, \(pro)."))
+            .accessibilityLabel(Text("\(title). Free, \(free). Pro, \(pro)."))
             Divider()
         }
     }
