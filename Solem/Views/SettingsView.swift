@@ -78,12 +78,20 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 14)
                 }
-                settingsGroup("Preferences") {
-                    preference("Auto-start breaks", symbol: "cup.and.saucer", value: $store.settings.autoStartBreaks)
-                    divider
-                    preference("Auto-start focus", symbol: "bolt.fill", value: $store.settings.autoStartFocus)
-                    divider
-                    preference("Sound & haptics", symbol: "speaker.wave.2.fill", value: $store.settings.soundAndHaptics)
+                VStack(alignment: .leading, spacing: 8) {
+                    settingsGroup("Preferences") {
+                        preference("Auto-start breaks", symbol: "cup.and.saucer", value: $store.settings.autoStartBreaks)
+                        divider
+                        preference("Auto-start focus", symbol: "bolt.fill", value: $store.settings.autoStartFocus)
+                        divider
+                        preference("Sound & haptics", symbol: "speaker.wave.2.fill", value: $store.settings.soundAndHaptics)
+                        divider
+                        preference("Keep screen on", symbol: "display", value: $store.settings.keepScreenOnDuringFocus)
+                    }
+                    Text("Prevents auto-lock while a focus session is running.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 14)
                 }
             }
             .padding(.horizontal, 18)

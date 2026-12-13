@@ -237,8 +237,25 @@ struct PomodoroSettings: Codable, Equatable {
     var autoStartFocus = false
     var soundAndHaptics = true
     var theme = SolemTheme.simplexNoise
+    var keepScreenOnDuringFocus = true
 
     static let defaults = PomodoroSettings()
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        focusMinutes = try values.decode(Int.self, forKey: .focusMinutes)
+        shortBreakMinutes = try values.decode(Int.self, forKey: .shortBreakMinutes)
+        longBreakMinutes = try values.decode(Int.self, forKey: .longBreakMinutes)
+        sessionsBeforeLongBreak = try values.decode(Int.self, forKey: .sessionsBeforeLongBreak)
+        autoStartBreaks = try values.decode(Bool.self, forKey: .autoStartBreaks)
+        autoStartFocus = try values.decode(Bool.self, forKey: .autoStartFocus)
+        soundAndHaptics = try values.decode(Bool.self, forKey: .soundAndHaptics)
+        theme = try values.decode(SolemTheme.self, forKey: .theme)
+        keepScreenOnDuringFocus = try values.decodeIfPresent(Bool.self, forKey: .keepScreenOnDuringFocus)
+            ?? Self.defaults.keepScreenOnDuringFocus
+    }
 }
 
 struct TimerSnapshot: Codable {

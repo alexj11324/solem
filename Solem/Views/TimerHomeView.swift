@@ -102,15 +102,8 @@ struct TimerHomeView: View {
             isEditingFocus = false
             store.openTimerURL(url)
         }
-        .onChange(of: scenePhase) { _, newPhase in
-            switch newPhase {
-            case .active:
-                store.didBecomeActive()
-            case .inactive, .background:
-                store.persistNow()
-            @unknown default:
-                break
-            }
+        .onChange(of: scenePhase, initial: true) { _, newPhase in
+            store.updateSceneActivity(isActive: newPhase == .active)
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             // An idle timer has no ticks to refresh daily streaks and limited editions at midnight.

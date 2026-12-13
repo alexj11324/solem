@@ -22,6 +22,7 @@ final class TimerStore: ObservableObject {
             if !hasStarted && !isRunning {
                 remaining = mode.duration(using: settings)
             }
+            updateIdleTimer()
             persistNow()
         }
     }
@@ -32,6 +33,7 @@ final class TimerStore: ObservableObject {
     private var endDate: Date?
     private var completionNoticeToken = UUID()
     private var ticker: Timer?
+    private var isSceneActive = false
     private let settingsKey = "solem.settings.v1"
     private var archiveLoaded = false
     private let completionNotificationID = "solem.sessionCompletion"
@@ -147,9 +149,16 @@ final class TimerStore: ObservableObject {
         tick()
     }
 
-    func didBecomeActive() {
-        refreshFromClock()
-        surfaces.syncActivity(display)
+    func updateSceneActivity(isActive: Bool) {
+        isSceneActive = isActive
+        if isActive {
+            refreshFromClock()
+            updateIdleTimer()
+            surfaces.syncActivity(display)
+        } else {
+            updateIdleTimer()
+            persistNow()
+        }
     }
 
     @MainActor func useCatalog(_ catalog: ContentCatalog) {
@@ -234,7 +243,8 @@ final class TimerStore: ObservableObject {
     }
 
     private func updateIdleTimer() {
-        UIApplication.shared.isIdleTimerDisabled = isRunning
+        UIApplication.shared.isIdleTimerDisabled = isSceneActive && mode == .focus && isRunning
+            && settings.keepScreenOnDuringFocus
     }
 
     private func startTicker() {
