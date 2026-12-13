@@ -77,17 +77,28 @@ extension TimerDisplay {
 
 struct RemainingTicks: View {
     let interval: ClosedRange<Date>
+    private let count = 40
 
     var body: some View {
-        ProgressView(timerInterval: interval, countsDown: true)
-            .labelsHidden()
-            .scaleEffect(x: 1, y: 2.5)
-            .frame(height: 12)
-            .mask {
-                HStack(spacing: 3) {
-                    ForEach(0..<40) { _ in Capsule() }
-                }
+        let step = interval.upperBound.timeIntervalSince(interval.lowerBound) / Double(count)
+        HStack(spacing: 3) {
+            ForEach(0..<count, id: \.self) { index in
+                // Let the system clock retire each mark at its own boundary, even
+                // when the app is suspended. Clip away the native bar's round caps.
+                let end = interval.upperBound.addingTimeInterval(-Double(index) * step)
+                let start = end.addingTimeInterval(-0.01)
+                Color.primary.opacity(0.16)
+                    .overlay {
+                        ProgressView(timerInterval: start...end, countsDown: true)
+                            .labelsHidden()
+                            .scaleEffect(x: 3, y: 4)
+                    }
+                    .clipShape(.rect(cornerRadius: 1.4))
             }
+        }
+        .frame(height: 10)
+        .padding(.vertical, 1)
+        .accessibilityHidden(true)
     }
 }
 
