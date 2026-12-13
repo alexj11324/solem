@@ -448,11 +448,9 @@ private struct FeatureComparison: View {
             }
             featureRow("Focus stats", symbol: "chart.bar", isProOnly: false)
             featureRow("Badges", symbol: "medal", isProOnly: false)
-            featureRow("Auto-start after breaks", symbol: "bolt",
-                       isProOnly: ContentCatalog.requiresPro(.autoStart, in: catalog))
-            if ContentCatalog.requiresPro(.intervals, in: catalog) {
-                featureRow("Focus & break cycles", symbol: "cup.and.saucer")
-            }
+            featureRow("iCloud sync", symbol: "icloud", isProOnly: false)
+            featureRow("Apple Health", symbol: "heart", isProOnly: false)
+            featureRow("Auto-repeat", symbol: "repeat", isProOnly: false)
             if customTags {
                 featureRow("Custom tags", symbol: "tag")
                 featureRow("Peak focus hours", symbol: "clock")
@@ -615,7 +613,7 @@ private struct ThemeLibraryPreview: View {
                     let theme = themes[index]
                     ThemePreview(theme: theme, isCovered: isCovered || index != page)
                         .overlay {
-                            GlassCountdown(seconds: PomodoroSettings.defaults.focusMinutes * 60,
+                            GlassCountdown(seconds: FocusSettings.defaults.focusMinutes * 60,
                                            width: min(height * 0.86, geometry.size.width * 0.57, 224),
                                            theme: theme)
                                 .offset(y: themes.count > 1 ? -9 : 0)

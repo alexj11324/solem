@@ -117,7 +117,7 @@ private struct TurnableAward: View {
     private struct FaceInput: Equatable {
         let badge: FocusBadge
         let earned: Bool
-        let sessionID: Int?
+        let sessionID: String?
         let revision: String?
     }
 

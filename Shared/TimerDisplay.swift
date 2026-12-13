@@ -16,19 +16,17 @@ struct TimerDisplay: Codable, Hashable {
     // Snapshots and Live Activities created before theme sync omit this field.
     let theme: SolemTheme?
     var catalogRevision: String?
-    var isIntervalSession: Bool?
 
     static let kind = "SolemTimer"
-    static let presets = [15, 25, 50, PomodoroSettings.unlimited]
+    static let presets = [15, 25, 50, FocusSettings.unlimited]
     static let initial = TimerDisplay(
         mode: .focus,
-        clock: .ready(seconds: PomodoroSettings.defaults.focusMinutes * 60),
-        theme: PomodoroSettings.defaults.theme
+        clock: .ready(seconds: FocusSettings.defaults.focusMinutes * 60),
+        theme: FocusSettings.defaults.theme
     )
 
     var completed: TimerDisplay {
-        TimerDisplay(mode: mode, clock: .complete, theme: theme, catalogRevision: catalogRevision,
-                     isIntervalSession: isIntervalSession)
+        TimerDisplay(mode: mode, clock: .complete, theme: theme, catalogRevision: catalogRevision)
     }
 
     static var sharedURL: URL? {
@@ -43,7 +41,7 @@ struct TimerDisplay: Codable, Hashable {
 
     var sessionTitle: String {
         if case .complete = clock, mode != .focus { return "Time to focus" }
-        return isIntervalSession == true ? "Intervals" : mode.title
+        return mode.title
     }
 
     var title: String {

@@ -271,7 +271,7 @@ private struct TimerWidgetView: View {
                 if let url = URL(string: "solem://focus/\(minutes)") {
                     Link(destination: url) {
                         Group {
-                            if minutes == PomodoroSettings.unlimited {
+                            if minutes == FocusSettings.unlimited {
                                 Image(systemName: "infinity")
                             } else {
                                 Text(verbatim: "\(minutes)m")

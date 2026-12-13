@@ -11,7 +11,6 @@ struct TimerHomeView: View {
     @State private var preferredBadge: FocusBadge?
     @Namespace private var focusActions
     @State private var exitPrompt: FocusExitPrompt?
-    @State private var intervalSheet: IntervalSheet.Context?
     @State private var isEditingFocus = false
     @State private var rulerPosition: CGFloat = 25
     @State private var dragOrigin: Int?
@@ -19,10 +18,6 @@ struct TimerHomeView: View {
 
     private var theme: SolemTheme { store.effectiveTheme }
     private var focusMinutes: Int { FocusRulerScrollView.minutes(at: rulerPosition) }
-    private var intervalProgress: IntervalProgress? {
-        store.intervalPlan.map { IntervalProgress(plan: $0, seconds: store.totalRemaining) }
-    }
-
     var body: some View {
         ZStack {
             // Keep the last rendered frame available when a break ends.
@@ -30,20 +25,18 @@ struct TimerHomeView: View {
                 theme: theme,
                 reduceMotion: reduceMotion,
                 isAnimating: store.mode == .focus && scenePhase == .active
-                    && !isShowingSettings && sharedSession == nil && intervalSheet == nil && tagSheet == nil
+                    && !isShowingSettings && sharedSession == nil && tagSheet == nil
             )
             .ignoresSafeArea()
             .accessibilityHidden(true)
 
             if store.mode != .focus && store.completedSession == nil {
-                let last = store.history.sessions.last
+                let last = store.breakSession
                 BreakTimerView(
                     title: status ?? store.mode.title,
                     secondsRemaining: max(0, Int(store.remaining.rounded(.up))),
                     isRunning: store.isRunning,
                     hasStarted: store.hasStarted,
-                    intervalProgress: intervalProgress,
-                    onIntervals: { intervalSheet = .active },
                     onToggle: store.toggleRunning,
                     onSkip: store.finishBreak,
                     onShare: last.map { session in
@@ -68,12 +61,6 @@ struct TimerHomeView: View {
                     .controlSize(.large)
                     .padding(.leading, 22)
                     .padding(.top, 10)
-            } else if store.mode == .focus, store.hasStarted, store.countUpStart == nil,
-               store.intervalPlan != nil || store.remaining >= TimeInterval(IntervalPreset.pomodoro.minimumMinutes * 60) {
-                intervalsButton
-                    .controlSize(.large)
-                    .padding(.leading, 22)
-                    .padding(.top, 10)
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -93,7 +80,7 @@ struct TimerHomeView: View {
                 .padding(.top, 10)
             }
         }
-        .animation(reduceMotion || store.intervalPlan != nil ? nil : .easeOut(duration: 0.18), value: isEditingFocus)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isEditingFocus)
         .foregroundStyle(theme.timerForeground)
         .overlay {
             if let session = store.completedSession {
@@ -116,7 +103,6 @@ struct TimerHomeView: View {
         .onChange(of: store.completedSession?.id) {
             if store.completedSession != nil {
                 exitPrompt = nil
-                intervalSheet = nil
             }
         }
         .onChange(of: isDraggingCountdown) { _, isDragging in
@@ -130,11 +116,6 @@ struct TimerHomeView: View {
         .sheet(item: $tagSheet) { target in
             FocusTagSheet(target: target)
         }
-        .sheet(item: $intervalSheet) { context in
-            IntervalSheet(context: context) {
-                isEditingFocus = false
-            }
-        }
         .sheet(item: $sharedSession) { session in
             FocusShareView(session: session, history: store.history,
                            badges: store.awards.badges(for: session), preferred: preferredBadge)
@@ -143,7 +124,6 @@ struct TimerHomeView: View {
             sharedSession = nil
             tagSheet = nil
             isShowingSettings = false
-            intervalSheet = nil
             isEditingFocus = false
             store.openTimerURL(url)
         }
@@ -164,7 +144,9 @@ struct TimerHomeView: View {
                 let title = VStack(spacing: 4) {
                     Text(status)
                         .font(.headline)
-                    intervalProgress
+                    if store.repeats && !isEditingFocus {
+                        Label("Auto-repeat", systemImage: "repeat").font(.subheadline)
+                    }
                 }
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 16)
@@ -193,10 +175,6 @@ struct TimerHomeView: View {
                 durationEditor
                     .frame(width: width)
                     .position(x: geometry.size.width / 2, y: controlTop + 98)
-                if focusMinutes != PomodoroSettings.unlimited {
-                    intervalsButton
-                        .position(x: geometry.size.width / 2, y: controlTop + 212)
-                }
             } else {
                 controls
                     .font(.title2.weight(.semibold))
@@ -207,11 +185,11 @@ struct TimerHomeView: View {
 
     private var status: String? {
         if isEditingFocus {
-            return focusMinutes == PomodoroSettings.unlimited ? "Unlimited focus" : "Focus duration"
+            return focusMinutes == FocusSettings.unlimited ? "Unlimited focus" : "Focus duration"
         }
         if store.countUpStart != nil { return "Unlimited focus" }
         if store.hasStarted && !store.isRunning { return "\(store.mode.title) paused" }
-        if store.mode == .focus && !store.hasStarted { return nil }
+        if store.mode == .focus && !store.hasStarted && !store.repeats { return nil }
         return store.mode.title
     }
 
@@ -242,33 +220,6 @@ struct TimerHomeView: View {
         .accessibilityIdentifier("focusTag")
     }
 
-    private var intervalsButton: some View {
-        let locked = store.intervalPlan == nil && !store.canUse(.intervals)
-        return Button {
-            intervalSheet = store.intervalPlan == nil
-                ? .setup(minutes: isEditingFocus ? focusMinutes : nil)
-                : .active
-        } label: {
-            HStack(spacing: 7) {
-                Image(systemName: "timer")
-                Text("Focus & break cycles")
-                if locked {
-                    Text("Pro")
-                        .font(.caption.weight(.bold))
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(theme.timerBackground.opacity(0.26), in: Capsule())
-                }
-            }
-            .font(.body.weight(.medium))
-            .frame(minHeight: isEditingFocus ? 44 : 30)
-            .contentShape(Rectangle())
-        }
-        .timerButtonStyle(theme: theme)
-        .accessibilityLabel(locked ? "Focus & break cycles, Solem Pro" : "Focus & break cycles")
-        .accessibilityIdentifier("intervals")
-    }
-
     @ViewBuilder
     private func countdown(width: CGFloat) -> some View {
         if let start = store.countUpStart {
@@ -278,7 +229,7 @@ struct TimerHomeView: View {
             }
         } else if store.mode == .focus && !store.hasStarted {
             let minutes = isEditingFocus ? focusMinutes : store.settings.focusMinutes
-            GlassCountdown(seconds: minutes * 60, isUnlimited: minutes == PomodoroSettings.unlimited,
+            GlassCountdown(seconds: minutes * 60, isUnlimited: minutes == FocusSettings.unlimited,
                            width: width, theme: theme)
                 .contentShape(Rectangle())
                 .onTapGesture { beginEditing() }
@@ -315,13 +266,13 @@ struct TimerHomeView: View {
     }
 
     private func durationLabel(_ minutes: Int) -> String {
-        minutes == PomodoroSettings.unlimited ? "Unlimited" : "\(minutes) minutes"
+        minutes == FocusSettings.unlimited ? "Unlimited" : "\(minutes) minutes"
     }
 
     private func scrub(_ translation: CGFloat) {
         let origin = dragOrigin ?? focusMinutes
         dragOrigin = origin
-        rulerPosition = min(CGFloat(PomodoroSettings.focusRange.upperBound),
+        rulerPosition = min(CGFloat(FocusSettings.focusRange.upperBound),
                             max(0, CGFloat(origin) - translation / FocusRulerScrollView.tickSpacing))
     }
 
@@ -334,7 +285,7 @@ struct TimerHomeView: View {
     }
 
     private func step(_ delta: Int) {
-        rulerPosition = CGFloat(PomodoroSettings.adjustedFocus(focusMinutes, by: delta))
+        rulerPosition = CGFloat(FocusSettings.adjustedFocus(focusMinutes, by: delta))
     }
 
     private var minuteRuler: some View {
@@ -345,16 +296,16 @@ struct TimerHomeView: View {
             let center = size.width / 2
             let ticks = Int(ceil(center / tickSpacing)) + 3
             let lower = max(0, focusMinutes - ticks)
-            let upper = min(PomodoroSettings.focusRange.upperBound, focusMinutes + ticks)
+            let upper = min(FocusSettings.focusRange.upperBound, focusMinutes + ticks)
             for minute in lower...upper {
-                if minute > 0 && minute < PomodoroSettings.focusRange.lowerBound { continue }
+                if minute > 0 && minute < FocusSettings.focusRange.lowerBound { continue }
                 let x = center + (CGFloat(minute) - rulerPosition) * tickSpacing
                 let major = minute.isMultiple(of: 5)
                 let rect = CGRect(x: x - 0.75, y: 6, width: 1.5, height: major ? 20 : 10)
                 context.fill(Path(roundedRect: rect, cornerRadius: 0.75),
                              with: .color(ink.opacity(major ? 0.82 : minorOpacity)))
                 if major {
-                    let label = minute == PomodoroSettings.unlimited ? "∞" : String(minute)
+                    let label = minute == FocusSettings.unlimited ? "∞" : String(minute)
                     let text = Text(label).font(.system(size: minute == 0 ? 19 : 13, weight: .medium))
                         .foregroundColor(ink)
                     context.draw(text, at: CGPoint(x: x, y: 40))
@@ -373,12 +324,12 @@ struct TimerHomeView: View {
         }
         .accessibilityRepresentation {
             // The first stop is unlimited. The next stop is the shortest timed session.
-            let range = PomodoroSettings.focusRange
+            let range = FocusSettings.focusRange
             let position = Binding<Double>(
-                get: { focusMinutes == PomodoroSettings.unlimited ? 0 : Double(focusMinutes - range.lowerBound + 1) },
+                get: { focusMinutes == FocusSettings.unlimited ? 0 : Double(focusMinutes - range.lowerBound + 1) },
                 set: { value in
                     let stop = Int(value.rounded())
-                    rulerPosition = CGFloat(stop == 0 ? PomodoroSettings.unlimited : range.lowerBound + stop - 1)
+                    rulerPosition = CGFloat(stop == 0 ? FocusSettings.unlimited : range.lowerBound + stop - 1)
                 }
             )
             Slider(value: position, in: 0...Double(range.count), step: 1) {
@@ -398,8 +349,8 @@ struct TimerHomeView: View {
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
-                .disabled(focusMinutes == PomodoroSettings.unlimited)
-                .accessibilityLabel(focusMinutes == PomodoroSettings.focusRange.lowerBound
+                .disabled(focusMinutes == FocusSettings.unlimited)
+                .accessibilityLabel(focusMinutes == FocusSettings.focusRange.lowerBound
                                     ? "Unlimited focus" : "Subtract one minute")
 
                 minuteRuler
@@ -411,8 +362,8 @@ struct TimerHomeView: View {
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
-                .disabled(focusMinutes >= PomodoroSettings.focusRange.upperBound)
-                .accessibilityLabel(focusMinutes == PomodoroSettings.unlimited
+                .disabled(focusMinutes >= FocusSettings.focusRange.upperBound)
+                .accessibilityLabel(focusMinutes == FocusSettings.unlimited
                                     ? "Set five minutes" : "Add one minute")
             }
             .buttonStyle(.plain)
@@ -499,9 +450,9 @@ private struct FocusRulerScrollView: UIViewRepresentable {
     var reduceMotion: Bool
 
     static func minutes(at position: CGFloat) -> Int {
-        let range = PomodoroSettings.focusRange
+        let range = FocusSettings.focusRange
         if position < CGFloat(range.lowerBound) / 2 {
-            return PomodoroSettings.unlimited
+            return FocusSettings.unlimited
         }
         return min(range.upperBound, max(range.lowerBound, Int(position.rounded())))
     }
@@ -545,7 +496,7 @@ private struct FocusRulerScrollView: UIViewRepresentable {
             self.reduceMotion = reduceMotion
             let requestedPosition = position.wrappedValue
             let contentSize = CGSize(
-                width: viewportSize.width + CGFloat(PomodoroSettings.focusRange.upperBound) * FocusRulerScrollView.tickSpacing,
+                width: viewportSize.width + CGFloat(FocusSettings.focusRange.upperBound) * FocusRulerScrollView.tickSpacing,
                 height: viewportSize.height
             )
 

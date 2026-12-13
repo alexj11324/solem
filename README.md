@@ -1,16 +1,16 @@
 # Solem
 
-Native iOS Pomodoro / focus timer built with SwiftUI and Metal.
+Native iOS focus timer built with SwiftUI and Metal.
 
 ## Features
 
 - Tap or hold and drag the timer to set 5–180 minutes or choose ∞ for an open-ended session
 - Finish an open-ended session to count it toward the next long break, or give up to discard a session
-- Each completed focus session stops at the result screen. Choose Done or take a short or long break.
-- After a standalone break, Auto-start can begin one timed focus session. Skipping that break returns to the idle timer.
+- By default, a completed focus session stops at the result screen. Choose Done or take a short or long break.
+- Auto-repeat alternates timed focus and breaks until stopped.
 - Dusk and all 30 [Paper Shaders gallery entries](https://github.com/paper-design/shaders/blob/main/docs/src/app/home-thumbnails.ts) with native Metal previews (7 image filters, 3 logo animations and 20 effects) under [Apache 2.0](Solem/PaperShaders.txt)
 - Lifecycle-correct timer persistence across relaunch and backgrounding
-- Branded settings with shader theme tiles, preset-based duration sheets, cycle length, auto-start, sounds, and haptics
+- Branded settings with shader theme tiles, preset-based duration sheets, break timing, auto-repeat, sounds, and haptics
 - iOS 26 Liquid Glass controls with material fallbacks for earlier iOS versions
 - Dynamic Type, VoiceOver labels, Reduce Motion rendering fallback, and pause-aware shader rendering
 - Small and medium Home Screen widgets with one-session shortcuts, plus inline and rectangular Lock Screen widgets
@@ -23,15 +23,15 @@ Choose Work, Study or Reading to tag a session. Open **Settings → Stats → We
 
 Weekly comparisons are free. Solem Pro adds custom tags and **Peak focus hours**, which shows the busiest hour of the displayed week across all tags or for one tag. If Pro expires, your tags and history stay on your device.
 
-## Focus and break cycles
+## Auto-repeat
 
-To include breaks in one timed session, tap the timer and choose **Focus & break cycles**. You can also add breaks to a running countdown with enough time left. Cycles are hidden for unlimited focus (∞). They require Solem Pro by default and can be opened to everyone through the [feature catalog](Content/README.md).
+Enable **Settings → Timer → Auto-repeat** and start a timed focus session. Each completed focus counts once. A short or long break starts automatically, followed by another focus. Skip a break to start the next focus immediately. Turn off Auto-repeat to stop after the current phase. Open-ended sessions finish manually.
 
-Pomodoro needs at least 45 minutes and aims for 25 minutes of focus between 5-minute breaks. Deep Focus needs at least 90 minutes and aims for 50 minutes of focus between 15-minute breaks. Breaks fit inside the selected time. For example, a 45-minute Pomodoro session gives you 20 minutes of focus, a 5-minute break and 20 more minutes of focus.
+## Sync
 
-The timer advances automatically and ends with focus. Pause and resume the plan, skip a step to recalculate the time left, or choose **Turn off breaks** to continue with one uninterrupted countdown. Skipping and stopping preserve the session deadline. Pausing or choosing a duration for this session leaves your saved settings intact. Widgets and Live Activities show the time left in the entire session.
+When iCloud Drive is available, Solem syncs completed sessions, tags and preferences. Session numbers follow start times. The active timer stays on its original device. Configure the main app for iCloud Documents with iCloud.com.alexjiang.Solem and HealthKit. The widget uses only the App Group.
 
-Solem records one result at the end. Only time spent focusing counts toward your history and awards. Each new session starts with the regular timer unless you choose cycles again.
+For mindfulness practice, turn on **Settings → Sync → Apple Health** and grant write access to Mindful Minutes. Only new local focus time after authorization is saved. Pauses and breaks are excluded.
 
 ## Build
 

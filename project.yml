@@ -31,7 +31,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.alexjiang.Solem
         PRODUCT_NAME: Solem
         INFOPLIST_FILE: Solem/Info.plist
-        CODE_SIGN_ENTITLEMENTS: Shared/Solem.entitlements
+        CODE_SIGN_ENTITLEMENTS: Solem/Solem.entitlements
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Solem

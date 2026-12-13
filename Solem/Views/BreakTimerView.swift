@@ -5,8 +5,6 @@ struct BreakTimerView: View {
     let secondsRemaining: Int
     let isRunning: Bool
     let hasStarted: Bool
-    let intervalProgress: IntervalProgress?
-    let onIntervals: () -> Void
     let onToggle: () -> Void
     let onSkip: () -> Void
     let onShare: (() -> Void)?
@@ -20,10 +18,7 @@ struct BreakTimerView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                if intervalProgress != nil {
-                    Button("Focus & break cycles", action: onIntervals)
-                        .accessibilityIdentifier("intervals")
-                } else if let onShare {
+                if let onShare {
                     Button("Share", action: onShare)
                         .accessibilityLabel("Share focus")
                 }
@@ -71,9 +66,6 @@ struct BreakTimerView: View {
                 .accessibilityIdentifier("breakTimeRemaining")
         }
         .frame(maxWidth: .infinity)
-        .overlay(alignment: .bottom) {
-            intervalProgress?.alignmentGuide(.bottom) { $0[.top] - 8 }
-        }
         .multilineTextAlignment(.center)
     }
 

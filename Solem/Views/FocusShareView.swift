@@ -134,13 +134,13 @@ private struct FocusCard: View {
     }
 
     private var sessions: [FocusSession] {
-        milestone ? Array(history.sessions.prefix { $0.id <= session.id }) : [session]
+        milestone ? Array(history.sessions.prefix { $0.number <= session.number }) : [session]
     }
 
     private var title: String {
         guard milestone else { return "Focus session" }
         if let badge, badge.title != badge.defaultTitle { return badge.title }
-        return session.id == 1 ? "First focus session" : "\(session.id) focus sessions"
+        return session.number == 1 ? "First focus session" : "\(session.number) focus sessions"
     }
 
     private var date: String {
@@ -206,8 +206,8 @@ private struct FocusCard: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(timeLabel)
             Text(title).font(.system(size: 23, weight: .medium))
-            if milestone && sessions.count < session.id {
-                Text("Time recorded for \(sessions.count) of \(session.id) sessions")
+            if milestone && sessions.count < session.number {
+                Text("Time recorded for \(sessions.count) of \(session.number) sessions")
                     .font(.system(size: 15))
             }
         }

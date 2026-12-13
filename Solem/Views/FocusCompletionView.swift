@@ -197,10 +197,6 @@ struct FocusCompletionView: View {
                     }
                 }
                 .font(.headline)
-                if store.autoStartsFocus {
-                    Text("Then focus for \(store.settings.focusMinutes) min")
-                        .font(.subheadline)
-                }
             }
             .foregroundStyle(scheme == .dark ? Color.black : .white)
             .padding(.horizontal, 24)

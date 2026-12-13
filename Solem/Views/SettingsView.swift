@@ -3,15 +3,15 @@ import SwiftUI
 private struct DurationField: Identifiable {
     let title: String
     let symbol: String
-    let key: WritableKeyPath<PomodoroSettings, Int>
+    let key: WritableKeyPath<FocusSettings, Int>
     let range: ClosedRange<Int>
     let presets: [Int]
 
-    var id: WritableKeyPath<PomodoroSettings, Int> { key }
+    var id: WritableKeyPath<FocusSettings, Int> { key }
 
     static let fields = [
         DurationField(title: "Focus", symbol: "timer", key: \.focusMinutes,
-                      range: PomodoroSettings.focusRange, presets: [PomodoroSettings.unlimited, 15, 25, 45, 60]),
+                      range: FocusSettings.focusRange, presets: [FocusSettings.unlimited, 15, 25, 45, 60]),
         DurationField(title: "Short break", symbol: "cup.and.saucer.fill", key: \.shortBreakMinutes,
                       range: 1...60, presets: [3, 5, 10, 15]),
         DurationField(title: "Long break", symbol: "leaf.fill", key: \.longBreakMinutes,
@@ -21,7 +21,7 @@ private struct DurationField: Identifiable {
     ]
 
     func formatted(_ value: Int) -> String {
-        if key == \.focusMinutes && value == PomodoroSettings.unlimited { return "Unlimited" }
+        if key == \.focusMinutes && value == FocusSettings.unlimited { return "Unlimited" }
         if key == \.sessionsBeforeLongBreak {
             return value == 1 ? "1 session" : "\(value) sessions"
         }
@@ -32,6 +32,8 @@ private struct DurationField: Identifiable {
 struct SettingsView: View {
     @EnvironmentObject private var store: TimerStore
     @EnvironmentObject private var pro: ProStore
+    @EnvironmentObject private var sync: FocusSync
+    @EnvironmentObject private var health: FocusHealth
     @Environment(\.self) private var environment
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
@@ -99,24 +101,50 @@ struct SettingsView: View {
                             }
                             durationRow(field)
                         }
+                        divider
+                        preference("Auto-repeat", symbol: "repeat", value: Binding(
+                            get: { store.repeats }, set: store.setRepeating))
+                            .disabled(store.countUpStart != nil || (!store.hasStarted && store.settings.focusMinutes == 0))
                     }
-                    Text(store.settings.breakSummary)
+                    Text(store.settings.focusMinutes == 0 ? "Choose a timed session to use Auto-repeat." : "Alternate focus and breaks until you stop.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 14)
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     settingsGroup("Preferences") {
-                        autoStartPreference
-                        divider
                         preference("Sound & haptics", symbol: "speaker.wave.2.fill", value: $store.settings.soundAndHaptics)
                         divider
                         preference("Keep screen on", symbol: "display", value: $store.settings.keepScreenOnDuringFocus)
                     }
-                    Text("Starts a timed session when your break ends.")
-                        .font(.footnote)
-                        .foregroundStyle(.primary.opacity(0.66))
-                        .padding(.horizontal, 14)
+                }
+                settingsGroup("Sync") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        rowLabel("iCloud sync", symbol: "icloud")
+                        Text(sync.status).font(.subheadline).foregroundStyle(.secondary)
+                        if sync.canRetry {
+                            Button("Retry") { sync.activate() }.frame(minHeight: 44)
+                        }
+                        if sync.canResume {
+                            Text("This includes history, tags and settings changed while another Apple Account was active.").font(.footnote)
+                            Button("Sync all local changes to this account") { sync.resumeAfterAccountChange() }
+                                .frame(minHeight: 44)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    divider
+                    VStack(alignment: .leading, spacing: 0) {
+                        preference("Apple Health", symbol: "heart", value: Binding(
+                            get: { health.isEnabled }, set: health.setEnabled))
+                            .disabled(!health.isAvailable || health.isRequesting)
+                        Text("Save new focus sessions as Mindful Minutes. Only enable this for mindfulness practice.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                            .padding(.horizontal, 16).padding(.bottom, 14)
+                        if health.status != "On" && health.status != "Off" {
+                            Text(health.status).font(.subheadline).padding(.horizontal, 16).padding(.bottom, 12)
+                        }
+                    }
                 }
                 settingsGroup("Support & Legal") {
                     resourceLink("Privacy Policy", symbol: "hand.raised", url: "https://getsolem.com/privacy/")
@@ -300,36 +328,6 @@ struct SettingsView: View {
         .accessibilityValue(value)
     }
 
-    @ViewBuilder
-    private var autoStartPreference: some View {
-        let title = "Auto-start after breaks"
-        let symbol = "bolt.fill"
-        if store.canUse(.autoStart) {
-            preference(title, symbol: symbol, value: $store.settings.autoStartFocus)
-        } else {
-            Button {
-                showingPricing = true
-            } label: {
-                HStack(spacing: 10) {
-                    rowLabel(title, symbol: symbol)
-                    Spacer(minLength: 0)
-                    Label("Pro", systemImage: "lock.fill")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .frame(minHeight: 60)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(title)
-            .accessibilityValue("Solem Pro required")
-            .disabled(!pro.isConfigured)
-        }
-    }
-
     private func preference(_ title: String, symbol: String, value: Binding<Bool>) -> some View {
         HStack(spacing: 0) {
             Button {
@@ -457,9 +455,9 @@ private struct DurationEditView: View {
                     Stepper {
                         Text(field.formatted(value)).font(.title3.weight(.medium)).monospacedDigit()
                     } onIncrement: {
-                        value = PomodoroSettings.adjustedFocus(value, by: 1)
+                        value = FocusSettings.adjustedFocus(value, by: 1)
                     } onDecrement: {
-                        value = PomodoroSettings.adjustedFocus(value, by: -1)
+                        value = FocusSettings.adjustedFocus(value, by: -1)
                     }
                 } else {
                     Stepper(value: $value, in: field.range) {
@@ -472,7 +470,7 @@ private struct DurationEditView: View {
                         Button {
                             value = preset
                         } label: {
-                            Text(preset == PomodoroSettings.unlimited ? "∞" : "\(preset)")
+                            Text(preset == FocusSettings.unlimited ? "∞" : "\(preset)")
                                 .font(.body.weight(.medium))
                                 .frame(maxWidth: .infinity, minHeight: 46)
                                 .foregroundStyle(preset == value ? Color(uiColor: .systemBackground) : .primary)

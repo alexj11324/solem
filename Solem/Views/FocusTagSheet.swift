@@ -37,7 +37,7 @@ struct FocusTagDot: View {
 struct FocusTagSheet: View {
     enum Target: Identifiable, Hashable {
         case next
-        case session(Int)
+        case session(String)
 
         var id: Self { self }
     }

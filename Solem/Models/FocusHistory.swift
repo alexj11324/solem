@@ -10,6 +10,9 @@ struct FocusTag: Codable, Identifiable, Hashable {
     let id: String
     var name: String
     var isArchived = false
+    var createdAt: Date?
+    var renamedAt: Date?
+    var archiveChangedAt: Date?
     var isBuiltIn: Bool { Self.builtIns.contains { $0.id == id } }
 }
 
@@ -18,9 +21,9 @@ extension Array where Element == FocusTag {
     var chartCategories: [FocusTag?] { map(Optional.some) + [nil] }
 }
 
-struct FocusSession: Codable, Identifiable {
+struct FocusSession: Codable, Identifiable, Equatable {
     // The lifetime number includes sessions completed before detailed tracking.
-    let id: Int
+    var number: Int
     let end: Date
     let duration: TimeInterval
     let theme: SolemTheme
@@ -29,8 +32,26 @@ struct FocusSession: Codable, Identifiable {
     // Intervals preserve their actual focus windows for reports that cross a break or pause.
     var focusIntervals: [DateInterval]?
     var tagID: String?
+    var syncID: String?
+    var tagChangedAt: Date?
+    var startedAt: Date?
 
-    var start: Date { focusIntervals?.first?.start ?? end.addingTimeInterval(-duration) }
+    // Old archives have just a lifetime number. Include the original time
+    // and duration to distinguish separate devices' sessions with that number.
+    var id: String {
+        syncID ?? "legacy-\(number)-\(end.timeIntervalSinceReferenceDate.bitPattern)-\(duration.bitPattern)"
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case number = "id"
+        case end, duration, theme, focusDay, focusIntervals, tagID, syncID, tagChangedAt, startedAt
+    }
+
+    var start: Date { startedAt ?? focusIntervals?.first?.start ?? end.addingTimeInterval(-duration) }
+
+    static func startedEarlier(_ first: Self, _ second: Self) -> Bool {
+        (first.start, first.id) < (second.start, second.id)
+    }
 
     // Missing projects count as untagged without rewriting the record. Archived IDs remain known.
     func resolvedTagID(in knownTagIDs: Set<String>?) -> String? {
@@ -57,6 +78,18 @@ enum FocusMilestone: Int, CaseIterable {
 struct FocusHistory: Codable {
     static let milestones = FocusMilestone.allCases.map(\.rawValue)
     var sessions: [FocusSession] = []
+
+    // A session on another device can finish while this one is still running.
+    // Preserve each key and number completed sessions in the order they began.
+    mutating func insert(_ session: FocusSession, total: Int) -> FocusSession {
+        let index = sessions.firstIndex { FocusSession.startedEarlier(session, $0) } ?? sessions.count
+        sessions.insert(session, at: index)
+        for i in index..<sessions.count {
+            sessions[i].syncID = sessions[i].id
+            sessions[i].number = total - sessions.count + i + 1
+        }
+        return sessions[index]
+    }
 
     static func day(for date: Date, calendar: Calendar = .current) -> Int {
         // Map each local civil date to the corresponding day number in UTC.
@@ -186,8 +219,7 @@ struct FocusAwards {
         var earned: [FocusBadge: FocusSession] = [:]
         var latestRecordedBadge: FocusBadge?
 
-        // The archive appends completed sessions in lifetime order. A clock
-        // adjustment must not move a newly earned award onto an older session.
+        // Lifetime numbers follow the start order of completed sessions.
         for session in history.sessions {
             seconds += session.duration
             let day = session.focusDay ?? FocusHistory.day(for: session.end, calendar: calendar)
@@ -207,7 +239,7 @@ struct FocusAwards {
             for badge in badges where earned[badge] == nil {
                 let reached: Bool
                 switch badge.rule {
-                case .sessions: reached = session.id == badge.target
+                case .sessions: reached = session.number == badge.target
                 case .hours: reached = seconds >= Double(badge.target) * 3_600
                 case .streak: reached = longestStreak >= badge.target
                 case .date: reached = day == badge.target
@@ -384,6 +416,8 @@ struct TimerArchive: Codable {
     // These stay in the private app archive, separate from widget and Live Activity state.
     var projects: [FocusTag]?
     var selectedTagID: String?
+    var preferences: FocusPreferences?
+    var cloudAccount: Data?
 
     private static let legacyKey = "solem.timerSnapshot.v1"
     private static var url: URL {

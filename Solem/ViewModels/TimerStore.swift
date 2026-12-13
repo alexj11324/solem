@@ -16,40 +16,62 @@ final class TimerStore: ObservableObject {
     @Published private(set) var completedSession: FocusSession?
     @Published private(set) var selectedTagID: String?
     @Published private var projects: [FocusTag] = []
-    @Published private(set) var intervalPlan: IntervalPlan?
+    @Published private(set) var repeats = false
     @Published private var hasProAccess: Bool
 
-    @Published var settings: PomodoroSettings {
+    @Published var settings: FocusSettings {
         didSet {
+            guard oldValue != settings else { return }
+            // Imports install their field timestamps first. Only an edit on this
+            // device should advance those timestamps and request an upload.
+            let localEdit = preferences.value != settings
+            if localEdit { preferences.update(settings) }
             saveSettings()
             if !hasStarted && !isRunning {
                 remaining = mode.duration(using: settings)
+                if remaining == 0 { repeats = false }
+            }
+            if isRunning, (oldValue.soundAndHaptics != settings.soundAndHaptics ||
+                (repeats && (oldValue.shortBreakMinutes != settings.shortBreakMinutes ||
+                    oldValue.longBreakMinutes != settings.longBreakMinutes ||
+                    oldValue.sessionsBeforeLongBreak != settings.sessionsBeforeLongBreak))) {
+                updateNotifications()
             }
             updateIdleTimer()
-            persistNow()
+            if localEdit { saveLibraryChange() }
         }
     }
 
     @Published private(set) var countUpStart: Date?
     private let surfaces = TimerSurfaces()
     private var sessionDuration: TimeInterval?
-    // The deadline always belongs to the whole session. Only the in-app clock counts down a phase.
+    private var focusStartedAt: Date?
+    private var repeatFocusDuration: TimeInterval?
+    private var breakSessionID: String?
+    private let onFocusCompleted: ((FocusSession) -> Void)?
+    private var pendingCompletions: [FocusSession] = []
     private var endDate: Date?
     private var focusIntervals: [DateInterval]?
     private var ticker: Timer?
     private var isSceneActive = false
     private let settingsKey = "solem.settings.v1"
     private var archiveLoaded = false
-    private let completionNotificationID = "solem.sessionCompletion"
-    private var scheduledPhaseCount = 0
+    private var preferences: FocusPreferences
+    private(set) var cloudAccount: Data?
+    var onLibraryChange: (() -> Void)?
+    // Schedule upcoming changes while iOS suspends the app. Refill the queue on each transition.
+    private static let notificationIDs = ["solem.sessionCompletion"] + (1..<32).map { "solem.sessionCompletion.\($0)" }
 
-    init(hasProAccess: Bool = false) {
+    init(hasProAccess: Bool = false, onFocusCompleted: ((FocusSession) -> Void)? = nil) {
+        self.onFocusCompleted = onFocusCompleted
         self.hasProAccess = hasProAccess
-        settings = Self.loadSettings(key: settingsKey) ?? .defaults
+        let saved = Self.loadSettings(key: settingsKey) ?? .defaults
+        settings = saved
+        preferences = FocusPreferences(saved)
         remaining = mode.duration(using: settings)
         restoreSnapshot()
         if isRunning && countUpStart == nil {
-            startTicker()
+            if ticker == nil { startTicker() }
             tick()
         }
         updateIdleTimer()
@@ -87,15 +109,17 @@ final class TimerStore: ObservableObject {
         let now = Date()
         if mode == .focus { dismissCompletion() }
         if !hasStarted {
+            focusStartedAt = mode == .focus ? now : nil
             remaining = focusMinutes.map { TimeInterval($0 * 60) } ?? mode.duration(using: settings)
             sessionDuration = remaining
         }
         isRunning = true
         hasStarted = true
         if mode == .focus && remaining == 0 {
+            repeats = false
             countUpStart = now
         } else {
-            endDate = now.addingTimeInterval(totalRemaining)
+            endDate = now.addingTimeInterval(remaining)
             startTicker()
         }
         updateSchedule(at: now)
@@ -106,8 +130,13 @@ final class TimerStore: ObservableObject {
         let originalDeadline = endDate
         tick(at: now)
         guard isRunning, endDate == originalDeadline else { return }
-        if mode == .focus, focusIntervals == nil, let endDate {
-            focusIntervals = [DateInterval(start: endDate.addingTimeInterval(-countdownDuration), end: endDate)]
+        if mode == .focus, let endDate {
+            if let focusIntervals {
+                // A legacy deadline can still contain future breaks. Resume only the work.
+                remaining = focusIntervals.reduce(0) { $0 + max(0, $1.end.timeIntervalSince(max(now, $1.start))) }
+            } else {
+                focusIntervals = [DateInterval(start: endDate.addingTimeInterval(-countdownDuration), end: endDate)]
+            }
         }
         isRunning = false
         endDate = nil
@@ -116,67 +145,22 @@ final class TimerStore: ObservableObject {
         updateSchedule(at: now)
     }
 
-    var totalRemaining: TimeInterval {
-        remaining + (intervalPlan?.remainingAfterCurrent ?? 0)
+    var breakSession: FocusSession? {
+        guard mode != .focus, let breakSessionID else { return nil }
+        return history.sessions.first { $0.id == breakSessionID }
     }
 
-    private func intervalDuration(focusMinutes: Int?, at date: Date) -> TimeInterval? {
-        guard mode == .focus, countUpStart == nil, intervalPlan == nil, completedSession == nil,
-              !hasStarted || focusMinutes == nil else { return nil }
-        if hasStarted { return endDate?.timeIntervalSince(date) ?? remaining }
-        return TimeInterval(focusMinutes ?? settings.focusMinutes) * 60
-    }
-
-    func intervalPreview(_ preset: IntervalPreset, focusMinutes: Int? = nil) -> IntervalPlan? {
-        guard let duration = intervalDuration(focusMinutes: focusMinutes, at: .now) else { return nil }
-        return IntervalPlan(preset: preset, duration: duration)
-    }
-
-    @discardableResult
-    func startIntervals(_ preset: IntervalPreset, focusMinutes: Int? = nil) -> Bool {
-        let now = Date()
-        // Recheck the exact time at activation, even if a preview was left open.
-        guard canUse(.intervals),
-              let duration = intervalDuration(focusMinutes: focusMinutes, at: now),
-              let plan = IntervalPlan(preset: preset, duration: duration) else { return false }
-        if !hasStarted {
-            sessionDuration = duration
-            hasStarted = true
-            isRunning = true
-            endDate = now.addingTimeInterval(duration)
-            startTicker()
+    func setRepeating(_ enabled: Bool) {
+        refreshFromClock()
+        guard repeats != enabled, !enabled || (countUpStart == nil && (mode != .focus || remaining > 0)) else { return }
+        if enabled && mode != .focus && repeatFocusDuration == nil {
+            let duration = TimerMode.focus.duration(using: settings)
+            guard duration > 0 else { return }
+            repeatFocusDuration = duration
         }
-        if focusIntervals == nil {
-            let elapsed = max(0, countdownDuration - duration)
-            focusIntervals = elapsed > 0 ? [DateInterval(start: now.addingTimeInterval(-elapsed), end: now)] : []
-        }
-        intervalPlan = plan
-        remaining = plan.current.duration
-        updateSchedule(at: now)
-        return true
-    }
-
-    func skipInterval() {
-        guard var plan = intervalPlan, plan.canSkip else { return }
-        let now = Date()
-        tick(at: now)
-        // A tap on a just-expired phase must not skip the next one.
-        guard plan == intervalPlan else { return }
-        plan.skip(totalRemaining: totalRemaining)
-        intervalPlan = plan
-        mode = plan.current.mode
-        remaining = plan.current.duration
-        updateSchedule(at: now)
-    }
-
-    func stopIntervals() {
-        let now = Date()
-        tick(at: now)
-        guard intervalPlan != nil else { return }
-        remaining = totalRemaining
-        intervalPlan = nil
-        mode = .focus
-        updateSchedule(at: now)
+        repeats = enabled
+        updateNotifications()
+        persistNow()
     }
 
     private func updateSchedule(at now: Date) {
@@ -187,31 +171,28 @@ final class TimerStore: ObservableObject {
                 guard interval.start < now else { return nil }
                 return DateInterval(start: interval.start, end: min(now, interval.end))
             }
-            if let endDate {
-                if let intervalPlan {
-                    for phase in intervalPlan.schedule(endingAt: endDate) where phase.mode == .focus {
-                        work.append(DateInterval(start: max(now, phase.interval.start), end: phase.interval.end))
-                    }
-                } else {
-                    work.append(DateInterval(start: now, end: endDate))
-                }
+            if let endDate, now < endDate {
+                work.append(DateInterval(start: now, end: endDate))
             }
             focusIntervals = work
         }
-        cancelCompletionNotification()
-        if endDate != nil { scheduleCompletionNotification() }
+        updateNotifications()
         updateIdleTimer()
         persistNow()
     }
 
     func giveUp() {
         refreshFromClock()
-        guard hasStarted, mode == .focus || intervalPlan != nil else { return }
+        guard hasStarted else { return }
         resetFocus()
+        updateSchedule(at: .now)
     }
 
     private func resetFocus() {
-        intervalPlan = nil
+        focusStartedAt = nil
+        repeatFocusDuration = nil
+        breakSessionID = nil
+        repeats = false
         focusIntervals = nil
         selectedTagID = nil
         mode = .focus
@@ -219,12 +200,10 @@ final class TimerStore: ObservableObject {
         ticker?.invalidate()
         ticker = nil
         endDate = nil
+        sessionDuration = nil
         isRunning = false
         hasStarted = false
-        cancelCompletionNotification()
         remaining = mode.duration(using: settings)
-        updateIdleTimer()
-        persistNow()
     }
 
     func finishCountUp(at date: Date = .now) -> Bool {
@@ -233,12 +212,9 @@ final class TimerStore: ObservableObject {
     }
 
     func finishBreak() {
-        if intervalPlan != nil {
-            if mode != .focus { skipInterval() }
-            return
-        }
+        let originalDeadline = endDate
         refreshFromClock()
-        guard mode != .focus, hasStarted else { return }
+        guard mode != .focus, hasStarted, endDate == originalDeadline else { return }
         completeSession(.finishedByUser)
     }
 
@@ -247,11 +223,16 @@ final class TimerStore: ObservableObject {
     }
 
     var suggestedBreak: TimerMode {
-        completedFocusSessions.isMultiple(of: max(settings.sessionsBeforeLongBreak, 1)) ? .longBreak : .shortBreak
+        breakMode(after: completedFocusSessions)
+    }
+
+    private func breakMode(after count: Int) -> TimerMode {
+        count.isMultiple(of: max(settings.sessionsBeforeLongBreak, 1)) ? .longBreak : .shortBreak
     }
 
     func startSuggestedBreak() {
-        guard completedSession != nil, mode == .focus, !hasStarted else { return }
+        guard let completedSession, mode == .focus, !hasStarted else { return }
+        breakSessionID = completedSession.id
         mode = suggestedBreak
         dismissCompletion()
         start()
@@ -318,13 +299,15 @@ final class TimerStore: ObservableObject {
     }
 
     @discardableResult
-    func assignTag(_ id: String?, to sessionID: Int) -> Bool {
+    func assignTag(_ id: String?, to sessionID: String) -> Bool {
         guard archiveLoaded, canAssignTag(id),
               let index = history.sessions.firstIndex(where: { $0.id == sessionID }) else { return false }
+        guard history.sessions[index].tagID != id else { return true }
         history.sessions[index].tagID = id
+        history.sessions[index].tagChangedAt = .now
         if completedSession?.id == sessionID { completedSession = history.sessions[index] }
         awards = FocusAwards(history: history, total: completedFocusSessions)
-        persistNow()
+        saveLibraryChange()
         return true
     }
 
@@ -341,9 +324,9 @@ final class TimerStore: ObservableObject {
     @discardableResult
     func createProject(named input: String) -> FocusTag? {
         guard let name = projectName(input) else { return nil }
-        let project = FocusTag(id: UUID().uuidString, name: name)
+        let project = FocusTag(id: UUID().uuidString, name: name, createdAt: .now)
         projects.append(project)
-        persistNow()
+        saveLibraryChange()
         return project
     }
 
@@ -351,8 +334,10 @@ final class TimerStore: ObservableObject {
     func renameProject(_ id: String, to input: String) -> Bool {
         guard let name = projectName(input, excluding: id),
               let index = projects.firstIndex(where: { $0.id == id && !$0.isArchived }) else { return false }
+        guard projects[index].name != name else { return true }
         projects[index].name = name
-        persistNow()
+        projects[index].renamedAt = .now
+        saveLibraryChange()
         return true
     }
 
@@ -370,18 +355,15 @@ final class TimerStore: ObservableObject {
         guard archiveLoaded, canUse(.projectInsights),
               let index = projects.firstIndex(where: { $0.id == id && $0.isArchived != archived }) else { return false }
         projects[index].isArchived = archived
+        projects[index].archiveChangedAt = .now
         if archived, !hasStarted, selectedTagID == id { selectedTagID = nil }
-        persistNow()
+        saveLibraryChange()
         return true
     }
 
     var effectiveTheme: SolemTheme {
         // The catalog reserves the default theme as a free fallback.
-        canUse(settings.theme) ? settings.theme : PomodoroSettings.defaults.theme
-    }
-
-    var autoStartsFocus: Bool {
-        canUse(.autoStart) && settings.autoStartFocus && settings.focusMinutes != PomodoroSettings.unlimited
+        canUse(settings.theme) ? settings.theme : FocusSettings.defaults.theme
     }
 
     private var countdownDuration: TimeInterval {
@@ -393,7 +375,7 @@ final class TimerStore: ObservableObject {
     }
 
     var remainingFraction: Double? {
-        let duration = intervalPlan?.current.duration ?? countdownDuration
+        let duration = countdownDuration
         guard hasStarted, countUpStart == nil, duration > 0 else { return nil }
         return min(1, max(0, remaining / duration))
     }
@@ -405,16 +387,15 @@ final class TimerStore: ObservableObject {
         } else if let endDate {
             clock = .countdown(start: endDate.addingTimeInterval(-countdownDuration), end: endDate)
         } else {
-            let seconds = max(0, Int(totalRemaining.rounded(.up)))
+            let seconds = max(0, Int(remaining.rounded(.up)))
             clock = hasStarted ? .paused(seconds: seconds) : .ready(seconds: seconds)
         }
-        return TimerDisplay(mode: intervalPlan == nil ? mode : .focus, clock: clock, theme: effectiveTheme,
-                            catalogRevision: ContentCatalog.current?.revision,
-                            isIntervalSession: intervalPlan == nil ? nil : true)
+        return TimerDisplay(mode: mode, clock: clock, theme: effectiveTheme,
+                            catalogRevision: ContentCatalog.current?.revision)
     }
 
-    func persistNow() {
-        let snapshot = TimerSnapshot(
+    private var timerSnapshot: TimerSnapshot {
+        TimerSnapshot(
             mode: mode,
             remaining: remaining,
             endDate: endDate,
@@ -423,63 +404,121 @@ final class TimerStore: ObservableObject {
             isRunning: isRunning,
             hasStarted: hasStarted,
             completedFocusSessions: completedFocusSessions,
-            intervalPlan: intervalPlan,
-            focusIntervals: focusIntervals
+            repeats: repeats,
+            repeatFocusDuration: repeatFocusDuration,
+            breakSessionID: breakSessionID,
+            focusIntervals: focusIntervals,
+            focusStartedAt: focusStartedAt
         )
-        if archiveLoaded {
-            do {
-                try TimerArchive(timer: snapshot, history: history, projects: projects, selectedTagID: selectedTagID).save()
-                historyError = nil
-            } catch {
-                historyError = "Couldn’t save your timer and focus history. Check your device storage."
-            }
+    }
+
+    private func saveArchive(_ archive: TimerArchive) {
+        guard archiveLoaded else { return }
+        do {
+            try archive.save()
+            historyError = nil
+        } catch {
+            historyError = "Couldn’t save your timer and focus history. Check your device storage."
         }
+    }
+
+    func persistNow() {
+        saveArchive(TimerArchive(timer: timerSnapshot, history: history, projects: projects,
+                                 selectedTagID: selectedTagID, preferences: preferences, cloudAccount: cloudAccount))
+        surfaces.publish(display)
+        guard archiveLoaded, historyError == nil, !pendingCompletions.isEmpty else { return }
+        let saved = pendingCompletions
+        pendingCompletions.removeAll()
+        for session in saved { onFocusCompleted?(session) }
+        onLibraryChange?()
+    }
+
+    private func saveLibraryChange() {
+        persistNow()
+        onLibraryChange?()
+    }
+
+    var focusLibrary: FocusLibrary? {
+        guard archiveLoaded, historyError == nil else { return nil }
+        return FocusLibrary(history: history, tags: projects, total: completedFocusSessions, preferences: preferences)
+    }
+
+    func bindCloudAccount(_ account: Data) -> Bool {
+        guard archiveLoaded else { return false }
+        if cloudAccount == nil || historyError != nil {
+            if cloudAccount == nil { cloudAccount = account }
+            persistNow()
+        }
+        return historyError == nil
+    }
+
+    // Merge against the latest local state. Commit the new history together with
+    // the live timer before publishing it, so a failed save cannot replace either.
+    func mergeLibrary(_ incoming: FocusLibrary) throws {
+        guard let local = focusLibrary else { throw CocoaError(.fileWriteUnknown) }
+        let merged = try local.merging(incoming)
+        guard merged != local else { return }
+        let updated = FocusHistory(sessions: merged.sessions)
+        var timer = timerSnapshot
+        timer.completedFocusSessions = merged.total
+        var selection = selectedTagID
+        if !hasStarted && !isRunning {
+            timer.remaining = mode.duration(using: merged.preferences.value)
+            if timer.remaining == 0 { timer.repeats = false }
+            if merged.tags.contains(where: { $0.id == selection && $0.isArchived }) { selection = nil }
+        }
+        saveArchive(TimerArchive(timer: timer, history: updated, projects: merged.tags,
+                                 selectedTagID: selection, preferences: merged.preferences, cloudAccount: cloudAccount))
+        guard historyError == nil else { throw CocoaError(.fileWriteUnknown) }
+
+        let completedKey = completedSession?.id
+        history = updated
+        projects = merged.tags
+        selectedTagID = selection
+        let countChanged = completedFocusSessions != merged.total
+        completedFocusSessions = merged.total
+        if countChanged && repeats && isRunning { updateNotifications() }
+        if let completedKey { completedSession = updated.sessions.first { $0.id == completedKey } }
+        preferences = merged.preferences
+        if settings != preferences.value { settings = preferences.value }
+        awards = FocusAwards(history: updated, total: merged.total)
         surfaces.publish(display)
     }
 
-    private func scheduleCompletionNotification() {
-        scheduledPhaseCount = intervalPlan?.phases.count ?? 0
+    private func updateNotifications() {
         let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: Self.notificationIDs)
+        guard let endDate else { return }
         center.requestAuthorization(options: [.alert, .sound]) { [weak self] granted, _ in
             DispatchQueue.main.async {
-                guard let self, granted, self.isRunning, let endDate = self.endDate else { return }
-                func schedule(_ id: String, at date: Date, title: String, body: String = "") {
-                    let interval = date.timeIntervalSinceNow
-                    guard interval > 1 else { return }
+                guard let self, granted, self.endDate == endDate else { return }
+                var deadline = endDate
+                var nextMode = self.mode
+                var count = self.completedFocusSessions
+                let focus = self.repeatFocusDuration ?? self.countdownDuration
+                for id in Self.notificationIDs {
                     let content = UNMutableNotificationContent()
-                    content.title = title
-                    content.body = body
-                    if self.settings.soundAndHaptics { content.sound = .default }
-                    let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
-                    center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
-                }
-
-                if let plan = self.intervalPlan {
-                    // Schedule every boundary now. The app may be suspended for the entire session.
-                    for (index, phase) in plan.schedule(endingAt: endDate).enumerated().dropFirst() {
-                        let id = "solem.interval.\(plan.currentIndex + index)"
-                        let end = phase.interval.end.formatted(date: .omitted, time: .standard)
-                        schedule(id, at: phase.interval.start, title: phase.mode.title, body: "Ends at \(end).")
+                    if nextMode == .focus {
+                        content.title = "Focus complete"
+                        let minutes = Int(focus / 60)
+                        content.body = "You stayed focused for \(minutes) minutes. Nice work."
+                        count += 1
+                    } else {
+                        content.title = self.repeats ? "Time to focus" : "Ready to focus?"
                     }
-                }
-                if self.mode == .focus || self.intervalPlan != nil {
-                    let minutes = Int(self.focusDuration / 60)
-                    schedule(self.completionNotificationID, at: endDate, title: "Focus complete",
-                             body: "You stayed focused for \(minutes) minutes. Nice work.")
-                } else {
-                    schedule(self.completionNotificationID, at: endDate,
-                             title: self.autoStartsFocus ? "Time to focus" : "Ready to focus?")
+                    if self.settings.soundAndHaptics { content.sound = .default }
+                    let delay = deadline.timeIntervalSinceNow
+                    if delay > 1 {
+                        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
+                        center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+                    }
+                    guard self.repeats else { break }
+                    nextMode = nextMode == .focus ? self.breakMode(after: count) : .focus
+                    let duration = nextMode == .focus ? focus : nextMode.duration(using: self.settings)
+                    deadline = deadline.addingTimeInterval(duration)
                 }
             }
         }
-    }
-
-    private func cancelCompletionNotification() {
-        let intervalIDs = (0..<scheduledPhaseCount).map { "solem.interval.\($0)" }
-        UNUserNotificationCenter.current().removePendingNotificationRequests(
-            withIdentifiers: intervalIDs + [completionNotificationID]
-        )
-        scheduledPhaseCount = 0
     }
 
     private func updateIdleTimer() {
@@ -498,72 +537,78 @@ final class TimerStore: ObservableObject {
 
     private func tick(at now: Date = .now) {
         guard isRunning, let endDate else { return }
-        let newRemaining = endDate.timeIntervalSince(now)
-        if newRemaining <= 0 {
-            completeSession(.timerElapsed)
-        } else if var plan = intervalPlan {
-            let oldIndex = plan.currentIndex
-            plan.advance(toRemaining: newRemaining)
-            remaining = newRemaining - plan.remainingAfterCurrent
-            if plan.currentIndex != oldIndex {
-                intervalPlan = plan
-                mode = plan.current.mode
-                updateIdleTimer()
-                persistNow()
-            }
+        if now >= endDate {
+            completeSession(.timerElapsed, at: now)
         } else {
-            remaining = newRemaining
+            remaining = endDate.timeIntervalSince(now)
         }
     }
 
     private enum SessionEnd { case timerElapsed, finishedByUser, expiredWhileClosed }
 
     @discardableResult
-    private func completeSession(_ reason: SessionEnd, at date: Date = .now) -> Bool {
-        // The app can wake after the final deadline while its last visible phase was a break.
-        let completedMode = intervalPlan == nil ? mode : .focus
-        if completedMode == .focus {
-            let end = endDate ?? date
-            let duration = countUpStart.map { end.timeIntervalSince($0) } ?? focusDuration
-            guard duration >= TimeInterval(PomodoroSettings.minimumFocusMinutes * 60) else {
-                // An early count-up can continue. An expired, shorter legacy countdown cannot.
-                if countUpStart == nil { resetFocus() }
-                return false
+    private func completeSession(_ reason: SessionEnd, at now: Date = .now) -> Bool {
+        // Advance from each actual deadline. A single save commits every elapsed focus
+        // together with the next deadline, including after suspension or a cold launch.
+        var boundary = reason == .finishedByUser ? now : endDate ?? now
+        let finishingFocus = mode == .focus
+        let previousCount = completedFocusSessions
+        repeat {
+            let nextMode: TimerMode
+            let duration: TimeInterval
+            if mode == .focus {
+                let focused = countUpStart.map { boundary.timeIntervalSince($0) } ?? focusDuration
+                guard focused >= TimeInterval(FocusSettings.minimumFocusMinutes * 60) else {
+                    if countUpStart == nil {
+                        resetFocus()
+                        updateSchedule(at: now)
+                    }
+                    return false
+                }
+                completedFocusSessions += 1
+                let session = FocusSession(number: completedFocusSessions, end: boundary,
+                                           duration: focused, theme: effectiveTheme,
+                                           focusDay: FocusHistory.day(for: boundary), focusIntervals: focusIntervals,
+                                           tagID: selectedTagID, syncID: UUID().uuidString, startedAt: focusStartedAt)
+                let recorded = history.insert(session, total: completedFocusSessions)
+                pendingCompletions.append(recorded)
+                guard repeats, countUpStart == nil else {
+                    completedSession = recorded
+                    resetFocus()
+                    break
+                }
+                repeatFocusDuration = countdownDuration
+                breakSessionID = recorded.id
+                nextMode = suggestedBreak
+                duration = nextMode.duration(using: settings)
+            } else {
+                guard repeats, let focus = repeatFocusDuration, focus > 0 else {
+                    resetFocus()
+                    break
+                }
+                breakSessionID = nil
+                if tag(for: selectedTagID)?.isArchived == true { selectedTagID = nil }
+                nextMode = .focus
+                duration = focus
             }
-            completedFocusSessions += 1
-            let session = FocusSession(id: completedFocusSessions, end: end,
-                                       duration: duration, theme: effectiveTheme,
-                                       focusDay: FocusHistory.day(for: end), focusIntervals: focusIntervals,
-                                       tagID: selectedTagID)
-            history.sessions.append(session)
-            selectedTagID = nil
+            mode = nextMode
+            focusStartedAt = mode == .focus ? boundary : nil
+            focusIntervals = nil
+            sessionDuration = duration
+            boundary = boundary.addingTimeInterval(duration)
+            endDate = boundary
+            remaining = max(0, boundary.timeIntervalSince(now))
+            isRunning = true
+            hasStarted = true
+        } while boundary <= now
+
+        if completedFocusSessions != previousCount {
             awards = FocusAwards(history: history, total: completedFocusSessions)
-            completedSession = session
         }
-        intervalPlan = nil
-        focusIntervals = nil
-        countUpStart = nil
-        ticker?.invalidate()
-        ticker = nil
-        endDate = nil
-        isRunning = false
-        hasStarted = false
-        cancelCompletionNotification()
-
-        // Completing a focus session always stops the timer. Only a break the
-        // user chose to take can lead to one more timed session.
-        let shouldAutoStart = completedMode != .focus && reason == .timerElapsed && autoStartsFocus
-        if reason == .timerElapsed || (completedMode == .focus && reason == .finishedByUser) {
+        if isRunning && ticker == nil { startTicker() }
+        updateSchedule(at: now)
+        if reason == .timerElapsed || (finishingFocus && reason == .finishedByUser) {
             completionFeedback()
-        }
-
-        mode = .focus
-        remaining = mode.duration(using: settings)
-        if shouldAutoStart {
-            start()
-        } else {
-            updateIdleTimer()
-            persistNow()
         }
         return true
     }
@@ -585,12 +630,18 @@ final class TimerStore: ObservableObject {
         let archive: TimerArchive?
         do {
             archive = try TimerArchive.load()
+            guard archive?.preferences?.isValid != false else { throw CocoaError(.fileReadCorruptFile) }
             archiveLoaded = true
         } catch {
             historyError = "Couldn’t load your focus history. Reopen Solem before starting another session."
             return
         }
         guard let archive else { return }
+        cloudAccount = archive.cloudAccount
+        if let saved = archive.preferences {
+            preferences = saved
+            settings = saved.value
+        }
         var restoredHistory = archive.history
         var shouldSaveHistory = restoredHistory.recordMissingDays()
         history = restoredHistory
@@ -602,15 +653,20 @@ final class TimerStore: ObservableObject {
         }
 
         mode = snapshot.mode
+        focusStartedAt = snapshot.focusStartedAt
         sessionDuration = snapshot.sessionDuration ?? mode.duration(using: settings)
         completedFocusSessions = max(snapshot.completedFocusSessions, 0)
         awards = FocusAwards(history: history, total: completedFocusSessions)
         hasStarted = snapshot.hasStarted
         isRunning = snapshot.isRunning
-        // An already-authorized session can finish while the purchase state is refreshing.
-        intervalPlan = snapshot.intervalPlan
+        repeats = snapshot.repeats ?? false
+        repeatFocusDuration = snapshot.repeatFocusDuration
+        breakSessionID = snapshot.breakSessionID
         focusIntervals = snapshot.focusIntervals
-        scheduledPhaseCount = intervalPlan?.phases.count ?? 0
+        if !hasStarted, tag(for: selectedTagID)?.isArchived == true {
+            selectedTagID = nil
+            shouldSaveHistory = true
+        }
 
         // Old builds could save an unstarted break instead of the ready focus timer.
         if mode != .focus, !isRunning, !hasStarted {
@@ -647,8 +703,8 @@ final class TimerStore: ObservableObject {
         }
     }
 
-    private static func loadSettings(key: String) -> PomodoroSettings? {
+    private static func loadSettings(key: String) -> FocusSettings? {
         guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
-        return try? JSONDecoder().decode(PomodoroSettings.self, from: data)
+        return try? JSONDecoder().decode(FocusSettings.self, from: data)
     }
 }

@@ -15,7 +15,7 @@ enum TimerMode: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    func duration(using settings: PomodoroSettings) -> TimeInterval {
+    func duration(using settings: FocusSettings) -> TimeInterval {
         switch self {
         case .focus: return TimeInterval(settings.focusMinutes * 60)
         case .shortBreak: return TimeInterval(settings.shortBreakMinutes * 60)
@@ -212,7 +212,7 @@ extension SolemThemeEngine {
     }
 }
 
-struct PomodoroSettings: Codable, Equatable {
+struct FocusSettings: Codable, Equatable {
     static let minimumFocusMinutes = 5
     static let focusRange = minimumFocusMinutes...180
     static let unlimited = 0
@@ -236,12 +236,11 @@ struct PomodoroSettings: Codable, Equatable {
     var shortBreakMinutes = 5
     var longBreakMinutes = 15
     var sessionsBeforeLongBreak = 4
-    var autoStartFocus = false
     var soundAndHaptics = true
     var theme = SolemTheme.simplexNoise
     var keepScreenOnDuringFocus = true
 
-    static let defaults = PomodoroSettings()
+    static let defaults = FocusSettings()
 
     init() {}
 
@@ -251,92 +250,10 @@ struct PomodoroSettings: Codable, Equatable {
         shortBreakMinutes = try values.decode(Int.self, forKey: .shortBreakMinutes)
         longBreakMinutes = try values.decode(Int.self, forKey: .longBreakMinutes)
         sessionsBeforeLongBreak = try values.decode(Int.self, forKey: .sessionsBeforeLongBreak)
-        autoStartFocus = try values.decode(Bool.self, forKey: .autoStartFocus)
         soundAndHaptics = try values.decode(Bool.self, forKey: .soundAndHaptics)
         theme = try values.decode(SolemTheme.self, forKey: .theme)
         keepScreenOnDuringFocus = try values.decodeIfPresent(Bool.self, forKey: .keepScreenOnDuringFocus)
             ?? Self.defaults.keepScreenOnDuringFocus
-    }
-}
-
-enum IntervalPreset: String, Codable, CaseIterable, Identifiable {
-    case pomodoro, deepFocus
-
-    var id: String { rawValue }
-    var title: String { self == .pomodoro ? "Pomodoro" : "Deep Focus" }
-    var minimumMinutes: Int { self == .pomodoro ? 45 : 90 }
-    var focusMinutes: Int { self == .pomodoro ? 25 : 50 }
-    var breakMinutes: Int { self == .pomodoro ? 5 : 15 }
-    var breakMode: TimerMode { self == .pomodoro ? .shortBreak : .longBreak }
-}
-
-struct IntervalPlan: Codable, Equatable {
-    struct Phase: Codable, Equatable {
-        let mode: TimerMode
-        let duration: TimeInterval
-    }
-
-    let preset: IntervalPreset
-    private(set) var phases: [Phase]
-    private(set) var currentIndex = 0
-
-    var current: Phase { phases[currentIndex] }
-    var canSkip: Bool { currentIndex + 1 < phases.count }
-    var remainingAfterCurrent: TimeInterval {
-        phases.dropFirst(currentIndex + 1).reduce(0) { $0 + $1.duration }
-    }
-
-    init?(preset: IntervalPreset, duration: TimeInterval) {
-        guard duration >= TimeInterval(preset.minimumMinutes * 60),
-              duration <= TimeInterval(PomodoroSettings.focusRange.upperBound * 60) else { return nil }
-        self.preset = preset
-        phases = Self.schedule(preset, duration: duration)
-    }
-
-    // Use whole minutes for the preview, carrying any leftover seconds into the final focus.
-    private static func schedule(_ preset: IntervalPreset, duration: TimeInterval) -> [Phase] {
-        let minutes = Int(duration / 60)
-        let cycle = preset.focusMinutes + preset.breakMinutes
-        let count = max(1, (minutes + preset.breakMinutes + cycle / 2) / cycle)
-        let focus = minutes - (count - 1) * preset.breakMinutes
-        var phases: [Phase] = []
-        for index in 0..<count {
-            if index > 0 {
-                phases.append(Phase(mode: preset.breakMode, duration: TimeInterval(preset.breakMinutes * 60)))
-            }
-            let length = focus / count + (index < focus % count ? 1 : 0)
-            let extra = index == count - 1 ? duration - TimeInterval(minutes * 60) : 0
-            phases.append(Phase(mode: .focus, duration: TimeInterval(length * 60) + extra))
-        }
-        return phases
-    }
-
-    mutating func advance(toRemaining seconds: TimeInterval) {
-        while canSkip && seconds <= remainingAfterCurrent {
-            currentIndex += 1
-        }
-    }
-
-    mutating func skip(totalRemaining seconds: TimeInterval) {
-        guard canSkip else { return }
-        // Retain the time actually spent in past steps. Only the future schedule changes.
-        let spent = max(0, current.duration + remainingAfterCurrent - seconds)
-        let rest = current.mode == .focus ? TimeInterval(preset.breakMinutes * 60) : 0
-        phases[currentIndex] = Phase(mode: current.mode, duration: spent)
-        currentIndex += 1
-        phases.removeSubrange(currentIndex...)
-        if rest > 0 { phases.append(Phase(mode: preset.breakMode, duration: rest)) }
-        phases.append(contentsOf: Self.schedule(preset, duration: seconds - rest))
-    }
-
-    // Work back from the one session deadline, even after a long suspension or a skipped phase.
-    func schedule(endingAt end: Date) -> [(mode: TimerMode, interval: DateInterval)] {
-        var deadline = end
-        return phases[currentIndex...].reversed().map { phase in
-            let start = deadline.addingTimeInterval(-phase.duration)
-            defer { deadline = start }
-            return (phase.mode, DateInterval(start: start, end: deadline))
-        }.reversed()
     }
 }
 
@@ -349,6 +266,54 @@ struct TimerSnapshot: Codable {
     var isRunning: Bool
     var hasStarted: Bool
     var completedFocusSessions: Int
-    var intervalPlan: IntervalPlan?
+    var repeats: Bool?
+    var repeatFocusDuration: TimeInterval?
+    var breakSessionID: String?
     var focusIntervals: [DateInterval]?
+    var focusStartedAt: Date?
+}
+
+// Old timers kept a single deadline across multiple phases. Running timers already
+// saved their actual work windows. A paused timer saved only the current phase's
+// remaining seconds, so fold in its future work before dropping the old schedule.
+extension TimerSnapshot {
+    private enum LegacyKey: String, CodingKey { case schedule = "intervalPlan" }
+
+    private struct LegacySchedule: Decodable {
+        struct Step: Decodable {
+            let mode: TimerMode
+            let duration: TimeInterval
+        }
+        let currentIndex: Int
+        let phases: [Step]
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        mode = try values.decode(TimerMode.self, forKey: .mode)
+        remaining = try values.decode(TimeInterval.self, forKey: .remaining)
+        endDate = try values.decodeIfPresent(Date.self, forKey: .endDate)
+        countUpStart = try values.decodeIfPresent(Date.self, forKey: .countUpStart)
+        sessionDuration = try values.decodeIfPresent(TimeInterval.self, forKey: .sessionDuration)
+        isRunning = try values.decode(Bool.self, forKey: .isRunning)
+        hasStarted = try values.decode(Bool.self, forKey: .hasStarted)
+        completedFocusSessions = try values.decode(Int.self, forKey: .completedFocusSessions)
+        repeats = try values.decodeIfPresent(Bool.self, forKey: .repeats)
+        repeatFocusDuration = try values.decodeIfPresent(TimeInterval.self, forKey: .repeatFocusDuration)
+        breakSessionID = try values.decodeIfPresent(String.self, forKey: .breakSessionID)
+        focusIntervals = try values.decodeIfPresent([DateInterval].self, forKey: .focusIntervals)
+        focusStartedAt = try values.decodeIfPresent(Date.self, forKey: .focusStartedAt)
+
+        let legacy = try decoder.container(keyedBy: LegacyKey.self)
+        guard let schedule = try legacy.decodeIfPresent(LegacySchedule.self, forKey: .schedule),
+              schedule.phases.indices.contains(schedule.currentIndex) else { return }
+        mode = .focus
+        guard !isRunning || endDate == nil else { return }
+        isRunning = false
+        if schedule.phases[schedule.currentIndex].mode != .focus { remaining = 0 }
+        for step in schedule.phases.dropFirst(schedule.currentIndex + 1) where step.mode == .focus {
+            remaining += step.duration
+        }
+        sessionDuration = (focusIntervals?.reduce(0) { $0 + $1.duration } ?? 0) + remaining
+    }
 }

@@ -2,20 +2,22 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>RevenueCatPublicKey</key>
-    <string>$(REVENUECAT_PUBLIC_KEY)</string>
-    <key>NSSupportsLiveActivities</key>
-    <true/>
-    <key>CFBundleURLTypes</key>
-    <array>
-        <dict>
-            <key>CFBundleURLName</key>
-            <string>$(PRODUCT_BUNDLE_IDENTIFIER).timer</string>
-            <key>CFBundleURLSchemes</key>
-            <array>
-                <string>solem</string>
-            </array>
-        </dict>
-    </array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER).timer</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>solem</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Solem saves completed focus time as Mindful Minutes in Apple Health, excluding pauses and breaks.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>RevenueCatPublicKey</key>
+	<string>$(REVENUECAT_PUBLIC_KEY)</string>
 </dict>
 </plist>
