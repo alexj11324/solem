@@ -5,6 +5,7 @@ struct TimerHomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isShowingSettings = false
+    @State private var breathingInterval: DateInterval?
     @State private var sharedSession: FocusSession?
     @State private var preferredBadge: FocusBadge?
     @Namespace private var focusActions
@@ -13,6 +14,8 @@ struct TimerHomeView: View {
     @State private var focusMinutes = 25
     @State private var dragOrigin: Int?
     @State private var rulerOffset: CGFloat = 0
+    @GestureState private var isDraggingCountdown = false
+    @GestureState private var isDraggingRuler = false
     private let tickSpacing: CGFloat = 10
 
     private var theme: SolemTheme { store.effectiveTheme }
@@ -22,35 +25,57 @@ struct TimerHomeView: View {
             MetalThemeBackground(
                 theme: theme,
                 reduceMotion: reduceMotion,
-                isAnimating: scenePhase == .active && !isShowingSettings && sharedSession == nil
+                isAnimating: scenePhase == .active && !isShowingSettings && sharedSession == nil && breathingInterval == nil
             )
             .ignoresSafeArea()
             .accessibilityHidden(true)
 
-            if store.completedSession == nil {
+            if let breathingInterval, store.mode != .focus && store.isRunning {
+                BreakBreathingView(theme: theme, interval: breathingInterval) {
+                    self.breathingInterval = nil
+                }
+                .transition(.opacity)
+            } else if store.completedSession == nil {
                 timerFace
             }
         }
         .overlay(alignment: .bottom) {
-            if store.completedSession == nil, store.mode != .focus, let last = store.history.sessions.last {
+            if store.mode != .focus, store.isRunning, breathingInterval == nil,
+               BreakBreathingView.duration(within: store.remaining) > 0 {
+                Button {
+                    store.refreshFromClock()
+                    let duration = BreakBreathingView.duration(within: store.remaining)
+                    guard store.mode != .focus, store.isRunning, duration > 0 else { return }
+                    breathingInterval = DateInterval(start: .now, duration: duration)
+                } label: {
+                    Label("Breathe", systemImage: "wind")
+                        .font(.headline)
+                }
+                .timerButtonStyle(theme: theme)
+                .controlSize(.large)
+                .accessibilityHint("Follow a breathing exercise for up to a minute while your break continues.")
+                .padding(.bottom, 24)
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            if store.mode != .focus, breathingInterval == nil, let last = store.history.sessions.last {
                 Button {
                     preferredBadge = nil
                     sharedSession = last
                 } label: {
-                    if let badge = store.awards.badges(for: last).first {
-                        Label(badge.title, systemImage: "trophy")
-                    } else {
-                        Label("Share focus", systemImage: "square.and.arrow.up")
-                    }
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.title3.weight(.medium))
+                        .frame(width: 30, height: 30)
                 }
-                .font(.subheadline.weight(.medium))
-                .timerButtonStyle()
+                .accessibilityLabel("Share focus")
+                .timerButtonStyle(shape: .circle, theme: theme)
                 .controlSize(.large)
-                .padding(.bottom, 24)
+                .padding(.leading, 22)
+                .padding(.top, 10)
             }
         }
         .overlay(alignment: .topTrailing) {
-            if !isEditingFocus && store.completedSession == nil {
+            if !isEditingFocus && store.completedSession == nil && breathingInterval == nil {
                 Button {
                     isShowingSettings = true
                 } label: {
@@ -60,7 +85,7 @@ struct TimerHomeView: View {
                         .contentShape(Rectangle())
                 }
                 .foregroundStyle(theme.foreground)
-                .timerButtonStyle(shape: .circle)
+                .timerButtonStyle(shape: .circle, theme: theme)
                 .controlSize(.large)
                 .accessibilityLabel("Settings")
                 .padding(.trailing, 22)
@@ -80,8 +105,16 @@ struct TimerHomeView: View {
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: store.completedSession?.id)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: breathingInterval)
         .onChange(of: store.mode) {
             exitPrompt = nil
+            breathingInterval = nil
+        }
+        .onChange(of: store.completedSession?.id) {
+            if store.completedSession != nil { exitPrompt = nil }
+        }
+        .onChange(of: isDraggingCountdown || isDraggingRuler) { _, isDragging in
+            if !isDragging { snap() }
         }
         .sheet(isPresented: $isShowingSettings) {
             NavigationStack {
@@ -117,6 +150,13 @@ struct TimerHomeView: View {
                     .multilineTextAlignment(.center)
                     .shadow(color: .black.opacity(theme.isDark ? 0.3 : 0), radius: 3, y: 1)
                     .padding(.horizontal, 16)
+                    .background {
+                        if theme.needsTimerContrast {
+                            Capsule().fill(.regularMaterial)
+                                .padding(.vertical, -6)
+                                .environment(\.colorScheme, theme.isDark ? .dark : .light)
+                        }
+                    }
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .frame(height: center - width * 0.20 - 22)
                     .frame(maxWidth: .infinity)
@@ -126,7 +166,7 @@ struct TimerHomeView: View {
                 .sheet(item: $exitPrompt) { prompt in
                     let available = geometry.size.height - center - width * 0.20
                     FocusExitSheet(prompt: prompt, availableHeight: available)
-                        .focusZoom(from: prompt, in: focusActions, enabled: !reduceMotion)
+                        .focusZoom(from: prompt.id, in: focusActions, enabled: !reduceMotion)
                 }
             let controlTop = center + width * 0.20
             if isEditingFocus {
@@ -146,8 +186,8 @@ struct TimerHomeView: View {
         if isEditingFocus {
             return focusMinutes == PomodoroSettings.unlimited ? "Unlimited focus" : "Focus duration"
         }
-        if store.countUpStart != nil { return "Unlimited focus" }
         if let notice = store.completionNotice { return notice }
+        if store.countUpStart != nil { return "Unlimited focus" }
         if store.hasStarted && !store.isRunning { return "\(store.mode.title) paused" }
         if store.mode == .focus && !store.hasStarted { return nil }
         return store.mode.title
@@ -168,6 +208,11 @@ struct TimerHomeView: View {
                 .onTapGesture { beginEditing() }
                 .gesture(LongPressGesture(minimumDuration: 0.3)
                     .sequenced(before: DragGesture(minimumDistance: 0))
+                    .updating($isDraggingCountdown) { phase, isDragging, _ in
+                        if case .second(true, let drag) = phase {
+                            isDragging = drag != nil
+                        }
+                    }
                     .onChanged { phase in
                         if case .second(true, let drag) = phase {
                             beginEditing()
@@ -179,6 +224,7 @@ struct TimerHomeView: View {
                 .accessibilityLabel("Focus duration")
                 .accessibilityValue(durationLabel(minutes))
                 .accessibilityAction { beginEditing() }
+                .accessibilityHidden(isEditingFocus)
         } else {
             GlassCountdown(seconds: max(Int(store.remaining.rounded(.up)), 0),
                            remainingFraction: store.remainingFraction, width: width, theme: theme)
@@ -208,6 +254,7 @@ struct TimerHomeView: View {
     }
 
     private func snap() {
+        guard dragOrigin != nil else { return }
         dragOrigin = nil
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.12)) { rulerOffset = 0 }
     }
@@ -244,17 +291,23 @@ struct TimerHomeView: View {
                              startPoint: .leading, endPoint: .trailing))
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0)
+            .updating($isDraggingRuler) { _, isDragging, _ in isDragging = true }
             .onChanged { scrub($0.translation.width) }
             .onEnded { _ in snap() })
-        .accessibilityElement()
-        .accessibilityLabel("Focus duration")
-        .accessibilityValue(durationLabel(focusMinutes))
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: step(1)
-            case .decrement: step(-1)
-            @unknown default: break
+        .accessibilityRepresentation {
+            // The first stop is unlimited. The next stop is the shortest timed session.
+            let range = PomodoroSettings.focusRange
+            let position = Binding<Double>(
+                get: { focusMinutes == PomodoroSettings.unlimited ? 0 : Double(focusMinutes - range.lowerBound + 1) },
+                set: { value in
+                    let stop = Int(value.rounded())
+                    focusMinutes = stop == 0 ? PomodoroSettings.unlimited : range.lowerBound + stop - 1
+                }
+            )
+            Slider(value: position, in: 0...Double(range.count), step: 1) {
+                Text("Focus duration")
             }
+            .accessibilityValue(durationLabel(focusMinutes))
         }
     }
 
@@ -310,7 +363,7 @@ struct TimerHomeView: View {
                 .accessibilityLabel("Save duration")
             }
             .font(.title2.weight(.semibold))
-            .timerButtonStyle()
+            .timerButtonStyle(theme: theme)
         }
         .accessibilityAction(.escape) { isEditingFocus = false }
     }
@@ -330,10 +383,10 @@ struct TimerHomeView: View {
                 .accessibilityLabel("Complete focus")
                 .focusSource(.minimum, in: focusActions)
             }
-            .timerButtonStyle()
+            .timerButtonStyle(theme: theme)
         } else if store.mode == .focus && store.isRunning {
             giveUpButton
-                .timerButtonStyle()
+                .timerButtonStyle(theme: theme)
         } else {
             HStack(spacing: 18) {
                 Button(action: store.toggleRunning) {
@@ -352,14 +405,14 @@ struct TimerHomeView: View {
                     .accessibilityLabel("Finish break")
                 }
             }
-            .timerButtonStyle(shape: .circle)
+            .timerButtonStyle(shape: .circle, theme: theme)
         }
     }
 
     private var giveUpButton: some View {
         Button {
             store.refreshFromClock()
-            if store.mode == .focus && store.isRunning { exitPrompt = .giveUp }
+            if store.mode == .focus && store.isRunning { exitPrompt = .giveUp(for: store) }
         } label: {
             Text("Give Up")
                 .font(.body.weight(.semibold))

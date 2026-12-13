@@ -82,7 +82,7 @@ final class TimerStore: ObservableObject {
     }
 
     private func start(focusMinutes: Int? = nil) {
-        if mode == .focus { completedSession = nil }
+        if mode == .focus { dismissCompletion() }
         if !hasStarted {
             remaining = focusMinutes.map { TimeInterval($0 * 60) } ?? mode.duration(using: settings)
             sessionDuration = remaining
@@ -134,16 +134,28 @@ final class TimerStore: ObservableObject {
 
     func finishCountUp(at date: Date = .now) -> Bool {
         guard countUpStart != nil else { return false }
-        return transitionToNextSession(notify: true, at: date)
+        return completeSession(.finishedByUser, at: date)
     }
 
     func finishBreak() {
+        refreshFromClock()
         guard mode != .focus, hasStarted else { return }
-        transitionToNextSession(notify: true)
+        completeSession(.finishedByUser)
     }
 
     func dismissCompletion() {
         completedSession = nil
+    }
+
+    var suggestedBreak: TimerMode {
+        completedFocusSessions.isMultiple(of: max(settings.sessionsBeforeLongBreak, 1)) ? .longBreak : .shortBreak
+    }
+
+    func startSuggestedBreak() {
+        guard completedSession != nil, mode == .focus, !hasStarted else { return }
+        mode = suggestedBreak
+        dismissCompletion()
+        start()
     }
 
     func refreshFromClock() {
@@ -190,8 +202,9 @@ final class TimerStore: ObservableObject {
         canUse(settings.theme) ? settings.theme : PomodoroSettings.defaults.theme
     }
 
-    private var autoStartsFocus: Bool { canUse(.autoStart) && settings.autoStartFocus }
-    private var autoStartsBreaks: Bool { canUse(.autoStart) && settings.autoStartBreaks }
+    var autoStartsFocus: Bool {
+        canUse(.autoStart) && settings.autoStartFocus && settings.focusMinutes != PomodoroSettings.unlimited
+    }
 
     private var countdownDuration: TimeInterval {
         sessionDuration ?? mode.duration(using: settings)
@@ -248,7 +261,12 @@ final class TimerStore: ObservableObject {
 
                 let content = UNMutableNotificationContent()
                 content.title = self.mode == .focus ? "Focus complete" : "Break complete"
-                content.body = self.mode == .focus ? "Time for a break." : "Time to focus again."
+                if self.mode == .focus {
+                    let minutes = Int(self.countdownDuration / 60)
+                    content.body = "You stayed focused for \(minutes) minutes. Nice work."
+                } else {
+                    content.body = "Ready to focus again?"
+                }
                 if self.settings.soundAndHaptics {
                     content.sound = .default
                 }
@@ -286,14 +304,16 @@ final class TimerStore: ObservableObject {
         guard isRunning, let endDate else { return }
         let newRemaining = endDate.timeIntervalSinceNow
         if newRemaining <= 0 {
-            transitionToNextSession(notify: true)
+            completeSession(.timerElapsed)
         } else {
             remaining = newRemaining
         }
     }
 
+    private enum SessionEnd { case timerElapsed, finishedByUser, expiredWhileClosed }
+
     @discardableResult
-    private func transitionToNextSession(notify: Bool, at date: Date = .now) -> Bool {
+    private func completeSession(_ reason: SessionEnd, at date: Date = .now) -> Bool {
         let completedMode = mode
         if completedMode == .focus {
             let end = endDate ?? date
@@ -319,21 +339,15 @@ final class TimerStore: ObservableObject {
         hasStarted = false
         cancelCompletionNotification()
 
-        if notify {
+        // Completing a focus session always stops the timer. Only a break the
+        // user chose to take can lead to one more timed session.
+        let shouldAutoStart = completedMode != .focus && reason == .timerElapsed && autoStartsFocus
+        if reason != .expiredWhileClosed {
             completionFeedback()
-            if completedMode != .focus { presentBreakNotice() }
+            if completedMode != .focus { presentBreakNotice(startingFocus: shouldAutoStart) }
         }
 
-        let shouldAutoStart: Bool
-        if mode == .focus {
-            let total = max(settings.sessionsBeforeLongBreak, 1)
-            mode = completedFocusSessions % total == 0 ? .longBreak : .shortBreak
-            shouldAutoStart = autoStartsBreaks
-        } else {
-            mode = .focus
-            shouldAutoStart = autoStartsFocus
-        }
-
+        mode = .focus
         remaining = mode.duration(using: settings)
         if shouldAutoStart {
             start()
@@ -344,10 +358,10 @@ final class TimerStore: ObservableObject {
         return true
     }
 
-    private func presentBreakNotice() {
+    private func presentBreakNotice(startingFocus: Bool) {
         let token = UUID()
         completionNoticeToken = token
-        completionNotice = autoStartsFocus ? "Break complete · Focus started" : "Break complete · Ready to focus?"
+        completionNotice = startingFocus ? "Break complete · Focus started" : "Break complete"
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { [weak self] in
             guard self?.completionNoticeToken == token else { return }
             self?.completionNotice = nil
@@ -392,6 +406,14 @@ final class TimerStore: ObservableObject {
         hasStarted = snapshot.hasStarted
         isRunning = snapshot.isRunning
 
+        // Old builds could save an unstarted break instead of the ready focus timer.
+        if mode != .focus, !isRunning, !hasStarted {
+            mode = .focus
+            remaining = mode.duration(using: settings)
+            shouldSaveHistory = true
+            return
+        }
+
         if mode == .focus, isRunning, let start = snapshot.countUpStart {
             countUpStart = start
             remaining = 0
@@ -405,7 +427,7 @@ final class TimerStore: ObservableObject {
                 remaining = timeLeft
             } else {
                 shouldSaveHistory = false
-                transitionToNextSession(notify: false)
+                completeSession(.expiredWhileClosed)
                 return
             }
         } else {

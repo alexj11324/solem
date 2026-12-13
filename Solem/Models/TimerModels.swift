@@ -227,16 +227,15 @@ struct PomodoroSettings: Codable, Equatable {
 
     var breakSummary: String {
         if sessionsBeforeLongBreak == 1 {
-            return "Take a \(longBreakMinutes)-minute long break after every focus session."
+            return "Solem offers a \(longBreakMinutes)-minute break after each focus session."
         }
-        return "Take a \(shortBreakMinutes)-minute break after each focus session. Every \(sessionsBeforeLongBreak) sessions, take \(longBreakMinutes) minutes instead."
+        return "Breaks last \(shortBreakMinutes) min. Every \(sessionsBeforeLongBreak) sessions, your break lasts \(longBreakMinutes) min."
     }
 
     var focusMinutes = 25
     var shortBreakMinutes = 5
     var longBreakMinutes = 15
     var sessionsBeforeLongBreak = 4
-    var autoStartBreaks = true
     var autoStartFocus = false
     var soundAndHaptics = true
     var theme = SolemTheme.simplexNoise
@@ -252,7 +251,6 @@ struct PomodoroSettings: Codable, Equatable {
         shortBreakMinutes = try values.decode(Int.self, forKey: .shortBreakMinutes)
         longBreakMinutes = try values.decode(Int.self, forKey: .longBreakMinutes)
         sessionsBeforeLongBreak = try values.decode(Int.self, forKey: .sessionsBeforeLongBreak)
-        autoStartBreaks = try values.decode(Bool.self, forKey: .autoStartBreaks)
         autoStartFocus = try values.decode(Bool.self, forKey: .autoStartFocus)
         soundAndHaptics = try values.decode(Bool.self, forKey: .soundAndHaptics)
         theme = try values.decode(SolemTheme.self, forKey: .theme)

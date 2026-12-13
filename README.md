@@ -6,7 +6,9 @@ Native iOS Pomodoro / focus timer built with SwiftUI and Metal.
 
 - Tap or hold and drag the timer to set 5–180 minutes or choose ∞ for an open-ended session
 - Finish an open-ended session to count it toward the next long break, or give up to discard a session
-- Configurable short and long breaks, with separate auto-start options for breaks and focus
+- Each completed focus session stops at the result screen. Choose Done or take a short or long break.
+- Optional guided breathing during a break, for up to one minute or the remaining break time
+- Auto-start can begin one timed focus session when a break expires. Ending a break early returns to the idle timer.
 - Dusk and all 30 [Paper Shaders gallery entries](https://github.com/paper-design/shaders/blob/main/docs/src/app/home-thumbnails.ts) with native Metal previews (7 image filters, 3 logo animations and 20 effects) under [Apache 2.0](Solem/PaperShaders.txt)
 - Lifecycle-correct timer persistence across relaunch and backgrounding
 - Branded settings with shader theme tiles, preset-based duration sheets, cycle length, auto-start, sounds, and haptics
@@ -14,7 +16,7 @@ Native iOS Pomodoro / focus timer built with SwiftUI and Metal.
 - Dynamic Type, VoiceOver labels, Reduce Motion rendering fallback, and pause-aware shader rendering
 - Small and medium Home Screen widgets with one-session shortcuts, plus inline and rectangular Lock Screen widgets
 - Live Activities on the Lock Screen and Dynamic Island for countdowns, unlimited focus and breaks
-- Local completion notifications and idle-timer prevention while a session is running
+- Local completion notifications and optional idle-timer prevention during foreground focus
 
 ## Build
 
@@ -35,6 +37,8 @@ Solem uses RevenueCat's current offering and the `pro` entitlement. Set `REVENUE
 Both configurations use Apple's product catalog by default. Use a development-signed build on a device for Apple sandbox testing. Only Debug accepts an explicit `REVENUECAT_PUBLIC_KEY` build override for RevenueCat Test Store.
 
 The Pro entry is hidden if the selected configuration has a missing or mismatched public key. Use Settings → Pro to test purchasing and restoring. Only the main app links RevenueCat.
+
+The comparison uses [the theme and feature catalog](Content/README.md). Annual, monthly, and lifetime plans unlock the same Pro features. The annual timeline appears when the store confirms eligibility for a free trial. With notification permission, Solem schedules one local reminder 48 hours before a confirmed renewing trial expires. Reopening Solem refreshes the subscription state and replaces or cancels the pending reminder as needed.
 
 ## Theme and award catalog
 

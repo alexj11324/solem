@@ -6,7 +6,6 @@ struct FocusCompletionView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var revealed = false
     @State private var showFinalArtwork = false
     @State private var selectedBadge: FocusBadge?
 
@@ -37,36 +36,37 @@ struct FocusCompletionView: View {
             let diameter = min(300, width * 0.61, max(128, height * 0.32))
             VStack(spacing: 0) {
                 HStack {
-                    Button(action: store.dismissCompletion) {
-                        Image(systemName: "xmark")
-                            .frame(width: 32, height: 32)
-                    }
-                    .accessibilityLabel("Close")
+                    Button("Done", action: store.dismissCompletion)
+                        .timerButtonStyle()
+                        .controlSize(.large)
                     Spacer()
                     Button { share(featured) } label: {
                         Image(systemName: "square.and.arrow.up")
+                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                             .frame(width: 32, height: 32)
                     }
                     .accessibilityLabel("Share focus")
+                    .timerButtonStyle(shape: .circle)
                 }
-                .timerButtonStyle(shape: .circle)
                 .font(.headline)
                 .padding(.horizontal, 22)
                 .padding(.top, 10)
-                .opacity(revealed ? 1 : 0)
 
+                // Never let a wrapped action pin the results into a tiny viewport.
                 ViewThatFits(in: .vertical) {
-                    result(diameter: diameter, geometry: geometry)
-                    ScrollView { result(diameter: diameter, geometry: geometry) }
+                    VStack(spacing: 0) {
+                        result(diameter: diameter, geometry: geometry)
+                            .frame(maxHeight: .infinity)
+                        breakAction
+                    }
+                    ScrollView {
+                        VStack(spacing: 12) {
+                            result(diameter: diameter, geometry: geometry)
+                            breakAction
+                        }
+                    }
                 }
                 .frame(maxHeight: .infinity)
-
-                breakAction
-                    .padding(.horizontal, 26)
-                    .padding(.bottom, 24)
-                    .opacity(revealed ? 1 : 0)
-                    .offset(y: revealed ? 0 : 10)
-                    .animation(reduceMotion ? nil : .smooth(duration: 0.3).delay(0.42), value: revealed)
             }
             .frame(maxWidth: .infinity)
             .coordinateSpace(name: "completion")
@@ -90,7 +90,6 @@ struct FocusCompletionView: View {
         let faceWidth = min(width * 0.76, 460)
         let center = (geometry.size.height + geometry.safeAreaInsets.bottom - geometry.safeAreaInsets.top) / 2
         let duration = featured == nil ? 2.4 : 3.0
-        let visible = revealed || reduceMotion
         // Resolve the cached texture before the keyframe closure starts interpolating.
         let image = featured?.image()
         let inset = featured?.insetRatio
@@ -128,16 +127,14 @@ struct FocusCompletionView: View {
                 Text(heading)
                     .font(.title2.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                    .arrival(visible, after: 0.4)
                 if badges.count > 1 {
-                    badgePicker.arrival(visible, after: 0.74)
+                    badgePicker
                 }
                 Text(formattedFocusTime(session.duration))
                     .font(typeSize.isAccessibilitySize ? .largeTitle : .system(size: min(width * 0.17, 84), weight: .light))
                     .minimumScaleFactor(0.7)
                     .lineLimit(1)
-                    .arrival(visible, after: 0.55)
-                DailyFocusSummary(history: history, date: session.end, revealed: visible)
+                DailyFocusSummary(history: history, date: session.end)
                     .padding(.top, 14)
                 if let error = store.historyError {
                     Text(error).font(.footnote).foregroundStyle(.red)
@@ -149,7 +146,6 @@ struct FocusCompletionView: View {
         .padding(.vertical, 18)
         .frame(maxWidth: .infinity)
         .fixedSize(horizontal: false, vertical: true)
-        .onAppear { revealed = true }
     }
 
     private var badgePicker: some View {
@@ -174,53 +170,39 @@ struct FocusCompletionView: View {
     }
 
     private var breakAction: some View {
-        Button {
-            store.refreshFromClock()
-            if store.mode != .focus && !store.hasStarted { store.toggleRunning() }
-            store.dismissCompletion()
-        } label: {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { breakLabel }
-                VStack(spacing: 4) { breakLabel }
+        let minutes = Int(store.suggestedBreak.duration(using: store.settings) / 60)
+        return Button(action: store.startSuggestedBreak) {
+            VStack(spacing: 3) {
+                Group {
+                    if typeSize.isAccessibilitySize {
+                        Text("\(minutes) min break")
+                    } else {
+                        Text("Take a \(minutes)-minute break")
+                    }
+                }
+                .font(.headline)
+                if store.autoStartsFocus {
+                    Text("Then focus for \(store.settings.focusMinutes) min")
+                        .font(.subheadline)
+                }
             }
-            .font(.headline)
             .foregroundStyle(scheme == .dark ? Color.black : .white)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 24)
             .padding(.vertical, 15)
             .frame(maxWidth: 370, minHeight: 56)
             .fixedSize(horizontal: false, vertical: true)
-            .background(scheme == .dark ? Color.white : .black, in: Capsule())
+            .background(scheme == .dark ? Color.white : .black,
+                        in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         }
         .buttonStyle(.plain)
-    }
-
-    @ViewBuilder private var breakLabel: some View {
-        if store.mode == .focus {
-            Text("Back to timer")
-        } else {
-            Text(store.hasStarted ? "View break" : "Start break")
-                .fixedSize()
-            let seconds = max(0, Int(ceil(store.remaining)))
-            Text(verbatim: String(format: "%02d:%02d", seconds / 60, seconds % 60))
-                .monospacedDigit()
-                .opacity(0.75)
-                .fixedSize()
-        }
-    }
-}
-
-private extension View {
-    func arrival(_ visible: Bool, after delay: Double) -> some View {
-        opacity(visible ? 1 : 0)
-            .offset(y: visible ? 0 : 10)
-            .animation(.timingCurve(0.22, 0.8, 0.28, 1, duration: 0.48).delay(delay), value: visible)
+        .padding(.horizontal, 26)
+        .padding(.bottom, 24)
     }
 }
 
 private struct DailyFocusSummary: View {
     let history: FocusHistory
     let date: Date
-    let revealed: Bool
 
     var body: some View {
         let total = dailyTotal
@@ -230,18 +212,15 @@ private struct DailyFocusSummary: View {
                 let recent = total.sessions.suffix(total.count > 10 ? 9 : 10)
                 if total.count > recent.count {
                     Text("+\(total.count - recent.count)").font(.caption.weight(.medium))
-                        .arrival(revealed, after: 0.74)
                 }
-                ForEach(Array(recent.enumerated()), id: \.element.id) { index, item in
+                ForEach(recent) { item in
                     ThemeOrb(theme: item.theme, size: total.count > 7 ? 20 : 24)
-                        .arrival(revealed, after: 0.78 + Double(index) * 0.05)
                 }
             }
             .accessibilityHidden(true)
             Text("\(today) · \(total.count) \(total.count == 1 ? "session" : "sessions") · \(formattedFocusTime(total.duration))")
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary)
-                .arrival(revealed, after: 0.9)
+                .foregroundStyle(.primary.opacity(0.68))
         }
     }
 

@@ -32,6 +32,7 @@ private struct DurationField: Identifiable {
 struct SettingsView: View {
     @EnvironmentObject private var store: TimerStore
     @EnvironmentObject private var pro: ProStore
+    @Environment(\.self) private var environment
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
     @State private var editingDuration: DurationField?
@@ -39,6 +40,21 @@ struct SettingsView: View {
     @State private var showingPricing = false
 
     private var theme: SolemTheme { store.effectiveTheme }
+    private var switchTint: Color {
+        let accent = theme.accent
+        guard colorScheme == .dark && !theme.isDark else { return accent }
+
+        // Keep the theme hue and enough contrast for the white switch thumb.
+        var track = accent.resolve(in: environment)
+        let luminance = 0.2126 * track.linearRed + 0.7152 * track.linearGreen + 0.0722 * track.linearBlue
+        let maximumLuminance: Float = 0.27
+        guard luminance > maximumLuminance else { return accent }
+        let scale = maximumLuminance / luminance
+        track.linearRed *= scale
+        track.linearGreen *= scale
+        track.linearBlue *= scale
+        return Color(track)
+    }
 
     var body: some View {
         ScrollView {
@@ -80,17 +96,15 @@ struct SettingsView: View {
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     settingsGroup("Preferences") {
-                        autoStartPreference("Auto-start breaks", symbol: "cup.and.saucer", value: $store.settings.autoStartBreaks)
-                        divider
-                        autoStartPreference("Auto-start focus", symbol: "bolt.fill", value: $store.settings.autoStartFocus)
+                        autoStartPreference
                         divider
                         preference("Sound & haptics", symbol: "speaker.wave.2.fill", value: $store.settings.soundAndHaptics)
                         divider
                         preference("Keep screen on", symbol: "display", value: $store.settings.keepScreenOnDuringFocus)
                     }
-                    Text("Prevents auto-lock while a focus session is running.")
+                    Text("Auto-start begins one timed focus session when a break ends. Unlimited focus always starts manually.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.primary.opacity(0.66))
                         .padding(.horizontal, 14)
                 }
                 settingsGroup("Support & Legal") {
@@ -135,7 +149,7 @@ struct SettingsView: View {
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showingThemes) {
-            ThemePicker(catalogRevision: ContentCatalog.current?.revision)
+            ThemePicker(catalogRevision: ContentCatalog.current?.revision, selectedTheme: theme)
         }
         .tint(.primary)
     }
@@ -258,9 +272,11 @@ struct SettingsView: View {
     }
 
     @ViewBuilder
-    private func autoStartPreference(_ title: String, symbol: String, value: Binding<Bool>) -> some View {
+    private var autoStartPreference: some View {
+        let title = "Auto-start focus after breaks"
+        let symbol = "bolt.fill"
         if store.canUse(.autoStart) {
-            preference(title, symbol: symbol, value: value)
+            preference(title, symbol: symbol, value: $store.settings.autoStartFocus)
         } else {
             Button {
                 showingPricing = true
@@ -302,7 +318,7 @@ struct SettingsView: View {
 
             Toggle(title, isOn: value)
                 .labelsHidden()
-                .tint(colorScheme == .dark && !theme.isDark ? theme.base : theme.accent)
+                .tint(switchTint)
                 .padding(.trailing, 16)
         }
     }
@@ -313,7 +329,13 @@ private struct ThemePicker: View {
     @EnvironmentObject private var store: TimerStore
     @EnvironmentObject private var pro: ProStore
     @State private var lockedTheme: SolemTheme?
+    @State private var visibleThemeID: SolemTheme.ID?
     let catalogRevision: String?
+
+    init(catalogRevision: String?, selectedTheme: SolemTheme) {
+        self.catalogRevision = catalogRevision
+        _visibleThemeID = State(initialValue: selectedTheme.id)
+    }
 
     var body: some View {
         NavigationStack {
@@ -366,8 +388,10 @@ private struct ThemePicker: View {
                         .disabled(isLocked && !pro.isConfigured)
                     }
                 }
+                .scrollTargetLayout()
                 .padding(18)
             }
+            .scrollPosition(id: $visibleThemeID, anchor: .center)
             .navigationTitle("Theme")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -1,13 +1,47 @@
 import SwiftUI
 
-enum FocusExitPrompt: String, Identifiable {
-    case giveUp, minimum
-    var id: Self { self }
+enum FocusExitPrompt: Identifiable {
+    enum Kind: Hashable { case giveUp, minimum }
+
+    case giveUp(title: String, message: String)
+    case minimum
+
+    var id: Kind {
+        switch self {
+        case .giveUp: return .giveUp
+        case .minimum: return .minimum
+        }
+    }
+
+    static func giveUp(for store: TimerStore, at date: Date = .now) -> Self {
+        // Capture the copy when the confirmation opens so the buttons stay put.
+        if let start = store.countUpStart {
+            let elapsed = max(0, Int(date.timeIntervalSince(start)))
+            if elapsed >= 60 {
+                let minutes = elapsed / 60
+                let time = minutes == 1 ? "one minute" : "\(minutes) minutes"
+                return .giveUp(title: "Remember why you started.", message: "You’re \(time) in. Let’s keep going.")
+            }
+        } else if let fraction = store.remainingFraction {
+            if fraction <= 0.2 || store.remaining <= 60 {
+                let minutes = Int(ceil(store.remaining / 60))
+                let time = minutes > 1 ? "Just \(minutes) minutes left." : "Less than a minute to go."
+                return .giveUp(title: "You’re almost there.", message: "\(time) Let’s finish strong.")
+            }
+            if fraction <= 0.5 {
+                return .giveUp(title: "You’re halfway there.", message: "Let’s finish what you started.")
+            }
+            if fraction <= 0.8 {
+                return .giveUp(title: "Remember why you started.", message: "You’ve found your rhythm. Let’s keep going.")
+            }
+        }
+        return .giveUp(title: "You’ve already started.", message: "That’s the hardest part. Let’s keep going.")
+    }
 }
 
 extension View {
     @ViewBuilder
-    func focusSource(_ prompt: FocusExitPrompt, in namespace: Namespace.ID) -> some View {
+    func focusSource(_ prompt: FocusExitPrompt.Kind, in namespace: Namespace.ID) -> some View {
         if #available(iOS 18, *) {
             matchedTransitionSource(id: prompt, in: namespace)
         } else {
@@ -16,7 +50,7 @@ extension View {
     }
 
     @ViewBuilder
-    func focusZoom(from prompt: FocusExitPrompt, in namespace: Namespace.ID, enabled: Bool) -> some View {
+    func focusZoom(from prompt: FocusExitPrompt.Kind, in namespace: Namespace.ID, enabled: Bool) -> some View {
         if #available(iOS 18, *), enabled {
             navigationTransition(.zoom(sourceID: prompt, in: namespace))
         } else {
@@ -34,15 +68,25 @@ struct FocusExitSheet: View {
     let availableHeight: CGFloat
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { tick in
-            let message = encouragement(at: tick.date)
-            ViewThatFits(in: .vertical) {
-                content(message)
-                ScrollView { content(message) }
+        Group {
+            switch prompt {
+            case let .giveUp(title, message):
+                scrollableContent((title, message))
+            case .minimum:
+                TimelineView(.periodic(from: .now, by: 1)) { tick in
+                    scrollableContent(minimumMessage(at: tick.date))
+                }
             }
-            .foregroundStyle(Color(uiColor: .label))
-            .presentationDetents(typeSize > .xLarge ? [.large] : [.height(min(328, max(200, availableHeight - 12)))])
-            .presentationDragIndicator(.visible)
+        }
+        .foregroundStyle(Color(uiColor: .label))
+        .presentationDetents(typeSize > .xLarge ? [.large] : [.height(min(328, max(200, availableHeight - 12)))])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func scrollableContent(_ message: (String, String)) -> some View {
+        ViewThatFits(in: .vertical) {
+            content(message)
+            ScrollView { content(message) }
         }
     }
 
@@ -92,34 +136,11 @@ struct FocusExitSheet: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func encouragement(at date: Date) -> (String, String) {
-        if let start = store.countUpStart {
-            let elapsed = max(0, Int(date.timeIntervalSince(start)))
-            let minimum = PomodoroSettings.minimumFocusMinutes
-            if prompt == .minimum {
-                if elapsed < minimum * 60 {
-                    return ("Stay with it", "Keep going for \(minimum) minutes in total to make this session count.")
-                }
-                return ("You made it", "You can finish now with the checkmark, or keep going.")
-            }
-            if elapsed >= 60 {
-                let minutes = elapsed / 60
-                let time = minutes == 1 ? "one minute" : "\(minutes) minutes"
-                return ("Remember why you started.", "You’re \(time) in. Let’s keep going.")
-            }
-        } else if let fraction = store.remainingFraction {
-            if fraction <= 0.2 || store.remaining <= 60 {
-                let minutes = Int(ceil(store.remaining / 60))
-                let time = minutes > 1 ? "Just \(minutes) minutes left." : "Less than a minute to go."
-                return ("You’re almost there.", "\(time) Let’s finish strong.")
-            }
-            if fraction <= 0.5 {
-                return ("You’re halfway there.", "Let’s finish what you started.")
-            }
-            if fraction <= 0.8 {
-                return ("Remember why you started.", "You’ve found your rhythm. Let’s keep going.")
-            }
+    private func minimumMessage(at date: Date) -> (String, String) {
+        let minimum = PomodoroSettings.minimumFocusMinutes
+        if let start = store.countUpStart, date.timeIntervalSince(start) >= Double(minimum * 60) {
+            return ("You made it", "You can finish now with the checkmark, or keep going.")
         }
-        return ("You’ve already started.", "That’s the hardest part. Let’s keep going.")
+        return ("Stay with it", "Keep going for \(minimum) minutes in total to make this session count.")
     }
 }
