@@ -2,8 +2,22 @@ name: iOS CI
 
 on:
   pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**/*.txt"
+      - "LICENSE"
+      - ".agents/skills/**/*.txt"
+      - ".agents/skills/**/VERSION"
+      - ".agents/skills/EMIL_SKILLS_LICENSE"
   push:
     branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**/*.txt"
+      - "LICENSE"
+      - ".agents/skills/**/*.txt"
+      - ".agents/skills/**/VERSION"
+      - ".agents/skills/EMIL_SKILLS_LICENSE"
 
 jobs:
   build-and-analyze:
