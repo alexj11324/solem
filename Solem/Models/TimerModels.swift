@@ -115,9 +115,12 @@ struct SolemTheme: RawRepresentable, Codable, CaseIterable, Identifiable, Hashab
         let catalog = ContentCatalog.current
         return catalogEntry(in: catalog)?.title ?? engine(in: catalog).displayName
     }
-    var isDark: Bool { engine.isDark }
+    var isDark: Bool {
+        let catalog = ContentCatalog.current
+        return catalogEntry(in: catalog)?.dark ?? engine(in: catalog).isDark
+    }
     var foreground: Color { isDark ? .white : .black }
-    var base: Color { engine.base }
+    var base: Color { isDark == engine.isDark ? engine.base : (isDark ? .black : .white) }
     var fallbackUIColor: UIColor { UIColor(base) }
 
     var accent: Color {
@@ -179,8 +182,8 @@ extension SolemThemeEngine {
 
     var isDark: Bool {
         switch self {
-        case .amberSun, .paperTexture, .flutedGlass, .water, .imageDithering, .halftoneDots, .halftoneCmyk,
-             .lensDistortion, .liquidMetal, .gemSmoke, .meshGradient, .staticMeshGradient, .simplexNoise, .voronoi:
+        case .amberSun, .paperTexture, .flutedGlass, .water, .halftoneCmyk,
+             .liquidMetal, .gemSmoke, .meshGradient, .staticMeshGradient, .simplexNoise, .voronoi:
             return false
         default: return true
         }

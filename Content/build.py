@@ -84,13 +84,14 @@ def asset_references(catalog):
     references = set()
     theme_ids = set()
     for theme in themes:
-        require_fields(theme, THEME_FIELDS, {"texture"}, "theme")
+        require_fields(theme, THEME_FIELDS, {"texture", "dark"}, "theme")
         require_id(theme, theme_ids)
         engine = theme["engine"]
         accent = theme["accent"]
         speed = theme["speed"]
         if (theme["id"] == "dithering" or not isinstance(engine, str) or engine not in THEME_ENGINES
                 or (theme.get("texture") is not None and engine not in TEXTURED_ENGINES)
+                or ("dark" in theme and not isinstance(theme["dark"], bool))
                 or not is_catalog_text(theme["title"])
                 or type(accent) is not int or not 0 <= accent <= 0xFFFFFF
                 or not is_number(speed) or not 0.1 <= speed <= 4.0):

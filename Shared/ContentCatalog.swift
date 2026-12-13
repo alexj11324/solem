@@ -37,12 +37,16 @@ enum SolemThemeEngine: String, CaseIterable {
     case godRays
     case dusk
 
-    var acceptsTexture: Bool {
+    var isPhotoFilter: Bool {
         switch self {
         case .paperTexture, .flutedGlass, .water, .imageDithering, .halftoneDots, .halftoneCmyk,
-             .lensDistortion, .heatmap, .liquidMetal, .gemSmoke: true
+             .lensDistortion: true
         default: false
         }
+    }
+
+    var acceptsTexture: Bool {
+        isPhotoFilter || self == .heatmap || self == .liquidMetal || self == .gemSmoke
     }
 }
 
@@ -51,6 +55,7 @@ struct CatalogTheme: Decodable, Sendable {
     let accent: UInt32
     let speed: Double
     let texture: String?
+    let dark: Bool?
 }
 
 struct CatalogBadge: Decodable, Sendable {

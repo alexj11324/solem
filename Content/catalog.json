@@ -24,7 +24,8 @@
       "accent": 16761961,
       "speed": 1.0,
       "orb": "orb-paperTexture",
-      "texture": "texture-paper-flowers"
+      "texture": "texture-paperTexture",
+      "dark": false
     },
     {
       "id": "flutedGlass",
@@ -33,7 +34,8 @@
       "accent": 16764279,
       "speed": 1.0,
       "orb": "orb-flutedGlass",
-      "texture": "texture-paper-flowers"
+      "texture": "texture-flutedGlass",
+      "dark": false
     },
     {
       "id": "water",
@@ -42,7 +44,8 @@
       "accent": 11462143,
       "speed": 1.0,
       "orb": "orb-water",
-      "texture": "texture-paper-flowers"
+      "texture": "texture-water",
+      "dark": false
     },
     {
       "id": "imageDithering",
@@ -51,7 +54,8 @@
       "accent": 12779408,
       "speed": 1.0,
       "orb": "orb-imageDithering",
-      "texture": "texture-paper-flowers"
+      "texture": "texture-imageDithering",
+      "dark": true
     },
     {
       "id": "halftoneDots",
@@ -60,7 +64,8 @@
       "accent": 15262677,
       "speed": 1.0,
       "orb": "orb-halftoneDots",
-      "texture": "texture-paper-flowers"
+      "texture": "texture-halftoneDots",
+      "dark": true
     },
     {
       "id": "halftoneCmyk",
@@ -69,7 +74,8 @@
       "accent": 16763479,
       "speed": 1.0,
       "orb": "orb-halftoneCmyk",
-      "texture": "texture-paper-flowers"
+      "texture": "texture-halftoneCmyk",
+      "dark": false
     },
     {
       "id": "lensDistortion",
@@ -78,7 +84,8 @@
       "accent": 16755884,
       "speed": 1.0,
       "orb": "orb-lensDistortion",
-      "texture": "texture-paper-flowers"
+      "texture": "texture-lensDistortion",
+      "dark": true
     },
     {
       "id": "heatmap",
@@ -414,7 +421,6 @@
     }
   ],
   "assets": {
-    "texture-paper-flowers": "Solem/PaperFlowers.webp",
     "texture-paper-heatmap": "Solem/PaperHeatmap.png",
     "texture-paper-liquid-metal": "Solem/PaperLiquidMetal.png",
     "texture-paper-gem-smoke": "Solem/PaperGemSmoke.png",
@@ -471,6 +477,13 @@
     "badge-streak-30": "Solem/Assets.xcassets/StreakThirty.imageset/StreakThirty.png",
     "badge-streak-30-outline": "Solem/Assets.xcassets/StreakThirtyOutline.imageset/StreakThirtyOutline.png",
     "badge-christmas-2026": "Solem/Assets.xcassets/Christmas2026.imageset/Christmas2026.png",
-    "badge-christmas-2026-outline": "Solem/Assets.xcassets/Christmas2026Outline.imageset/Christmas2026Outline.png"
+    "badge-christmas-2026-outline": "Solem/Assets.xcassets/Christmas2026Outline.imageset/Christmas2026Outline.png",
+    "texture-paperTexture": "Content/Textures/PinkClouds.jpg",
+    "texture-flutedGlass": "Content/Textures/Ribbons.jpg",
+    "texture-water": "Content/Textures/Caustics.jpg",
+    "texture-imageDithering": "Content/Textures/Visor.webp",
+    "texture-halftoneDots": "Content/Textures/Origami.webp",
+    "texture-halftoneCmyk": "Content/Textures/ChromaticPrint.webp",
+    "texture-lensDistortion": "Content/Textures/LightTrails.jpg"
   }
 }

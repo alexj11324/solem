@@ -2888,15 +2888,18 @@ fragment half4 godRaysFragment(
 // scale as the gallery, cropping the photograph to fill portrait backgrounds.
 constexpr sampler imageSampler(coord::normalized, address::clamp_to_edge, filter::linear, mip_filter::linear);
 
-static float2 photoUV(float2 centered, float2 resolution, float scale) {
-  constexpr float aspect = 1500.0 / 1124.0;
+static float photoAspect(texture2d<float> image) {
+  return float(image.get_width()) / float(image.get_height());
+}
+
+static float2 photoUV(float2 centered, float2 resolution, float aspect, float scale) {
   float2 box = float2(aspect, 1.0) * max(resolution.x / aspect, resolution.y);
   return centered * resolution / (scale * box) * float2(1., -1.) + .5;
 }
 
 // Bend the photograph at the sampling step so paper, glass and print grids stay fixed.
 // Anchoring the bottom and both sides keeps the edges inside the original image.
-static float2 flowerUV(float2 uv, float seconds) {
+static float2 photoMotionUV(float2 uv, float seconds) {
   float sway = 0.048 * sin(1.07 * seconds) + 0.018 * sin(1.73 * seconds + 3.0 * uv.x) * sin(0.7 * seconds);
   float weight = 4.0 * uv.x * (1.0 - uv.x) * (1.0 - uv.y);
   uv.x += sway * saturate(weight);
@@ -2910,7 +2913,6 @@ static float paperRadians(float degrees) {
 // paper-texture.ts
 namespace paperTexture {
 constant bool u_isImage = true;
-constant float u_imageAspectRatio = 1.3345195729537367;
 constant float4 u_colorBack = float4(211, 210, 171, 255) / 255.0;
 constant float4 u_colorPaper = float4(255, 255, 255, 255) / 255.0;
 constant float4 u_colorShadow = float4(204, 204, 204, 255) / 255.0;
@@ -3250,10 +3252,11 @@ fragment half4 paperTextureFragment(
     texture2d<float> u_image [[texture(1)]]
 ) {
   using namespace paperTexture;
+  float imageAspect = photoAspect(u_image);
   float2 centered = (in.uv - 0.5) * float2(1.0, -1.0);
-  float2 v_imageUV = photoUV(centered, u_resolution, 1.05);
+  float2 v_imageUV = photoUV(centered, u_resolution, imageAspect, 1.05);
 
-  float2 patternUV = (v_imageUV - .5) * float2(u_imageAspectRatio, 1.);
+  float2 patternUV = (v_imageUV - .5) * float2(imageAspect, 1.);
   float basePixel = max(length(dfdx(patternUV)), length(dfdy(patternUV)));
   float2 baseFwidth = fwidth(patternUV);
 
@@ -3393,7 +3396,7 @@ fragment half4 paperTextureFragment(
 
   if (u_isImage) {
     float frame = getUvFrame(imageUV);
-    float4 image = u_image.sample(imageSampler, flowerUV(imageUV, seconds));
+    float4 image = u_image.sample(imageSampler, photoMotionUV(imageUV, seconds));
     image.rgb /= max(image.a, .0001);
     frame *= image.a;
 
@@ -3432,7 +3435,6 @@ namespace flutedGlass {
 constant float4 u_colorBack = float4(0, 0, 0, 0) / 255.0;
 constant float4 u_colorShadow = float4(0, 0, 0, 255) / 255.0;
 constant float4 u_colorHighlight = float4(255, 255, 255, 255) / 255.0;
-constant float u_imageAspectRatio = 1.3345195729537367;
 constant float u_size = 0.5;
 constant float u_shadows = 0.25;
 constant float u_angle = 0.0;
@@ -3534,10 +3536,11 @@ fragment half4 flutedGlassFragment(
     texture2d<float> u_image [[texture(1)]]
 ) {
   using namespace flutedGlass;
+  float imageAspect = photoAspect(u_image);
   float u_pixelRatio = u_resolution.x / 400.0;
   float2 gl_FragCoord = float2(in.position.x, u_resolution.y - in.position.y);
   float2 centered = (in.uv - 0.5) * float2(1.0, -1.0);
-  float2 v_imageUV = photoUV(centered, u_resolution, 1.05);
+  float2 v_imageUV = photoUV(centered, u_resolution, imageAspect, 1.05);
 
   float patternRotation = -u_angle * PI / 180.;
   float patternSize = u_size <= 1. ? mix(200., 5., u_size) : 5. / u_size;
@@ -3561,10 +3564,10 @@ fragment half4 flutedGlassFragment(
 
   uv -= .5;
   uv *= patternSize;
-  uv = rotateAspect(uv, patternRotation, u_imageAspectRatio);
+  uv = rotateAspect(uv, patternRotation, imageAspect);
 
   float curve = 0.;
-  float patternY = uv.y / u_imageAspectRatio;
+  float patternY = uv.y / imageAspect;
   if (u_shape > 4.5) {
     // pattern
     curve = .5 + .5 * sin(.5 * PI * uv.x) * cos(.5 * PI * patternY);
@@ -3682,8 +3685,8 @@ fragment half4 flutedGlassFragment(
   frameFade *= u_distortion;
 
   fractOrigUV.x += distortion;
-  floorOrigUV = rotateAspect(floorOrigUV, -patternRotation, u_imageAspectRatio);
-  fractOrigUV = rotateAspect(fractOrigUV, -patternRotation, u_imageAspectRatio);
+  floorOrigUV = rotateAspect(floorOrigUV, -patternRotation, imageAspect);
+  fractOrigUV = rotateAspect(fractOrigUV, -patternRotation, imageAspect);
 
   uv = (floorOrigUV + fractOrigUV) / patternSize;
   uv += pow(maskStroke, 4.);
@@ -3705,7 +3708,7 @@ fragment half4 flutedGlassFragment(
   stretch *= getUvFrame(uv, .1 + .05 * mask * frameFade);
   uv.y = mix(uv.y, .5, u_stretch * stretch);
 
-  float4 image = getBlur(u_image, flowerUV(uv, seconds), 1. / u_resolution / u_pixelRatio, float2(0., 1.), blur);
+  float4 image = getBlur(u_image, photoMotionUV(uv, seconds), 1. / u_resolution / u_pixelRatio, float2(0., 1.), blur);
   float4 backColor = u_colorBack;
   backColor.rgb *= backColor.a;
   float4 highlightColor = u_colorHighlight;
@@ -3751,7 +3754,6 @@ fragment half4 flutedGlassFragment(
 namespace water {
 constant float4 u_colorBack = float4(224, 242, 255, 255) / 255.0;
 constant float4 u_colorHighlight = float4(255, 255, 255, 255) / 255.0;
-constant float u_imageAspectRatio = 1.3345195729537367;
 constant float u_size = 1.0;
 constant float u_highlights = 0.07;
 constant float u_layering = 0.5;
@@ -3799,13 +3801,14 @@ fragment half4 waterFragment(
     texture2d<float> u_image [[texture(1)]]
 ) {
   using namespace water;
+  float imageAspect = photoAspect(u_image);
   float u_time = seconds * 1.0 + 0.0;
   float2 centered = (in.uv - 0.5) * float2(1.0, -1.0);
-  float2 v_imageUV = photoUV(centered, u_resolution, 1.05);
+  float2 v_imageUV = photoUV(centered, u_resolution, imageAspect, 1.05);
 
   float2 imageUV = v_imageUV;
   float2 patternUV = v_imageUV - .5;
-  patternUV = (patternUV * float2(u_imageAspectRatio, 1.));
+  patternUV = (patternUV * float2(imageAspect, 1.));
   patternUV /= (.01 + .09 * u_size);
 
   float t = u_time;
@@ -3866,7 +3869,6 @@ constant float u_offsetY = 0.0;
 constant float4 u_colorFront = float4(148, 255, 175, 255) / 255.0;
 constant float4 u_colorBack = float4(0, 12, 56, 255) / 255.0;
 constant float4 u_colorHighlight = float4(234, 255, 148, 255) / 255.0;
-constant float u_imageAspectRatio = 1.3345195729537367;
 constant float u_type = 4.0;
 constant float u_pxSize = 2.0;
 constant bool u_originalColors = false;
@@ -3890,7 +3892,7 @@ float getUvFrame(float2 uv, float2 pad) {
   return left * right * bottom * top;
 }
 
-float2 getImageUV(float2 u_resolution, float2 uv) {
+float2 getImageUV(float2 u_resolution, float2 uv, float imageAspect) {
   float2 boxOrigin = float2(.5 - u_originX, u_originY - .5);
   float r = u_rotation * PI / 180.;
   float2x2 graphicRotation = float2x2(cos(r), sin(r), -sin(r), cos(r));
@@ -3898,13 +3900,13 @@ float2 getImageUV(float2 u_resolution, float2 uv) {
 
   float2 imageBoxSize;
   if (u_fit == 1.) { // contain
-    imageBoxSize.x = min(u_resolution.x / u_imageAspectRatio, u_resolution.y) * u_imageAspectRatio;
+    imageBoxSize.x = min(u_resolution.x / imageAspect, u_resolution.y) * imageAspect;
   } else if (u_fit == 2.) { // cover
-    imageBoxSize.x = max(u_resolution.x / u_imageAspectRatio, u_resolution.y) * u_imageAspectRatio;
+    imageBoxSize.x = max(u_resolution.x / imageAspect, u_resolution.y) * imageAspect;
   } else {
-    imageBoxSize.x = min(10.0, 10.0 / u_imageAspectRatio * u_imageAspectRatio);
+    imageBoxSize.x = min(10.0, 10.0 / imageAspect * imageAspect);
   }
-  imageBoxSize.y = imageBoxSize.x / u_imageAspectRatio;
+  imageBoxSize.y = imageBoxSize.x / imageAspect;
   float2 imageBoxScale = u_resolution.xy / imageBoxSize;
 
   float2 imageUV = uv;
@@ -3912,9 +3914,9 @@ float2 getImageUV(float2 u_resolution, float2 uv) {
   imageUV += boxOrigin * (imageBoxScale - 1.);
   imageUV += graphicOffset;
   imageUV /= u_scale;
-  imageUV.x *= u_imageAspectRatio;
+  imageUV.x *= imageAspect;
   imageUV = graphicRotation * imageUV;
-  imageUV.x /= u_imageAspectRatio;
+  imageUV.x /= imageAspect;
 
   imageUV += .5;
   imageUV.y = 1. - imageUV.y;
@@ -3931,6 +3933,7 @@ fragment half4 imageDitheringFragment(
     texture2d<float> u_image [[texture(1)]]
 ) {
   using namespace imageDithering;
+  float imageAspect = photoAspect(u_image);
   float u_pixelRatio = u_resolution.x / 400.0;
   float2 gl_FragCoord = float2(in.position.x, u_resolution.y - in.position.y);
 
@@ -3940,9 +3943,9 @@ fragment half4 imageDitheringFragment(
   float2 canvasPixelizedUV = (floor(pxSizeUV) + .5) * pxSize;
   float2 normalizedUV = canvasPixelizedUV / u_resolution;
 
-  float2 imageUV = getImageUV(u_resolution, normalizedUV);
+  float2 imageUV = getImageUV(u_resolution, normalizedUV, imageAspect);
   float2 ditheringNoiseUV = canvasPixelizedUV;
-  float4 image = sampleImage(u_image, flowerUV(imageUV, seconds));
+  float4 image = sampleImage(u_image, photoMotionUV(imageUV, seconds));
   float frame = getUvFrame(imageUV, pxSize / u_resolution);
 
   int type = int(floor(u_type));
@@ -4009,7 +4012,6 @@ constant float4 u_colorFront = float4(43, 43, 43, 255) / 255.0;
 constant float4 u_colorBack = float4(242, 241, 232, 255) / 255.0;
 constant float u_radius = 1.25;
 constant float u_contrast = 0.4;
-constant float u_imageAspectRatio = 1.3345195729537367;
 constant float u_size = 0.5;
 constant float u_grainMixer = 0.2;
 constant float u_grainOverlay = 0.2;
@@ -4132,7 +4134,7 @@ float getLumBall(texture2d<float> u_image, float2 p, float2 pad, float2 inCellOf
   float2 uv_f = fract(p);
   float2 samplingUV = (uv_i + .5 - inCellOffset) * pad + float2(.5);
   float outOfFrame = getUvFrame(samplingUV, pad * stepSize);
-  samplingUV = flowerUV(samplingUV, seconds);
+  samplingUV = photoMotionUV(samplingUV, seconds);
 
   float lum = getLumAtPx(u_image, samplingUV, contrast);
   ballColor = u_image.sample(imageSampler, samplingUV);
@@ -4165,8 +4167,9 @@ fragment half4 halftoneDotsFragment(
     texture2d<float> u_image [[texture(1)]]
 ) {
   using namespace halftoneDots;
+  float imageAspect = photoAspect(u_image);
   float2 centered = (in.uv - 0.5) * float2(1.0, -1.0);
-  float2 v_imageUV = photoUV(centered, u_resolution, 1.0);
+  float2 v_imageUV = photoUV(centered, u_resolution, imageAspect, 1.0);
 
   float stepMultiplier = 1.;
   if (u_type == 0.) {
@@ -4183,7 +4186,7 @@ fragment half4 halftoneDotsFragment(
   }
   cellsPerSide /= stepMultiplier;
   float cellSizeY = 1. / cellsPerSide;
-  float2 pad = cellSizeY * float2(1. / u_imageAspectRatio, 1.);
+  float2 pad = cellSizeY * float2(1. / imageAspect, 1.);
   if (u_type == 1. && u_grid == 1.) {
     // gooey diagonal grid works differently
     pad *= .7;
@@ -4257,7 +4260,7 @@ fragment half4 halftoneDotsFragment(
   }
 
   float grainDensity = u_grainSize <= 1. ? mix(2000., 200., u_grainSize) : 200. / (u_grainSize * u_grainSize);
-  float2 grainSize = grainDensity * float2(1., 1. / u_imageAspectRatio);
+  float2 grainSize = grainDensity * float2(1., 1. / imageAspect);
   float2 grainUV = v_imageUV - .5;
   grainUV *= grainSize;
   grainUV += .5;
@@ -4312,7 +4315,6 @@ fragment half4 halftoneDotsFragment(
 
 // halftone-cmyk.ts
 namespace halftoneCmyk {
-constant float u_imageAspectRatio = 1.3345195729537367;
 constant float4 u_colorBack = float4(251, 250, 245, 255) / 255.0;
 constant float4 u_colorC = float4(0, 180, 255, 255) / 255.0;
 constant float4 u_colorM = float4(252, 81, 159, 255) / 255.0;
@@ -4430,7 +4432,7 @@ float2 cellCenterPos(texture2d<float> u_noiseTexture, float2 uv, float2 cellOffs
 
 float2 gridToImageUV(float2 cellCenter, float cosA, float sinA, float shift, float2 pad, float seconds) {
   float2 uvGrid = float2x2(cosA, -sinA, sinA, cosA) * (cellCenter - shift);
-  return flowerUV(uvGrid * pad + 0.5, seconds);
+  return photoMotionUV(uvGrid * pad + 0.5, seconds);
 }
 
 void colorMask(float2 pos, float2 cellCenter, float rad, float transparency, float grain, float channelAddon, float channelgain, float generalComp, bool isJoined, thread float &outMask) {
@@ -4473,8 +4475,9 @@ fragment half4 halftoneCmykFragment(
     texture2d<float> u_image [[texture(1)]]
 ) {
   using namespace halftoneCmyk;
+  float imageAspect = photoAspect(u_image);
   float2 centered = (in.uv - 0.5) * float2(1.0, -1.0);
-  float2 v_imageUV = photoUV(centered, u_resolution, 1.0);
+  float2 v_imageUV = photoUV(centered, u_resolution, imageAspect, 1.0);
 
   float2 uv = v_imageUV;
 
@@ -4483,7 +4486,7 @@ fragment half4 halftoneCmykFragment(
     cellsPerSide = 7. / u_size;
   }
   float cellSizeY = 1.0 / cellsPerSide;
-  float2 pad = cellSizeY * float2(1.0 / u_imageAspectRatio, 1.0);
+  float2 pad = cellSizeY * float2(1.0 / imageAspect, 1.0);
   float2 uvGrid = (uv - .5) / pad;
   float insideImageBox = getUvFrame(uv, pad);
 
@@ -4495,7 +4498,7 @@ fragment half4 halftoneCmykFragment(
   float2 uvK = float2x2(cosK, sinK, -sinK, cosK) * uvGrid + shiftK;
 
   float grainDensity = u_grainSize <= 1. ? mix(2000., 200., u_grainSize) : 200. / (u_grainSize * u_grainSize);
-  float2 grainSize = grainDensity * float2(1., 1. / u_imageAspectRatio);
+  float2 grainSize = grainDensity * float2(1., 1. / imageAspect);
   float2 grainUV = (v_imageUV - .5) * grainSize + .5;
   // shared by the grain mixer and the grain overlay, skip it when neither is on
   float3 noiseValues = float3(0.);
@@ -4533,7 +4536,7 @@ fragment half4 halftoneCmykFragment(
     }
   } else {
     // sharp: direct px color sampling
-    float4 tex = sampleImage(u_image, flowerUV(uv, seconds));
+    float4 tex = sampleImage(u_image, photoMotionUV(uv, seconds));
     tex.rgb = applyContrast(tex.rgb);
     insideImageBox *= tex.a;
     float4 cmykOriginal = RGBAtoCMYK(tex);
@@ -4606,7 +4609,6 @@ fragment half4 halftoneCmykFragment(
 
 // lens-distortion.ts
 namespace lensDistortion {
-constant float u_imageAspectRatio = 1.3345195729537367;
 constant float u_spread = 0.6;
 constant float u_bias = 1.0;
 constant float u_angle = 0.0;
@@ -4659,12 +4661,12 @@ float3 hueColor(float hue) {
   return rgb;
 }
 
-float boxInradius() {
-  return .5 * min(u_imageAspectRatio, 1.);
+float boxInradius(float imageAspect) {
+  return .5 * min(imageAspect, 1.);
 }
 
-float boxOutradius() {
-  return .5 * length(float2(u_imageAspectRatio, 1.));
+float boxOutradius(float imageAspect) {
+  return .5 * length(float2(imageAspect, 1.));
 }
 
 float spreadReach() {
@@ -4682,7 +4684,7 @@ float dispersionCurve(float t, float biasPow) {
   return u_bias < 0. ? 1. - curved : curved;
 }
 
-float2 getSpread(float2 fromCenter, float radius, float2 warpedUV, float edgeAA, float inradius, float outradius, float reach, thread float &outStrength) {
+float2 getSpread(float2 fromCenter, float radius, float2 warpedUV, float edgeAA, float inradius, float outradius, float reach, float imageAspect, thread float &outStrength) {
   float angleRad = paperRadians(u_angle);
   float2 uniformDir = float2(cos(angleRad), sin(angleRad));
 
@@ -4718,11 +4720,11 @@ float2 getSpread(float2 fromCenter, float radius, float2 warpedUV, float edgeAA,
     axis = float2x2(cs, -sn, sn, cs) * axis;
   }
 
-  axis.x /= u_imageAspectRatio;
+  axis.x /= imageAspect;
   return axis;
 }
 
-float2 lensWarp(float2 fromCenter, float radius, float inradius, thread float &bulgeFade) {
+float2 lensWarp(float2 fromCenter, float radius, float inradius, float imageAspect, thread float &bulgeFade) {
   bulgeFade = 1.;
   if (u_lensBulge == 0. && u_lensCircle <= 0.) return fromCenter;
   if (radius < 1e-5) return fromCenter;
@@ -4743,7 +4745,7 @@ float2 lensWarp(float2 fromCenter, float radius, float inradius, thread float &b
 
   if (u_lensCircle > 0.) {
     float2 dir = fromCenter / max(r, 1e-5);
-    float2 halfBox = float2(u_imageAspectRatio, 1.) * .5;
+    float2 halfBox = float2(imageAspect, 1.) * .5;
     float rBox = min(halfBox.x / max(abs(dir.x), 1e-4), halfBox.y / max(abs(dir.y), 1e-4));
     float band = inradius * mix(.03, .2, .5 * (u_lensBulge + 1.));
     float innerEdge = inradius - band;
@@ -4764,29 +4766,30 @@ fragment half4 lensDistortionFragment(
     texture2d<float> u_image [[texture(1)]]
 ) {
   using namespace lensDistortion;
+  float imageAspect = photoAspect(u_image);
   float2 centered = (in.uv - 0.5) * float2(1.0, -1.0);
-  float2 v_imageUV = photoUV(centered, u_resolution, 1.0);
+  float2 v_imageUV = photoUV(centered, u_resolution, imageAspect, 1.0);
 
   float2 uv = v_imageUV;
 
-  float invAspect = 1. / u_imageAspectRatio;
-  float inradius = boxInradius();
-  float outradius = boxOutradius();
+  float invAspect = 1. / imageAspect;
+  float inradius = boxInradius(imageAspect);
+  float outradius = boxOutradius(imageAspect);
   float reach = spreadReach();
 
   float2 fromCenter = uv - .5;
-  fromCenter.x *= u_imageAspectRatio;
+  fromCenter.x *= imageAspect;
   float radius = length(fromCenter);
 
   float bulgeFade;
-  float2 warpedFromCenter = lensWarp(fromCenter, radius, inradius, bulgeFade);
+  float2 warpedFromCenter = lensWarp(fromCenter, radius, inradius, imageAspect, bulgeFade);
   float2 baseUV = float2(warpedFromCenter.x * invAspect, warpedFromCenter.y) + .5;
 
   float2 baseDerivative = fwidth(baseUV);
   float edgeAA = clamp(2. * max(baseDerivative.x, baseDerivative.y), .001, .02);
 
   float spreadStrength;
-  float2 spreadAxis = getSpread(fromCenter, radius, baseUV, edgeAA, inradius, outradius, reach, spreadStrength);
+  float2 spreadAxis = getSpread(fromCenter, radius, baseUV, edgeAA, inradius, outradius, reach, imageAspect, spreadStrength);
   if (u_spread < 0.) spreadAxis = -spreadAxis;
 
   float2 grainUV = float2(0.);
@@ -4809,7 +4812,7 @@ fragment half4 lensDistortionFragment(
   float invSpan = 1. / max(count - 1., 1.);
   float hueBase = u_dispersionColor + .5;
   float biasPower = 1. + 2. * abs(u_bias);
-  float2 tapBias = .5 - float2(u_imageX, u_imageY) + (flowerUV(v_imageUV, seconds) - v_imageUV);
+  float2 tapBias = .5 - float2(u_imageX, u_imageY) + (photoMotionUV(v_imageUV, seconds) - v_imageUV);
 
   float centerAmount = clamp(1. - u_dispersionShift, 0., 1.);
   float edgesAmount = clamp(1. + u_dispersionShift, 0., 1.);
@@ -4838,7 +4841,7 @@ fragment half4 lensDistortionFragment(
     float2 tapUV = baseUV + spreadAxis * fanPos - .5;
 
     if (u_swirl != 0.) {
-      tapUV.x *= u_imageAspectRatio;
+      tapUV.x *= imageAspect;
       tapUV = rotate(tapUV, swirlAngle * fanPos);
       tapUV.x *= invAspect;
     }

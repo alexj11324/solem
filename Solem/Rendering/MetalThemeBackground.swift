@@ -151,12 +151,12 @@ private final class ThemeResources {
         self.vertexFunction = vertexFunction
     }
 
-    // The seven filters share one photograph. Each logo shader has its own preprocessed mask.
+    // Each photographic filter has a compact first-launch preview. The catalog supplies full-size textures.
     func image(for engine: SolemThemeEngine, key: String?, in catalog: ContentCatalog?) -> MTLTexture? {
         let name: String
         switch engine {
         case .paperTexture, .flutedGlass, .water, .imageDithering, .halftoneDots, .halftoneCmyk, .lensDistortion:
-            name = "PaperFlowers"
+            name = "Preview-\(engine.rawValue)"
         case .heatmap: name = "PaperHeatmap"
         case .liquidMetal: name = "PaperLiquidMetal"
         case .gemSmoke: name = "PaperGemSmoke"
@@ -166,7 +166,7 @@ private final class ThemeResources {
             return texture
         }
         if let image = bundledImages[name] { return image }
-        let fileExtension = name == "PaperFlowers" ? "webp" : "png"
+        let fileExtension = name.hasPrefix("Preview-") ? "webp" : "png"
         guard let url = Bundle.main.url(forResource: name, withExtension: fileExtension) else { return nil }
         let texture = loadImage(at: url)
         bundledImages[name] = texture

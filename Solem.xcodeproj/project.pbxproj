@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		041E6FD2B56748372C2038AA /* Preview-water.webp in Resources */ = {isa = PBXBuildFile; fileRef = 3A2418AE4119E73F8EE815CF /* Preview-water.webp */; };
+		0DBF603E380CB8E20C73770C /* Preview-lensDistortion.webp in Resources */ = {isa = PBXBuildFile; fileRef = 261E02DA2BA8983314425364 /* Preview-lensDistortion.webp */; };
 		135CEC1F5D3DB1B0599D7543 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 69885C06C425BF51C6DE5D44 /* RevenueCat */; };
 		14B6441B89AF3A2E58B5BF79 /* ProStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F95380C23979AEBB161A2707 /* ProStore.swift */; };
 		158D517CAE0A8CD44DCBB3A5 /* TimerWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50970F2B79BDB0CE61D715E0 /* TimerWidget.swift */; };
@@ -14,23 +16,26 @@
 		1EBD6B987CF7D9768BBC068A /* AwardDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12511EAEC8222953FC0918FC /* AwardDetailView.swift */; };
 		25275883229BBA338E9B65AE /* FocusShareView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC577D71B31B948E1D01301A /* FocusShareView.swift */; };
 		2A212129639DA6192B4CC887 /* TimerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 630A6EC30753F26216F49031 /* TimerModels.swift */; };
+		2A75EBC293025D20AF4DD957 /* Preview-flutedGlass.webp in Resources */ = {isa = PBXBuildFile; fileRef = A45AFC5327ACFAE795C6559B /* Preview-flutedGlass.webp */; };
 		2D09B1723BABAB86BFBFC1FA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6C1EB74D8CF4DF45A7E96545 /* Assets.xcassets */; };
 		3029C77EC52E1B5B1E6DF76A /* PaperGemSmoke.png in Resources */ = {isa = PBXBuildFile; fileRef = D9C8E912C8B21BBC8BED87CA /* PaperGemSmoke.png */; };
 		355DE3B37C174190B597C445 /* FocusExitSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE3DE9BBD62F82EFE5BA1499 /* FocusExitSheet.swift */; };
 		35AB3FCCF187C4DD7FD6142D /* ContentCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7D8243A00B5E36DC5903F18 /* ContentCatalog.swift */; };
 		3B95EC3FFE8E68FC17DB3597 /* PricingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D7E916BDFDB3ABA91F72421 /* PricingView.swift */; };
 		3C4FACACAAFA9B09CD1ECC38 /* ContentCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7D8243A00B5E36DC5903F18 /* ContentCatalog.swift */; };
-		3FC77F66AF6894A4DC10F29F /* PaperFlowers.webp in Resources */ = {isa = PBXBuildFile; fileRef = 31E53425DFC7A374D71F0F08 /* PaperFlowers.webp */; };
 		4048A10FE309F7A1D34CDF9E /* TimerDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E65D80F8E5D22EB7450D193 /* TimerDisplay.swift */; };
 		482B2C661D354BBB4D1DF06D /* SolemApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 588DDA4B5555D1B9E6B62A95 /* SolemApp.swift */; };
 		4A564FDBC0FD35FC974E8047 /* FocusCompletionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 008D6538E0C63824426AF79B /* FocusCompletionView.swift */; };
 		4AB452741C861C0746738469 /* TimerSurfaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86AA123C2FA21DE56A74CF8C /* TimerSurfaces.swift */; };
 		4AB72AD5FE3882F1044DBE7A /* MedalSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 919282230EFC088CD0CB72E1 /* MedalSurface.swift */; };
+		5038044892124DE28B5C1764 /* Preview-halftoneCmyk.webp in Resources */ = {isa = PBXBuildFile; fileRef = 3E595D82F8849901C891B6CB /* Preview-halftoneCmyk.webp */; };
 		54C8E341E8C602D1A9E6B0A5 /* TimerLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2ADD6AE032FAB224F0175EE /* TimerLiveActivity.swift */; };
 		59C329E89554FD0063BDA062 /* TimerDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E65D80F8E5D22EB7450D193 /* TimerDisplay.swift */; };
 		5DBF321CCB56A6D27B4519A2 /* ThemeArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61112946919219C7605C0E21 /* ThemeArtwork.swift */; };
 		67BEF391EF3C6D91381DCF93 /* ThemeShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = BEBB15634C6CAD9F0B64B0A6 /* ThemeShaders.metal */; };
 		733629E398A622E23F539B52 /* FocusChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = 848ECDEFE863792E81EFCAE0 /* FocusChart.swift */; };
+		77D359384F2C314AEA5EFDEB /* Preview-paperTexture.webp in Resources */ = {isa = PBXBuildFile; fileRef = 53CB0B6081DF389AEE1ACAB1 /* Preview-paperTexture.webp */; };
+		8B0DFCEB1C395B2B65CC9512 /* Preview-halftoneDots.webp in Resources */ = {isa = PBXBuildFile; fileRef = 9C69A590E4FCCA6DF8995480 /* Preview-halftoneDots.webp */; };
 		95CE5682BCF27BF322270954 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C478ECF6E165CD79A37128 /* SettingsView.swift */; };
 		96B2FFFE9D25957B43948CF8 /* PaperNoise.png in Resources */ = {isa = PBXBuildFile; fileRef = A0150C8BBD3402F29D6646CD /* PaperNoise.png */; };
 		97A7086790BB4C8168454605 /* MetalThemeBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1789718E79B41306A69F0A7 /* MetalThemeBackground.swift */; };
@@ -45,6 +50,7 @@
 		CAF7FA98BE3746B950C1C102 /* PaperHeatmap.png in Resources */ = {isa = PBXBuildFile; fileRef = 96876C42464ECCAF1922B007 /* PaperHeatmap.png */; };
 		D3F6DEC05E50FB78C6D80B7B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E4EA3A6B295E7375F3494114 /* Assets.xcassets */; };
 		D8A95DE60D314BDE81720BBD /* TimerHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FB0F385ACC5B522A617144C /* TimerHomeView.swift */; };
+		D9789BF1DD299FF92BA92130 /* Preview-imageDithering.webp in Resources */ = {isa = PBXBuildFile; fileRef = 7A5716E6C2FC51D325C81553 /* Preview-imageDithering.webp */; };
 		E0C64AC9E22518883904ED3A /* ThemeArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61112946919219C7605C0E21 /* ThemeArtwork.swift */; };
 		E4F36F09A65BA459D3A58CE7 /* FocusHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17E724D12A91D07ADCCF30D8 /* FocusHistory.swift */; };
 		F6A37230166A23DE080813E5 /* PaperShaders.txt in Resources */ = {isa = PBXBuildFile; fileRef = 586EE7F35CB7D5500AE3B961 /* PaperShaders.txt */; };
@@ -82,12 +88,15 @@
 		17E724D12A91D07ADCCF30D8 /* FocusHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusHistory.swift; sourceTree = "<group>"; };
 		1C40D106FE76E6835304B426 /* MedalSurface.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = MedalSurface.metal; sourceTree = "<group>"; };
 		1D7E916BDFDB3ABA91F72421 /* PricingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PricingView.swift; sourceTree = "<group>"; };
-		31E53425DFC7A374D71F0F08 /* PaperFlowers.webp */ = {isa = PBXFileReference; path = PaperFlowers.webp; sourceTree = "<group>"; };
+		261E02DA2BA8983314425364 /* Preview-lensDistortion.webp */ = {isa = PBXFileReference; path = "Preview-lensDistortion.webp"; sourceTree = "<group>"; };
 		3820474C3AA054109437263B /* Solem.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Solem.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3A2418AE4119E73F8EE815CF /* Preview-water.webp */ = {isa = PBXFileReference; path = "Preview-water.webp"; sourceTree = "<group>"; };
+		3E595D82F8849901C891B6CB /* Preview-halftoneCmyk.webp */ = {isa = PBXFileReference; path = "Preview-halftoneCmyk.webp"; sourceTree = "<group>"; };
 		45C85B7DFFAB10975A8AE246 /* PaperLiquidMetal.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperLiquidMetal.png; sourceTree = "<group>"; };
 		4E65D80F8E5D22EB7450D193 /* TimerDisplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerDisplay.swift; sourceTree = "<group>"; };
 		50970F2B79BDB0CE61D715E0 /* TimerWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerWidget.swift; sourceTree = "<group>"; };
 		5182661382115D02365BA922 /* SolemWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = SolemWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		53CB0B6081DF389AEE1ACAB1 /* Preview-paperTexture.webp */ = {isa = PBXFileReference; path = "Preview-paperTexture.webp"; sourceTree = "<group>"; };
 		586C79116FA88BDE47EA3C26 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		586EE7F35CB7D5500AE3B961 /* PaperShaders.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = PaperShaders.txt; sourceTree = "<group>"; };
 		588DDA4B5555D1B9E6B62A95 /* SolemApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolemApp.swift; sourceTree = "<group>"; };
@@ -95,14 +104,17 @@
 		623A2AE2FDDB768B2B42917E /* LiquidGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidGlass.swift; sourceTree = "<group>"; };
 		630A6EC30753F26216F49031 /* TimerModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerModels.swift; sourceTree = "<group>"; };
 		6C1EB74D8CF4DF45A7E96545 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7A5716E6C2FC51D325C81553 /* Preview-imageDithering.webp */ = {isa = PBXFileReference; path = "Preview-imageDithering.webp"; sourceTree = "<group>"; };
 		848ECDEFE863792E81EFCAE0 /* FocusChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusChart.swift; sourceTree = "<group>"; };
 		86AA123C2FA21DE56A74CF8C /* TimerSurfaces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerSurfaces.swift; sourceTree = "<group>"; };
 		919282230EFC088CD0CB72E1 /* MedalSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedalSurface.swift; sourceTree = "<group>"; };
 		96876C42464ECCAF1922B007 /* PaperHeatmap.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperHeatmap.png; sourceTree = "<group>"; };
+		9C69A590E4FCCA6DF8995480 /* Preview-halftoneDots.webp */ = {isa = PBXFileReference; path = "Preview-halftoneDots.webp"; sourceTree = "<group>"; };
 		A0150C8BBD3402F29D6646CD /* PaperNoise.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperNoise.png; sourceTree = "<group>"; };
 		A1A7C8EF5FC3D1934C4156BC /* CatalogSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogSync.swift; sourceTree = "<group>"; };
 		A1C478ECF6E165CD79A37128 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		A2ADD6AE032FAB224F0175EE /* TimerLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerLiveActivity.swift; sourceTree = "<group>"; };
+		A45AFC5327ACFAE795C6559B /* Preview-flutedGlass.webp */ = {isa = PBXFileReference; path = "Preview-flutedGlass.webp"; sourceTree = "<group>"; };
 		A7546BE8068388587CDA25A6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		BE3DE9BBD62F82EFE5BA1499 /* FocusExitSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusExitSheet.swift; sourceTree = "<group>"; };
 		BEBB15634C6CAD9F0B64B0A6 /* ThemeShaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = ThemeShaders.metal; sourceTree = "<group>"; };
@@ -150,7 +162,6 @@
 			children = (
 				E4EA3A6B295E7375F3494114 /* Assets.xcassets */,
 				A7546BE8068388587CDA25A6 /* Info.plist */,
-				31E53425DFC7A374D71F0F08 /* PaperFlowers.webp */,
 				D9C8E912C8B21BBC8BED87CA /* PaperGemSmoke.png */,
 				96876C42464ECCAF1922B007 /* PaperHeatmap.png */,
 				45C85B7DFFAB10975A8AE246 /* PaperLiquidMetal.png */,
@@ -160,6 +171,7 @@
 				3D416518042E4BDD790E56A3 /* Models */,
 				59C2190A3ADA2B8E60090E60 /* Rendering */,
 				EFAEFC0E7D7F127CC16F6F8C /* Services */,
+				95E1A02E4AD87B125FBF5F5D /* ThemePreviews */,
 				3F6E846DC8EFD7B2AC9103EA /* ViewModels */,
 				087CF5D07048D6B313874DD9 /* Views */,
 			);
@@ -204,6 +216,20 @@
 				4E65D80F8E5D22EB7450D193 /* TimerDisplay.swift */,
 			);
 			path = Shared;
+			sourceTree = "<group>";
+		};
+		95E1A02E4AD87B125FBF5F5D /* ThemePreviews */ = {
+			isa = PBXGroup;
+			children = (
+				A45AFC5327ACFAE795C6559B /* Preview-flutedGlass.webp */,
+				3E595D82F8849901C891B6CB /* Preview-halftoneCmyk.webp */,
+				9C69A590E4FCCA6DF8995480 /* Preview-halftoneDots.webp */,
+				7A5716E6C2FC51D325C81553 /* Preview-imageDithering.webp */,
+				261E02DA2BA8983314425364 /* Preview-lensDistortion.webp */,
+				53CB0B6081DF389AEE1ACAB1 /* Preview-paperTexture.webp */,
+				3A2418AE4119E73F8EE815CF /* Preview-water.webp */,
+			);
+			path = ThemePreviews;
 			sourceTree = "<group>";
 		};
 		ABB2DFDE6928C20A88A828C7 = {
@@ -338,12 +364,18 @@
 			files = (
 				D3F6DEC05E50FB78C6D80B7B /* Assets.xcassets in Resources */,
 				A702800A27994EC2BE42C08A /* Assets.xcassets in Resources */,
-				3FC77F66AF6894A4DC10F29F /* PaperFlowers.webp in Resources */,
 				3029C77EC52E1B5B1E6DF76A /* PaperGemSmoke.png in Resources */,
 				CAF7FA98BE3746B950C1C102 /* PaperHeatmap.png in Resources */,
 				BABDDEDFF22F939EDCD9CCC2 /* PaperLiquidMetal.png in Resources */,
 				96B2FFFE9D25957B43948CF8 /* PaperNoise.png in Resources */,
 				F6A37230166A23DE080813E5 /* PaperShaders.txt in Resources */,
+				2A75EBC293025D20AF4DD957 /* Preview-flutedGlass.webp in Resources */,
+				5038044892124DE28B5C1764 /* Preview-halftoneCmyk.webp in Resources */,
+				8B0DFCEB1C395B2B65CC9512 /* Preview-halftoneDots.webp in Resources */,
+				D9789BF1DD299FF92BA92130 /* Preview-imageDithering.webp in Resources */,
+				0DBF603E380CB8E20C73770C /* Preview-lensDistortion.webp in Resources */,
+				77D359384F2C314AEA5EFDEB /* Preview-paperTexture.webp in Resources */,
+				041E6FD2B56748372C2038AA /* Preview-water.webp in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -38,7 +38,8 @@ struct GlassCountdown: View {
                 .shadow(.inner(color: .white.opacity(0.75), radius: 0.4, y: 0.8))
                 .shadow(.inner(color: .black.opacity(0.5), radius: 0.5, y: -0.7)))
                 .shadow(color: .black.opacity(theme.isDark ? 0.26 : 0), radius: 0.6, y: 0.8)
-                .solemGlassEffect(in: shape)
+                .glassEffect(theme.engine.isPhotoFilter ? .regular : .clear, in: shape)
+                .environment(\.colorScheme, theme.isDark ? .dark : .light)
         } else {
             time.foregroundStyle(theme.foreground)
                 .solemGlassEffect(in: shape)
