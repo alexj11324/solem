@@ -47,7 +47,11 @@ struct TimerHomeView: View {
                     onSettings: { isShowingSettings = true }
                 )
             } else if store.completedSession == nil {
-                timerFace
+                if #available(iOS 26.0, *) {
+                    GlassEffectContainer(spacing: 0) { timerFace }
+                } else {
+                    timerFace
+                }
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -60,7 +64,6 @@ struct TimerHomeView: View {
                         .frame(width: 30, height: 30)
                         .contentShape(Rectangle())
                 }
-                .foregroundStyle(theme.foreground)
                 .timerButtonStyle(shape: .circle, theme: theme)
                 .controlSize(.large)
                 .accessibilityLabel("Settings")
@@ -69,7 +72,7 @@ struct TimerHomeView: View {
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isEditingFocus)
-        .foregroundStyle(theme.foreground)
+        .foregroundStyle(theme.timerForeground)
         .overlay {
             if let session = store.completedSession {
                 FocusCompletionView(session: session, history: store.history) { badge in
@@ -121,21 +124,22 @@ struct TimerHomeView: View {
             let width = min(geometry.size.width * 0.76, 460)
             let center = (geometry.size.height + geometry.safeAreaInsets.bottom - geometry.safeAreaInsets.top) / 2
             if let status {
-                Text(status)
+                let title = Text(status)
                     .font(.headline)
                     .multilineTextAlignment(.center)
-                    .shadow(color: .black.opacity(theme.isDark ? 0.3 : 0), radius: 3, y: 1)
                     .padding(.horizontal, 16)
-                    .background {
-                        if theme.needsTimerContrast {
-                            Capsule().fill(.regularMaterial)
-                                .padding(.vertical, -6)
-                                .environment(\.colorScheme, theme.isDark ? .dark : .light)
-                        }
+                Group {
+                    if theme.needsTimerContrast {
+                        title.padding(.vertical, 6)
+                            .solemGlassEffect(in: Capsule(), theme: theme)
+                            .padding(.vertical, -6)
+                    } else {
+                        title.shadow(color: .black.opacity(theme.isDark ? 0.3 : 0), radius: 3, y: 1)
                     }
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                    .frame(height: center - width * 0.20 - 22)
-                    .frame(maxWidth: .infinity)
+                }
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .frame(height: center - width * 0.20 - 22)
+                .frame(maxWidth: .infinity)
             }
             countdown(width: width)
                 .position(x: geometry.size.width / 2, y: center)
@@ -152,7 +156,6 @@ struct TimerHomeView: View {
             } else {
                 controls
                     .font(.title2.weight(.semibold))
-                    .foregroundStyle(theme.foreground)
                     .position(x: geometry.size.width / 2, y: controlTop + 64)
             }
         }
@@ -239,6 +242,8 @@ struct TimerHomeView: View {
     private var minuteRuler: some View {
         Canvas { context, size in
             let tickSpacing = FocusRulerScrollView.tickSpacing
+            let ink = theme.timerForeground
+            let minorOpacity = theme.needsTimerContrast ? 0.60 : 0.40
             let center = size.width / 2
             let ticks = Int(ceil(center / tickSpacing)) + 3
             let lower = max(0, focusMinutes - ticks)
@@ -249,16 +254,16 @@ struct TimerHomeView: View {
                 let major = minute.isMultiple(of: 5)
                 let rect = CGRect(x: x - 0.75, y: 6, width: 1.5, height: major ? 20 : 10)
                 context.fill(Path(roundedRect: rect, cornerRadius: 0.75),
-                             with: .color(theme.foreground.opacity(major ? 0.72 : 0.4)))
+                             with: .color(ink.opacity(major ? 0.82 : minorOpacity)))
                 if major {
                     let label = minute == PomodoroSettings.unlimited ? "∞" : String(minute)
                     let text = Text(label).font(.system(size: minute == 0 ? 19 : 13, weight: .medium))
-                        .foregroundColor(theme.foreground)
+                        .foregroundColor(ink)
                     context.draw(text, at: CGPoint(x: x, y: 40))
                 }
             }
             let pointer = CGRect(x: center - 1.75, y: 2, width: 3.5, height: 27)
-            context.fill(Path(roundedRect: pointer, cornerRadius: 2), with: .color(theme.foreground))
+            context.fill(Path(roundedRect: pointer, cornerRadius: 2), with: .color(ink))
         }
         .frame(height: 52)
         .mask(LinearGradient(colors: [.clear, .black, .black, .black, .black, .black, .clear],
@@ -314,7 +319,7 @@ struct TimerHomeView: View {
             }
             .buttonStyle(.plain)
             .padding(8)
-            .solemGlassEffect(in: Capsule())
+            .solemGlassEffect(in: Capsule(), theme: theme)
             .sensoryFeedback(.selection, trigger: focusMinutes) { _, _ in store.settings.soundAndHaptics }
 
             HStack(spacing: 18) {

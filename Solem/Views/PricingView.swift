@@ -519,7 +519,7 @@ private struct ThemeLibraryPreview: View {
                         .overlay {
                             GlassCountdown(seconds: PomodoroSettings.defaults.focusMinutes * 60,
                                            width: min(height * 0.86, geometry.size.width * 0.57, 224),
-                                           theme: theme, isPreview: true)
+                                           theme: theme)
                                 .offset(y: themes.count > 1 ? -9 : 0)
                         }
                         .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))

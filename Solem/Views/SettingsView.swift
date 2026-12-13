@@ -68,7 +68,7 @@ struct SettingsView: View {
                         Spacer()
                         let badges = store.awards.collection
                         Text("\(badges.filter(store.awards.isEarned).count) / \(badges.count)")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.primary.opacity(0.66))
                         Image(systemName: "chevron.right")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(.tertiary)
@@ -249,11 +249,11 @@ struct SettingsView: View {
                     HStack {
                         rowLabel(field.title, symbol: field.symbol).fixedSize()
                         Spacer(minLength: 8)
-                        Text(value).foregroundStyle(.secondary).fixedSize()
+                        Text(value).foregroundStyle(.primary.opacity(0.66)).fixedSize()
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         rowLabel(field.title, symbol: field.symbol)
-                        Text(value).foregroundStyle(.secondary).padding(.leading, 38)
+                        Text(value).foregroundStyle(.primary.opacity(0.66)).padding(.leading, 38)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }

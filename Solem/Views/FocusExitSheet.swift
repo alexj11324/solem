@@ -67,6 +67,19 @@ struct FocusExitSheet: View {
     let prompt: FocusExitPrompt
     let availableHeight: CGFloat
 
+    private var destructiveColor: Color {
+        let traits = UITraitCollection {
+            $0.userInterfaceStyle = scheme == .dark ? .dark : .light
+            $0.accessibilityContrast = .high
+        }
+        let red = Color(uiColor: UIColor.systemRed.resolvedColor(with: traits))
+        if #available(iOS 26.0, *) {
+            // The short sheet picks up the colors of the scene behind it.
+            return red.mix(with: Color(uiColor: .label), by: 0.5)
+        }
+        return red
+    }
+
     var body: some View {
         Group {
             switch prompt {
@@ -121,7 +134,7 @@ struct FocusExitSheet: View {
                     .contentShape(Rectangle())
             }
             .font(.body.weight(.medium))
-            .foregroundStyle(.red)
+            .foregroundStyle(destructiveColor)
             Text("Giving up discards this session.")
                 .font(.footnote)
                 .foregroundStyle(Color(uiColor: .label).opacity(0.7))

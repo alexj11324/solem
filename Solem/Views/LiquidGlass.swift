@@ -5,24 +5,25 @@ extension SolemTheme {
         let effect = engine
         return effect.isPhotoFilter || effect == .dusk
     }
+
+    // Dusk has a dark lower edge, but the controls are over its bright sky.
+    var timerScheme: ColorScheme { engine == .dusk || !isDark ? .light : .dark }
+    var timerForeground: Color { timerScheme == .dark ? .white : .black }
+    var timerBackground: Color { timerScheme == .dark ? .black : .white }
 }
 
 struct GlassCountdown: View {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
-
     let seconds: Int
     var isUnlimited = false
     var isElapsed = false
     var remainingFraction: Double?
     let width: CGFloat
     let theme: SolemTheme
-    var isPreview = false
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: width * 0.165, style: .continuous)
         let digits = String(format: "%02d:%02d", seconds / 60, seconds % 60)
-        let time = Text(verbatim: isUnlimited ? "∞" : digits)
+        Text(verbatim: isUnlimited ? "∞" : digits)
             .font(.system(size: width * 0.312, weight: .light))
             .monospacedDigit()
             .lineLimit(1)
@@ -36,32 +37,10 @@ struct GlassCountdown: View {
                         .accessibilityHidden(true)
                 }
             }
-        Group {
-            if reduceTransparency || contrast == .increased {
-                time.foregroundStyle(theme.foreground)
-                    .background(theme.base, in: shape)
-            } else if theme.needsTimerContrast || isPreview {
-                // Diffuse background detail behind the digits, including during
-                // countdown and count-up when the readout is noninteractive.
-                time.foregroundStyle(theme.foreground)
-                    .background(.regularMaterial, in: shape)
-                    .overlay { shape.strokeBorder(.white.opacity(0.24), lineWidth: 0.7) }
-                    .environment(\.colorScheme, theme.isDark ? .dark : .light)
-            } else if #available(iOS 26.0, *) {
-                time.foregroundStyle(theme.foreground.opacity(0.96)
-                    .shadow(.inner(color: .white.opacity(0.75), radius: 0.4, y: 0.8))
-                    .shadow(.inner(color: .black.opacity(0.5), radius: 0.5, y: -0.7)))
-                    .shadow(color: .black.opacity(theme.isDark ? 0.26 : 0), radius: 0.6, y: 0.8)
-                    .glassEffect(.clear, in: shape)
-                    .environment(\.colorScheme, theme.isDark ? .dark : .light)
-            } else {
-                time.foregroundStyle(theme.foreground)
-                    .solemGlassEffect(in: shape)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(isElapsed ? "Elapsed time" : "Time remaining")
-        .accessibilityValue(isUnlimited ? "Unlimited" : Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds])))
+            .solemGlassEffect(in: shape, theme: theme)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(isElapsed ? "Elapsed time" : "Time remaining")
+            .accessibilityValue(isUnlimited ? "Unlimited" : Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds])))
     }
 
     private func remainingTicks(fraction: Double) -> some View {
@@ -70,39 +49,57 @@ struct GlassCountdown: View {
         return HStack(spacing: width * 0.0105) {
             ForEach(0..<count, id: \.self) { index in
                 Capsule()
-                    .fill(theme.foreground.opacity(index < filled ? 0.8 : 0.18))
+                    .fill(theme.timerForeground.opacity(index < filled ? 0.8 : 0.18))
             }
         }
         .frame(width: width * 0.74, height: width * 0.023)
     }
 }
 
-extension View {
-    @ViewBuilder
-    func timerButtonStyle(shape: ButtonBorderShape = .capsule, theme: SolemTheme? = nil) -> some View {
-        if let theme, theme.needsTimerContrast {
-            if #available(iOS 26.0, *) {
-                // The bright sunset crosses both toolbar corners and the timer controls.
-                let glass: Glass = theme.engine == .dusk ? .regular.tint(.black.opacity(0.4)) : .regular
-                buttonStyle(.glass(glass)).buttonBorderShape(shape)
-                    .environment(\.colorScheme, theme.isDark ? .dark : .light)
-            } else {
-                buttonStyle(.borderedProminent).tint(theme.base).buttonBorderShape(shape)
-                    .foregroundStyle(theme.foreground)
-            }
+private struct TimerGlass<S: Shape>: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+    let shape: S
+    let theme: SolemTheme
+
+    func body(content: Content) -> some View {
+        let label = content.foregroundStyle(theme.timerForeground)
+        if reduceTransparency || contrast == .increased {
+            label.background(theme.timerBackground, in: shape)
         } else if #available(iOS 26.0, *) {
-            buttonStyle(.glass(.clear)).buttonBorderShape(shape)
+            label
+                .shadow(color: theme.timerBackground.opacity(theme.needsTimerContrast ? 0.48 : 0), radius: 1, y: 0.5)
+                .glassEffect(.clear, in: shape)
+                .environment(\.colorScheme, theme.timerScheme)
         } else {
-            buttonStyle(.bordered).buttonBorderShape(shape)
+            label.background(.regularMaterial, in: shape)
+                .environment(\.colorScheme, theme.timerScheme)
         }
+    }
+}
+
+extension View {
+    func solemGlassEffect(in shape: some Shape, theme: SolemTheme) -> some View {
+        modifier(TimerGlass(shape: shape, theme: theme))
     }
 
     @ViewBuilder
-    func solemGlassEffect(in shape: some Shape) -> some View {
+    func timerButtonStyle(shape: ButtonBorderShape = .capsule, theme: SolemTheme? = nil) -> some View {
         if #available(iOS 26.0, *) {
-            glassEffect(.clear, in: shape)
+            let buttons = buttonStyle(.glass(.clear)).buttonBorderShape(shape)
+            if let theme {
+                buttons
+                    .foregroundStyle(theme.timerForeground.shadow(.drop(
+                        color: theme.timerBackground.opacity(theme.needsTimerContrast ? 0.55 : 0), radius: 1, y: 0.5)))
+                    .environment(\.colorScheme, theme.timerScheme)
+            } else {
+                buttons
+            }
+        } else if let theme, theme.needsTimerContrast {
+            buttonStyle(.borderedProminent).tint(theme.timerBackground).buttonBorderShape(shape)
+                .foregroundStyle(theme.timerForeground)
         } else {
-            background(.regularMaterial, in: shape)
+            buttonStyle(.bordered).buttonBorderShape(shape)
         }
     }
 }
