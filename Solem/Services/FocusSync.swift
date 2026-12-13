@@ -26,7 +26,13 @@ final class FocusSync: ObservableObject {
     init(store: TimerStore) {
         self.store = store
         isEnabled = UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true
-        if !isEnabled { status = "Off" }
+        if !isEnabled {
+            status = "Off"
+            // Restoring an expired timer can save the first session before we subscribe.
+            if store.cloudAccount == nil, !store.history.sessions.isEmpty, let current = ICloudFiles.currentAccount {
+                _ = store.bindCloudAccount(current)
+            }
+        }
         store.onLibraryChange = { [weak self] in
             guard let self else { return }
             // Even with sync off, remember edits made under another account so
