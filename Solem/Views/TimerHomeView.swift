@@ -80,10 +80,6 @@ struct TimerHomeView: View {
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: store.completedSession?.id)
-        .sheet(item: $exitPrompt) { prompt in
-            FocusExitSheet(prompt: prompt)
-                .focusZoom(from: prompt, in: focusActions, enabled: !reduceMotion)
-        }
         .onChange(of: store.mode) {
             exitPrompt = nil
         }
@@ -115,8 +111,6 @@ struct TimerHomeView: View {
         GeometryReader { geometry in
             let width = min(geometry.size.width * 0.76, 460)
             let center = (geometry.size.height + geometry.safeAreaInsets.bottom - geometry.safeAreaInsets.top) / 2
-            let clearance = geometry.size.height - center - width * 0.20
-            let lift = exitPrompt == nil ? 0 : max(0, FocusExitSheet.height + 34 - clearance)
             if let status {
                 Text(status)
                     .font(.headline)
@@ -126,10 +120,14 @@ struct TimerHomeView: View {
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .frame(height: center - width * 0.20 - 22)
                     .frame(maxWidth: .infinity)
-                    .offset(y: -lift)
             }
             countdown(width: width)
-                .position(x: geometry.size.width / 2, y: center - lift)
+                .position(x: geometry.size.width / 2, y: center)
+                .sheet(item: $exitPrompt) { prompt in
+                    let available = geometry.size.height - center - width * 0.20
+                    FocusExitSheet(prompt: prompt, availableHeight: available)
+                        .focusZoom(from: prompt, in: focusActions, enabled: !reduceMotion)
+                }
             let controlTop = center + width * 0.20
             if isEditingFocus {
                 durationEditor
@@ -142,7 +140,6 @@ struct TimerHomeView: View {
                     .position(x: geometry.size.width / 2, y: controlTop + 64)
             }
         }
-        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: exitPrompt)
     }
 
     private var status: String? {

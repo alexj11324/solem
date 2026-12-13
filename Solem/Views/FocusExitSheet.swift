@@ -30,8 +30,8 @@ struct FocusExitSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.colorScheme) private var scheme
-    static let height: CGFloat = 328
     let prompt: FocusExitPrompt
+    let availableHeight: CGFloat
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { tick in
@@ -40,7 +40,8 @@ struct FocusExitSheet: View {
                 content(message)
                 ScrollView { content(message) }
             }
-            .presentationDetents(typeSize > .xLarge ? [.large] : [.height(Self.height)])
+            .foregroundStyle(Color(uiColor: .label))
+            .presentationDetents(typeSize > .xLarge ? [.large] : [.height(min(328, max(200, availableHeight - 12)))])
             .presentationDragIndicator(.visible)
         }
     }
@@ -55,13 +56,14 @@ struct FocusExitSheet: View {
                 .accessibilityAddTraits(.isHeader)
             Text(message.1)
                 .font(.body)
-                .foregroundStyle(.primary.opacity(0.78))
+                .foregroundStyle(Color(uiColor: .label).opacity(0.78))
                 .padding(.top, 6)
                 .padding(.bottom, 22)
             Button { dismiss() } label: {
                 Text("Keep Focusing")
                     .font(.headline)
                     .foregroundStyle(scheme == .dark ? Color.black : .white)
+                    .padding(.horizontal, 20)
                     .padding(.vertical, 6)
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background(scheme == .dark ? Color.white : .black, in: Capsule())
@@ -78,7 +80,7 @@ struct FocusExitSheet: View {
             .foregroundStyle(.red)
             Text("Giving up discards this session.")
                 .font(.footnote)
-                .foregroundStyle(.primary.opacity(0.7))
+                .foregroundStyle(Color(uiColor: .label).opacity(0.7))
         }
         .buttonStyle(.plain)
         .multilineTextAlignment(.center)
