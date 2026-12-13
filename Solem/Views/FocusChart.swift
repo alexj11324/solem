@@ -3,6 +3,7 @@ import SwiftUI
 
 struct FocusChart: View {
     @Environment(\.calendar) private var calendar
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @EnvironmentObject private var store: TimerStore
     @EnvironmentObject private var pro: ProStore
@@ -64,6 +65,8 @@ struct FocusChart: View {
                 }
                 .accessibilityElement(children: .combine)
                 bars(report.buckets, categories: categories, selected: selected)
+                    // Swift Charts retains the previous axis colors during an appearance switch.
+                    .id(colorScheme)
                 if period == .week && selected == nil {
                     let week = report.total.interval
                     WeeklyFocusBreakdown(history: history, tags: tags, week: week,

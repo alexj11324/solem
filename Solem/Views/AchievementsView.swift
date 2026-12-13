@@ -197,10 +197,11 @@ struct StatsView: View {
             .padding(.vertical, 16)
             .frame(maxWidth: .infinity)
         }
-        .awardPage("Stats")
+        .background(Color(uiColor: .systemBackground))
+        .navigationTitle("Stats")
+        .navigationBarTitleDisplayMode(.large)
         .sheet(item: $tagSheet) { target in
             FocusTagSheet(target: target)
-                .preferredColorScheme(.dark)
         }
         .sheet(item: $selection) { session in
             FocusShareView(session: session, history: history, badges: store.awards.badges(for: session),
