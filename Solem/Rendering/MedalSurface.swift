@@ -183,7 +183,6 @@ private final class MedalMetalRenderer: NSObject, MTKViewDelegate {
         encoder.setFragmentTexture(artwork.front, index: 0)
         encoder.setFragmentTexture(artwork.back, index: 1)
         encoder.setVertexTexture(artwork.front, index: 0)
-        encoder.setVertexTexture(artwork.back, index: 1)
         encoder.setVertexTexture(artwork.relief ?? artwork.front, index: 2)
         encoder.setFragmentTexture(artwork.relief ?? artwork.front, index: 2)
 
@@ -193,7 +192,7 @@ private final class MedalMetalRenderer: NSObject, MTKViewDelegate {
         }
         let facing = uniforms.rotation.y * uniforms.rotation.w
         // At grazing angles the curved edges of both faces can be visible.
-        for face: Float in [-1, 1] where face * facing >= -0.32 {
+        for face: Float in [-1, 1] where face * facing >= -0.46 {
             uniforms.viewport.w = face
             encoder.setVertexBytes(&uniforms, length: MemoryLayout<MedalUniforms>.stride, index: 1)
             encoder.drawIndexedPrimitives(type: .triangle, indexCount: faceIndexCount, indexType: .uint16,

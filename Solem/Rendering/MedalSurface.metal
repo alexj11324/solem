@@ -47,7 +47,6 @@ vertex MedalVaryings solemMedalVertex(
     const device MedalVertex *mesh [[buffer(0)]],
     constant MedalUniforms &uniforms [[buffer(1)]],
     texture2d<half> front [[texture(0)]],
-    texture2d<half> back [[texture(1)]],
     texture2d<half> relief [[texture(2)]]
 ) {
     float face = uniforms.viewport.w;
@@ -61,21 +60,20 @@ vertex MedalVaryings solemMedalVertex(
     } else {
         uv = float2(index % medalGridWidth, index / medalGridWidth) / float(medalGridWidth - 1);
         float2 facePoint = float2(2.0 * uv.x - 1.0, 1.0 - 2.0 * uv.y);
-        float crown = face > 0.0 ? 0.052 : 0.135;
-        float curve = saturate(1.0 - dot(facePoint, facePoint));
-        float rise = crown * curve * curve;
+        point = float3(facePoint.x * face, facePoint.y, face * uniforms.viewport.z);
+        normal = float3(0, 0, face);
         if (face > 0.0 && uniforms.tint.a > 0.0) {
-            rise += 0.016 * medalRidge(relief, uv);
+            float2 outerUV = (uv - 0.5) * 1.026 + 0.5;
+            float edge = front.sample(medalArtworkSampler, outerUV, level(3.0)).a;
+            point.z += 0.016 * medalRidge(relief, uv) * smoothstep(0.1, 0.95, edge);
         }
-        // Bring the relief down to the wall where the original silhouette ends.
-        float2 outerUV = (uv - 0.5) * 1.026 + 0.5;
-        float edge = face > 0.0 ? front.sample(medalArtworkSampler, outerUV, level(3.0)).a
-                               : back.sample(medalArtworkSampler, outerUV, level(3.0)).a;
-        rise *= smoothstep(0.1, 0.95, edge);
-        point = float3(facePoint.x * face, facePoint.y, face * (uniforms.viewport.z + rise));
-        float2 slope = -4.0 * crown * curve * facePoint;
-        normal = normalize(float3(-slope.x * face, -slope.y, face));
     }
+    // Bend the whole stamped sheet toward the front. Both faces and the rim share
+    // this displacement, so the inscription sits inside the hollow of the back.
+    float2 bend = float2(0.082, 0.21);
+    point.z += 0.115 - dot(bend, point.xy * point.xy);
+    normal.xy += 2.0 * bend * point.xy * normal.z;
+    normal = normalize(normal);
     float3 rotated = rotateMedal(point, uniforms.rotation);
     float perspective = (medalCameraDistance - rotated.z) / (medalCameraDistance - uniforms.viewport.z);
 
