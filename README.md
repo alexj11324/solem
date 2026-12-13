@@ -7,7 +7,7 @@ Native iOS Pomodoro / focus timer built with SwiftUI and Metal.
 - Tap or hold and drag the timer to set 5–180 minutes or choose ∞ for an open-ended session
 - Finish an open-ended session to count it toward the next long break, or give up to discard a session
 - Each completed focus session stops at the result screen. Choose Done or take a short or long break.
-- Auto-start can begin one timed focus session when a break expires. Skip Break returns to the idle timer.
+- After a standalone break, Auto-start can begin one timed focus session. Skipping that break returns to the idle timer.
 - Dusk and all 30 [Paper Shaders gallery entries](https://github.com/paper-design/shaders/blob/main/docs/src/app/home-thumbnails.ts) with native Metal previews (7 image filters, 3 logo animations and 20 effects) under [Apache 2.0](Solem/PaperShaders.txt)
 - Lifecycle-correct timer persistence across relaunch and backgrounding
 - Branded settings with shader theme tiles, preset-based duration sheets, cycle length, auto-start, sounds, and haptics
@@ -16,6 +16,16 @@ Native iOS Pomodoro / focus timer built with SwiftUI and Metal.
 - Small and medium Home Screen widgets with one-session shortcuts, plus inline and rectangular Lock Screen widgets
 - Live Activities on the Lock Screen and Dynamic Island for countdowns, unlimited focus and breaks
 - Local completion notifications and optional idle-timer prevention during foreground focus
+
+## Intervals
+
+To split a timed session into focus periods and breaks, tap the timer to edit its duration and choose **Intervals**. You can also add intervals to a running countdown with enough time left. Intervals are hidden for unlimited focus (∞). They require Solem Pro by default and can be opened to everyone through the [feature catalog](Content/README.md).
+
+Pomodoro needs at least 45 minutes and aims for 25 minutes of focus between 5-minute breaks. Deep Focus needs at least 90 minutes and aims for 50 minutes of focus between 15-minute breaks. Breaks fit inside the selected time. For example, a 45-minute Pomodoro session gives you 20 minutes of focus, a 5-minute break and 20 more minutes of focus.
+
+The timer advances automatically and ends with focus. Pause and resume the plan, skip a step to recalculate the time left, or choose **Stop Intervals** to continue with one uninterrupted countdown. Skipping and stopping preserve the session deadline. Pausing or choosing a duration for this session leaves your saved settings intact. Widgets and Live Activities show the time left in the entire session.
+
+Solem records one result at the end. Only time spent focusing counts toward your history and awards. Each new session starts with the regular timer unless you choose Intervals again.
 
 ## Build
 

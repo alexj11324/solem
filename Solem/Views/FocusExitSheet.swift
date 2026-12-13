@@ -22,6 +22,9 @@ enum FocusExitPrompt: Identifiable {
                 let time = minutes == 1 ? "one minute" : "\(minutes) minutes"
                 return .giveUp(title: "Remember why you started.", message: "You’re \(time) in. Let’s keep going.")
             }
+        } else if let plan = store.intervalPlan, plan.canSkip {
+            return .giveUp(title: "A break is coming up.",
+                           message: "Keep going until the end of this focus interval.")
         } else if let fraction = store.remainingFraction {
             if fraction <= 0.2 || store.remaining <= 60 {
                 let minutes = Int(ceil(store.remaining / 60))

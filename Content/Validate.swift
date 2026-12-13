@@ -44,7 +44,7 @@ struct Validate {
             print("Validated \(catalog.revision): \(catalog.themes.count) themes, \(catalog.badges.count) badges, \(catalog.assets.count) assets")
             let freeThemes = catalog.themes.filter { !$0.isProOnly }.map(\.id)
             let featureAccess = CatalogFeature.allCases.map { feature in
-                "\(feature.rawValue)=\(catalog.requiresPro(feature) ? "pro" : "free")"
+                "\(feature.rawValue)=\(ContentCatalog.requiresPro(feature, in: catalog) ? "pro" : "free")"
             }
             print("Free themes: \(freeThemes.joined(separator: ", "))")
             print("Feature access: \(featureAccess.joined(separator: ", "))")

@@ -10,6 +10,7 @@ struct TimerHomeView: View {
     @State private var preferredBadge: FocusBadge?
     @Namespace private var focusActions
     @State private var exitPrompt: FocusExitPrompt?
+    @State private var intervalSheet: IntervalSheet.Context?
     @State private var isEditingFocus = false
     @State private var rulerPosition: CGFloat = 25
     @State private var dragOrigin: Int?
@@ -17,6 +18,9 @@ struct TimerHomeView: View {
 
     private var theme: SolemTheme { store.effectiveTheme }
     private var focusMinutes: Int { FocusRulerScrollView.minutes(at: rulerPosition) }
+    private var intervalProgress: IntervalProgress? {
+        store.intervalPlan.map { IntervalProgress(plan: $0, seconds: store.totalRemaining) }
+    }
 
     var body: some View {
         ZStack {
@@ -24,7 +28,8 @@ struct TimerHomeView: View {
             MetalThemeBackground(
                 theme: theme,
                 reduceMotion: reduceMotion,
-                isAnimating: store.mode == .focus && scenePhase == .active && !isShowingSettings && sharedSession == nil
+                isAnimating: store.mode == .focus && scenePhase == .active
+                    && !isShowingSettings && sharedSession == nil && intervalSheet == nil
             )
             .ignoresSafeArea()
             .accessibilityHidden(true)
@@ -36,6 +41,8 @@ struct TimerHomeView: View {
                     secondsRemaining: max(0, Int(store.remaining.rounded(.up))),
                     isRunning: store.isRunning,
                     hasStarted: store.hasStarted,
+                    intervalProgress: intervalProgress,
+                    onIntervals: { intervalSheet = .active },
                     onToggle: store.toggleRunning,
                     onSkip: store.finishBreak,
                     onShare: last.map { session in
@@ -52,6 +59,15 @@ struct TimerHomeView: View {
                 } else {
                     timerFace
                 }
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            if store.mode == .focus, store.hasStarted, store.countUpStart == nil,
+               store.intervalPlan != nil || store.remaining >= TimeInterval(IntervalPreset.pomodoro.minimumMinutes * 60) {
+                intervalsButton
+                    .controlSize(.large)
+                    .padding(.leading, 22)
+                    .padding(.top, 10)
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -71,7 +87,7 @@ struct TimerHomeView: View {
                 .padding(.top, 10)
             }
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isEditingFocus)
+        .animation(reduceMotion || store.intervalPlan != nil ? nil : .easeOut(duration: 0.18), value: isEditingFocus)
         .foregroundStyle(theme.timerForeground)
         .overlay {
             if let session = store.completedSession {
@@ -90,7 +106,10 @@ struct TimerHomeView: View {
             exitPrompt = nil
         }
         .onChange(of: store.completedSession?.id) {
-            if store.completedSession != nil { exitPrompt = nil }
+            if store.completedSession != nil {
+                exitPrompt = nil
+                intervalSheet = nil
+            }
         }
         .onChange(of: isDraggingCountdown) { _, isDragging in
             if !isDragging { snap() }
@@ -100,6 +119,11 @@ struct TimerHomeView: View {
                 SettingsView()
             }
         }
+        .sheet(item: $intervalSheet) { context in
+            IntervalSheet(context: context) {
+                isEditingFocus = false
+            }
+        }
         .sheet(item: $sharedSession) { session in
             FocusShareView(session: session, history: store.history,
                            badges: store.awards.badges(for: session), preferred: preferredBadge)
@@ -107,6 +131,7 @@ struct TimerHomeView: View {
         .onOpenURL { url in
             sharedSession = nil
             isShowingSettings = false
+            intervalSheet = nil
             isEditingFocus = false
             store.openTimerURL(url)
         }
@@ -124,10 +149,13 @@ struct TimerHomeView: View {
             let width = min(geometry.size.width * 0.76, 460)
             let center = (geometry.size.height + geometry.safeAreaInsets.bottom - geometry.safeAreaInsets.top) / 2
             if let status {
-                let title = Text(status)
-                    .font(.headline)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 16)
+                let title = VStack(spacing: 4) {
+                    Text(status)
+                        .font(.headline)
+                    intervalProgress
+                }
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 16)
                 Group {
                     if theme.needsTimerContrast {
                         title.padding(.vertical, 6)
@@ -153,6 +181,10 @@ struct TimerHomeView: View {
                 durationEditor
                     .frame(width: width)
                     .position(x: geometry.size.width / 2, y: controlTop + 98)
+                if focusMinutes != PomodoroSettings.unlimited {
+                    intervalsButton
+                        .position(x: geometry.size.width / 2, y: controlTop + 212)
+                }
             } else {
                 controls
                     .font(.title2.weight(.semibold))
@@ -169,6 +201,33 @@ struct TimerHomeView: View {
         if store.hasStarted && !store.isRunning { return "\(store.mode.title) paused" }
         if store.mode == .focus && !store.hasStarted { return nil }
         return store.mode.title
+    }
+
+    private var intervalsButton: some View {
+        let locked = store.intervalPlan == nil && !store.canUse(.intervals)
+        return Button {
+            intervalSheet = store.intervalPlan == nil
+                ? .setup(minutes: isEditingFocus ? focusMinutes : nil)
+                : .active
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: "timer")
+                Text("Intervals")
+                if locked {
+                    Text("Pro")
+                        .font(.caption.weight(.bold))
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(theme.timerBackground.opacity(0.26), in: Capsule())
+                }
+            }
+            .font(.body.weight(.medium))
+            .frame(minHeight: isEditingFocus ? 44 : 30)
+            .contentShape(Rectangle())
+        }
+        .timerButtonStyle(theme: theme)
+        .accessibilityLabel(locked ? "Intervals, Solem Pro" : "Intervals")
+        .accessibilityIdentifier("intervals")
     }
 
     @ViewBuilder

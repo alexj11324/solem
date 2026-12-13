@@ -50,6 +50,7 @@
 		BABDDEDFF22F939EDCD9CCC2 /* PaperLiquidMetal.png in Resources */ = {isa = PBXBuildFile; fileRef = 45C85B7DFFAB10975A8AE246 /* PaperLiquidMetal.png */; };
 		BB711DF2182E40CFA3ECADD1 /* SolemWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5182661382115D02365BA922 /* SolemWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C2BE37BB9965CA6A857091EC /* LiquidGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 623A2AE2FDDB768B2B42917E /* LiquidGlass.swift */; };
+		C451CF448FB98348A61345DD /* IntervalSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92D39F5D895BF4267382B182 /* IntervalSheet.swift */; };
 		CAF7FA98BE3746B950C1C102 /* PaperHeatmap.png in Resources */ = {isa = PBXBuildFile; fileRef = 96876C42464ECCAF1922B007 /* PaperHeatmap.png */; };
 		D3F6DEC05E50FB78C6D80B7B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E4EA3A6B295E7375F3494114 /* Assets.xcassets */; };
 		D8A95DE60D314BDE81720BBD /* TimerHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FB0F385ACC5B522A617144C /* TimerHomeView.swift */; };
@@ -112,6 +113,7 @@
 		848ECDEFE863792E81EFCAE0 /* FocusChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusChart.swift; sourceTree = "<group>"; };
 		86AA123C2FA21DE56A74CF8C /* TimerSurfaces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerSurfaces.swift; sourceTree = "<group>"; };
 		919282230EFC088CD0CB72E1 /* MedalSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedalSurface.swift; sourceTree = "<group>"; };
+		92D39F5D895BF4267382B182 /* IntervalSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntervalSheet.swift; sourceTree = "<group>"; };
 		96876C42464ECCAF1922B007 /* PaperHeatmap.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperHeatmap.png; sourceTree = "<group>"; };
 		976570655A0CBB03D785F4F3 /* TrialReminder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialReminder.swift; sourceTree = "<group>"; };
 		9C69A590E4FCCA6DF8995480 /* Preview-halftoneDots.webp */ = {isa = PBXFileReference; path = "Preview-halftoneDots.webp"; sourceTree = "<group>"; };
@@ -156,6 +158,7 @@
 				008D6538E0C63824426AF79B /* FocusCompletionView.swift */,
 				BE3DE9BBD62F82EFE5BA1499 /* FocusExitSheet.swift */,
 				DC577D71B31B948E1D01301A /* FocusShareView.swift */,
+				92D39F5D895BF4267382B182 /* IntervalSheet.swift */,
 				623A2AE2FDDB768B2B42917E /* LiquidGlass.swift */,
 				1D7E916BDFDB3ABA91F72421 /* PricingView.swift */,
 				A1C478ECF6E165CD79A37128 /* SettingsView.swift */,
@@ -414,6 +417,7 @@
 				355DE3B37C174190B597C445 /* FocusExitSheet.swift in Sources */,
 				E4F36F09A65BA459D3A58CE7 /* FocusHistory.swift in Sources */,
 				25275883229BBA338E9B65AE /* FocusShareView.swift in Sources */,
+				C451CF448FB98348A61345DD /* IntervalSheet.swift in Sources */,
 				C2BE37BB9965CA6A857091EC /* LiquidGlass.swift in Sources */,
 				A238881DEFCD8F9513C5CCA5 /* MedalSurface.metal in Sources */,
 				4AB72AD5FE3882F1044DBE7A /* MedalSurface.swift in Sources */,

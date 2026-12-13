@@ -11,7 +11,7 @@ struct TimerLiveActivity: Widget {
             let display = context.currentDisplay
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Text(display.mode.title)
+                    Text(display.sessionTitle)
                         .font(.system(size: 14, weight: .medium))
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
@@ -141,7 +141,7 @@ private struct IslandSymbol: View {
             display.orb
                 .resizable()
                 .frame(width: size, height: size)
-                .accessibilityLabel(display.mode.title)
+                .accessibilityLabel(display.sessionTitle)
         }
     }
 }
@@ -159,7 +159,9 @@ private struct IslandTimingDetail: View {
             case .paused:
                 Text("Paused").foregroundStyle(display.tint)
             case .complete:
-                Text("Complete").foregroundStyle(display.tint)
+                if display.mode == .focus {
+                    Text("Complete").foregroundStyle(display.tint)
+                }
             case .ready:
                 EmptyView()
             }

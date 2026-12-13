@@ -8,8 +8,10 @@ struct FocusSession: Codable, Identifiable {
     let theme: SolemTheme
     // This optional field is absent from archives written before streak badges.
     var focusDay: Int?
+    // Intervals preserve their actual focus windows for reports that cross a break or pause.
+    var focusIntervals: [DateInterval]?
 
-    var start: Date { end.addingTimeInterval(-duration) }
+    var start: Date { focusIntervals?.first?.start ?? end.addingTimeInterval(-duration) }
 
     // The award keeps the civil date on which it was earned, including after travel.
     func awardDate(_ style: Date.FormatStyle.DateStyle) -> String {
@@ -257,9 +259,14 @@ struct FocusBucket: Identifiable {
 
     mutating func add(_ session: FocusSession) {
         // Half-open intervals split time at boundaries but count a completion exactly once.
-        let start = max(interval.start, session.start)
-        let end = min(interval.end, session.end)
-        let seconds = max(0, end.timeIntervalSince(start))
+        let seconds: TimeInterval
+        if let intervals = session.focusIntervals {
+            seconds = intervals.reduce(0) { $0 + ($1.intersection(with: interval)?.duration ?? 0) }
+        } else {
+            let start = max(interval.start, session.start)
+            let end = min(interval.end, session.end)
+            seconds = max(0, end.timeIntervalSince(start))
+        }
         let finished = interval.start <= session.end && session.end < interval.end
         guard seconds > 0 || finished else { return }
         sessions.append(session)

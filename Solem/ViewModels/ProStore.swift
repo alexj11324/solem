@@ -160,7 +160,7 @@ extension ContentCatalog {
     }
 
     static func hasProContent(in catalog: Self?) -> Bool {
-        catalog?.requiresPro(.autoStart) == true || catalog?.requiresPro(.advancedStats) == true ||
+        CatalogFeature.allCases.contains { requiresPro($0, in: catalog) } ||
             !proThemes(in: catalog).isEmpty
     }
 }

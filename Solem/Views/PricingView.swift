@@ -45,24 +45,30 @@ struct PricingView: View {
                                 .frame(height: min(264, max(112, proxy.size.height * 0.19)))
                                 .padding(.bottom, 22)
                         }
-                        if available, !pro.isPro, !loading {
+                        if let entitlement = pro.entitlement {
+                            VStack(alignment: .leading, spacing: 6) {
+                                activePlan(entitlement)
+                            }
+                            .padding(.bottom, 26)
+                        }
+                        if available, !loading {
                             FeatureComparison(catalog: catalog)
                                 .padding(.bottom, 26)
                         }
-                        if let entitlement = pro.entitlement {
-                            activePlan(entitlement)
-                        } else if !available {
-                            Text("Pro plans are currently unavailable.")
-                        } else if loading {
-                            ProgressView("Loading plans…")
-                                .frame(maxWidth: .infinity, minHeight: max(228, proxy.size.height - 112))
-                        } else if pro.customer == nil {
-                            unavailable("Couldn’t check your Pro status.")
-                        } else if let package = checkout {
-                            plans
-                            purchaseArea(package).padding(.top, 26)
-                        } else {
-                            unavailable("Plans are currently unavailable.")
+                        if !pro.isPro {
+                            if !available {
+                                Text("Pro plans are currently unavailable.")
+                            } else if loading {
+                                ProgressView("Loading plans…")
+                                    .frame(maxWidth: .infinity, minHeight: max(228, proxy.size.height - 112))
+                            } else if pro.customer == nil {
+                                unavailable("Couldn’t check your Pro status.")
+                            } else if let package = checkout {
+                                plans
+                                purchaseArea(package).padding(.top, 26)
+                            } else {
+                                unavailable("Plans are currently unavailable.")
+                            }
                         }
                         legalLinks
                             .frame(maxWidth: .infinity)
@@ -75,6 +81,7 @@ struct PricingView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicatorsFlash(trigger: loading)
             }
             .navigationTitle("Solem Pro")
             .navigationBarTitleDisplayMode(.inline)
@@ -361,9 +368,10 @@ private struct FeatureComparison: View {
             .padding(.bottom, 12)
             Divider()
             row(Text("Focus themes"), free: Text("\(free)"), pro: Text("\(total)"))
-            row(Text("Auto-focus after breaks"), requiresPro: catalog?.requiresPro(.autoStart) == true)
-            row(Text("Monthly & yearly stats"), requiresPro: catalog?.requiresPro(.advancedStats) == true)
-            Text("Both include timed and unlimited focus, daily and weekly stats, achievements, widgets and Live Activities.")
+            row(Text("Focus intervals"), feature: .intervals, detail: Text("Alternate focus and breaks"))
+            row(Text("Auto-focus after breaks"), feature: .autoStart)
+            row(Text("Monthly & yearly stats"), feature: .advancedStats)
+            Text("Both include timed and unlimited focus, breaks, daily and weekly stats, achievements, widgets and Live Activities.")
                 .font(.subheadline)
                 .foregroundStyle(.primary.opacity(0.66))
                 .padding(.top, 14)
@@ -371,18 +379,26 @@ private struct FeatureComparison: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func row(_ title: Text, requiresPro: Bool) -> some View {
-        row(title, free: requiresPro ? Text("Not included") : Text("Included"),
-            pro: Text("Included"), isProOnly: requiresPro)
+    private func row(_ title: Text, feature: CatalogFeature, detail: Text? = nil) -> some View {
+        let requiresPro = ContentCatalog.requiresPro(feature, in: catalog)
+        return row(title, free: requiresPro ? Text("Not included") : Text("Included"),
+                   pro: Text("Included"), isProOnly: requiresPro, detail: detail)
     }
 
-    private func row(_ title: Text, free: Text, pro: Text, isProOnly: Bool? = nil) -> some View {
+    private func row(_ title: Text, free: Text, pro: Text, isProOnly: Bool? = nil, detail: Text? = nil) -> some View {
+        let label = detail.map { Text("\(title). \($0)") } ?? title
         let vertical = typeSize.isAccessibilitySize
         let layout = vertical ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
                               : AnyLayout(HStackLayout(spacing: 8))
         return VStack(spacing: 0) {
             layout {
-                title.frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 3) {
+                    title
+                    if let detail {
+                        detail.font(.subheadline).foregroundStyle(.primary.opacity(0.66))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if vertical {
                     if let isProOnly {
                         Text(isProOnly ? "Pro only" : "Included in both").font(.subheadline)
@@ -399,7 +415,7 @@ private struct FeatureComparison: View {
             }
             .padding(.vertical, 12)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("\(title). Free, \(free). Pro, \(pro)."))
+            .accessibilityLabel(Text("\(label). Free, \(free). Pro, \(pro)."))
             Divider()
         }
     }

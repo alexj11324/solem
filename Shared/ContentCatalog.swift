@@ -58,6 +58,7 @@ private enum CatalogAccess: String, Decodable, Sendable {
 enum CatalogFeature: String, CaseIterable, Sendable {
     case autoStart
     case advancedStats
+    case intervals
 }
 
 struct CatalogTheme: Decodable, Sendable {
@@ -137,8 +138,13 @@ struct ContentCatalog: Decodable, Sendable {
         features = values.contains(.features) ? try values.decode([String: CatalogAccess].self, forKey: .features) : [:]
     }
 
-    func requiresPro(_ feature: CatalogFeature) -> Bool {
-        features[feature.rawValue] == .pro
+    static func requiresPro(_ feature: CatalogFeature, in catalog: Self?) -> Bool {
+        if let access = catalog?.features[feature.rawValue] { return access == .pro }
+        // First launch and catalogs from before a feature shipped use the same defaults.
+        switch feature {
+        case .autoStart, .advancedStats: return false
+        case .intervals: return true
+        }
     }
 
     static let directory: URL = {

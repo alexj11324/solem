@@ -15,7 +15,7 @@ KEY = re.compile(r"[A-Za-z0-9_-]{1,96}")
 THEME_FIELDS = {"id", "engine", "title", "accent", "speed", "orb"}
 BADGE_FIELDS = {"id", "rule", "target", "title", "caption", "art"}
 ACCESS_VALUES = ("free", "pro")
-FEATURE_KEYS = {"autoStart", "advancedStats"}
+FEATURE_KEYS = {"autoStart", "advancedStats", "intervals"}
 MAX_ASSET_BYTES = 4 * 1024 * 1024
 MAX_TOTAL_ASSET_BYTES = 40 * 1024 * 1024
 MAX_MANIFEST_BYTES = 512 * 1024
@@ -194,7 +194,7 @@ def build(public):
         raise ValueError("Expected catalog schema 1")
     features = catalog.get("features", {})
     if not isinstance(features, dict) or not set(features) <= FEATURE_KEYS:
-        raise ValueError("Only autoStart and advancedStats are supported feature keys")
+        raise ValueError("Supported feature keys are " + ", ".join(sorted(FEATURE_KEYS)))
     if any(access not in ACCESS_VALUES for access in features.values()):
         raise ValueError("Feature access must be free or pro")
     sources = catalog["assets"]

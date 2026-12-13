@@ -259,6 +259,87 @@ struct PomodoroSettings: Codable, Equatable {
     }
 }
 
+enum IntervalPreset: String, Codable, CaseIterable, Identifiable {
+    case pomodoro, deepFocus
+
+    var id: String { rawValue }
+    var title: String { self == .pomodoro ? "Pomodoro" : "Deep Focus" }
+    var minimumMinutes: Int { self == .pomodoro ? 45 : 90 }
+    var focusMinutes: Int { self == .pomodoro ? 25 : 50 }
+    var breakMinutes: Int { self == .pomodoro ? 5 : 15 }
+    var breakMode: TimerMode { self == .pomodoro ? .shortBreak : .longBreak }
+}
+
+struct IntervalPlan: Codable, Equatable {
+    struct Phase: Codable, Equatable {
+        let mode: TimerMode
+        let duration: TimeInterval
+    }
+
+    let preset: IntervalPreset
+    private(set) var phases: [Phase]
+    private(set) var currentIndex = 0
+
+    var current: Phase { phases[currentIndex] }
+    var canSkip: Bool { currentIndex + 1 < phases.count }
+    var remainingAfterCurrent: TimeInterval {
+        phases.dropFirst(currentIndex + 1).reduce(0) { $0 + $1.duration }
+    }
+
+    init?(preset: IntervalPreset, duration: TimeInterval) {
+        guard duration >= TimeInterval(preset.minimumMinutes * 60),
+              duration <= TimeInterval(PomodoroSettings.focusRange.upperBound * 60) else { return nil }
+        self.preset = preset
+        phases = Self.schedule(preset, duration: duration)
+    }
+
+    // Use whole minutes for the preview, carrying any leftover seconds into the final focus.
+    private static func schedule(_ preset: IntervalPreset, duration: TimeInterval) -> [Phase] {
+        let minutes = Int(duration / 60)
+        let cycle = preset.focusMinutes + preset.breakMinutes
+        let count = max(1, (minutes + preset.breakMinutes + cycle / 2) / cycle)
+        let focus = minutes - (count - 1) * preset.breakMinutes
+        var phases: [Phase] = []
+        for index in 0..<count {
+            if index > 0 {
+                phases.append(Phase(mode: preset.breakMode, duration: TimeInterval(preset.breakMinutes * 60)))
+            }
+            let length = focus / count + (index < focus % count ? 1 : 0)
+            let extra = index == count - 1 ? duration - TimeInterval(minutes * 60) : 0
+            phases.append(Phase(mode: .focus, duration: TimeInterval(length * 60) + extra))
+        }
+        return phases
+    }
+
+    mutating func advance(toRemaining seconds: TimeInterval) {
+        while canSkip && seconds <= remainingAfterCurrent {
+            currentIndex += 1
+        }
+    }
+
+    mutating func skip(totalRemaining seconds: TimeInterval) {
+        guard canSkip else { return }
+        // Retain the time actually spent in past steps. Only the future schedule changes.
+        let spent = max(0, current.duration + remainingAfterCurrent - seconds)
+        let rest = current.mode == .focus ? TimeInterval(preset.breakMinutes * 60) : 0
+        phases[currentIndex] = Phase(mode: current.mode, duration: spent)
+        currentIndex += 1
+        phases.removeSubrange(currentIndex...)
+        if rest > 0 { phases.append(Phase(mode: preset.breakMode, duration: rest)) }
+        phases.append(contentsOf: Self.schedule(preset, duration: seconds - rest))
+    }
+
+    // Work back from the one session deadline, even after a long suspension or a skipped phase.
+    func schedule(endingAt end: Date) -> [(mode: TimerMode, interval: DateInterval)] {
+        var deadline = end
+        return phases[currentIndex...].reversed().map { phase in
+            let start = deadline.addingTimeInterval(-phase.duration)
+            defer { deadline = start }
+            return (phase.mode, DateInterval(start: start, end: deadline))
+        }.reversed()
+    }
+}
+
 struct TimerSnapshot: Codable {
     var mode: TimerMode
     var remaining: TimeInterval
@@ -268,4 +349,6 @@ struct TimerSnapshot: Codable {
     var isRunning: Bool
     var hasStarted: Bool
     var completedFocusSessions: Int
+    var intervalPlan: IntervalPlan?
+    var focusIntervals: [DateInterval]?
 }
