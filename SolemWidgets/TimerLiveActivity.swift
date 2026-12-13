@@ -11,29 +11,42 @@ struct TimerLiveActivity: Widget {
             let display = context.currentDisplay
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    HStack(spacing: 4) {
-                        // Leave room for the longer break titles beside the camera cutout.
-                        IslandSymbol(display: display, size: display.mode == .focus ? 54 : 36)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(display.mode.title)
-                                .font(.system(size: 13, weight: .medium))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                            ClockText(display: display)
-                                .font(.system(size: 25, weight: .semibold, design: .rounded))
-                                .foregroundStyle(display.tint)
-                        }
-                        .frame(width: 75, alignment: .leading)
-                    }
-                    .frame(height: 54)
+                    Text(display.mode.title)
+                        .font(.system(size: 14, weight: .medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .padding(.leading, 14)
+                        .dynamicIsland(verticalPlacement: .belowIfTooWide)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    IslandTimingDetail(display: display)
-                        .frame(height: 54, alignment: .trailing)
-                        .padding(.trailing, 8)
+                    Group {
+                        switch display.clock {
+                        case .countdown: Text("Ends at")
+                        case .elapsed: Text("Started at")
+                        default: EmptyView()
+                        }
+                    }
+                    .font(.system(size: 14))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .padding(.trailing, 14)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
+                    // The lower region spans the island below the TrueDepth camera.
+                    HStack(spacing: 5) {
+                        IslandSymbol(display: display, size: 36)
+                            .accessibilityHidden(true)
+                        ClockText(display: display)
+                            .font(.system(size: 26, weight: .semibold, design: .rounded))
+                            .foregroundStyle(display.tint)
+                            .frame(maxWidth: 124, alignment: .leading)
+                        Spacer(minLength: 8)
+                        IslandTimingDetail(display: display)
+                            .fixedSize()
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 4)
                     if case .countdown(let start, let end) = display.clock {
                         RemainingTicks(interval: start...end)
                             .tint(display.tint)
@@ -136,14 +149,12 @@ private struct IslandTimingDetail: View {
     let display: TimerDisplay
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 4) {
+        Group {
             switch display.clock {
             case .countdown(_, let end):
-                Text("Ends at").foregroundStyle(.secondary)
-                Text(end, style: .time).font(.headline)
+                Text(end, style: .time)
             case .elapsed(let start):
-                Text("Started at").foregroundStyle(.secondary)
-                Text(start, style: .time).font(.headline)
+                Text(start, style: .time)
             case .paused:
                 Text("Paused").foregroundStyle(display.tint)
             case .complete:
@@ -152,7 +163,7 @@ private struct IslandTimingDetail: View {
                 EmptyView()
             }
         }
-        .font(.subheadline)
+        .font(.headline)
         .lineLimit(1)
         .minimumScaleFactor(0.75)
     }
