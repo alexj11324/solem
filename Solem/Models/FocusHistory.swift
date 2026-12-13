@@ -6,6 +6,8 @@ struct FocusSession: Codable, Identifiable {
     let end: Date
     let duration: TimeInterval
     let theme: SolemTheme
+    // This optional field is absent from archives written before streak badges.
+    var focusDay: Int?
 
     var start: Date { end.addingTimeInterval(-duration) }
 }
@@ -21,19 +23,110 @@ struct FocusHistory: Codable {
     static let milestones = FocusMilestone.allCases.map(\.rawValue)
     var sessions: [FocusSession] = []
 
-    func streak(at date: Date, calendar: Calendar = .current) -> Int {
-        let days = Set(sessions.map { calendar.startOfDay(for: $0.end) })
-        var day = calendar.startOfDay(for: date)
-        if !days.contains(day), let yesterday = calendar.date(byAdding: .day, value: -1, to: day) {
-            day = yesterday
+    static func day(for date: Date, calendar: Calendar = .current) -> Int {
+        // Map each local civil date to the corresponding day number in UTC.
+        let localSeconds = date.timeIntervalSince1970 + Double(calendar.timeZone.secondsFromGMT(for: date))
+        return Int(floor(localSeconds / 86_400))
+    }
+
+    mutating func recordMissingDays(calendar: Calendar = .current) -> Bool {
+        var updated = false
+        for index in sessions.indices where sessions[index].focusDay == nil {
+            sessions[index].focusDay = Self.day(for: sessions[index].end, calendar: calendar)
+            updated = true
         }
+        return updated
+    }
+
+    func streak(at date: Date, calendar: Calendar = .current) -> Int {
+        let days = Set(sessions.map { $0.focusDay ?? Self.day(for: $0.end, calendar: calendar) })
+        var day = Self.day(for: date, calendar: calendar)
+        if !days.contains(day) { day -= 1 }
         var count = 0
         while days.contains(day) {
             count += 1
-            guard let previous = calendar.date(byAdding: .day, value: -1, to: day) else { break }
-            day = previous
+            day -= 1
         }
         return count
+    }
+}
+
+enum FocusBadge: Hashable {
+    case sessions(FocusMilestone)
+    case hours(Int)
+    case streak(Int)
+
+    static let all: [FocusBadge] = FocusMilestone.allCases.map(FocusBadge.sessions)
+        + [1, 5, 25, 100].map(FocusBadge.hours)
+        + [3, 7, 14, 30].map(FocusBadge.streak)
+}
+
+struct FocusAwards {
+    let hours: Double
+    let bestStreak: Int
+    let latest: FocusBadge?
+    private let total: Int
+    private let earningSessions: [FocusBadge: FocusSession]
+
+    init(history: FocusHistory, total: Int, calendar: Calendar = .current) {
+        self.total = total
+        var seconds: TimeInterval = 0
+        var longestStreak = 0
+        var streakLengths: [Int: Int] = [:]
+        var earned: [FocusBadge: FocusSession] = [:]
+        var latestRecordedBadge: FocusBadge?
+
+        // The archive appends completed sessions in lifetime order. A clock
+        // adjustment must not move a newly earned award onto an older session.
+        for session in history.sessions {
+            seconds += session.duration
+            let day = session.focusDay ?? FocusHistory.day(for: session.end, calendar: calendar)
+            if streakLengths[day] == nil {
+                // A session can fill a gap between recorded dates after travel.
+                // Each run stores its full length at both ends.
+                let before = streakLengths[day - 1, default: 0]
+                let after = streakLengths[day + 1, default: 0]
+                let length = before + 1 + after
+                streakLengths[day] = length
+                streakLengths[day - before] = length
+                streakLengths[day + after] = length
+                longestStreak = max(longestStreak, length)
+            }
+
+            var firstBadge: FocusBadge?
+            for badge in FocusBadge.all where earned[badge] == nil {
+                let reached: Bool
+                switch badge {
+                case .sessions(let milestone): reached = session.id == milestone.rawValue
+                case .hours(let threshold): reached = seconds >= Double(threshold) * 3_600
+                case .streak(let threshold): reached = longestStreak >= threshold
+                }
+                if reached {
+                    earned[badge] = session
+                    firstBadge = firstBadge ?? badge
+                }
+            }
+            latestRecordedBadge = firstBadge ?? latestRecordedBadge
+        }
+
+        hours = seconds / 3_600
+        bestStreak = longestStreak
+        earningSessions = earned
+        latest = latestRecordedBadge ?? FocusMilestone.allCases.last { $0.rawValue <= total }
+            .map(FocusBadge.sessions)
+    }
+
+    func isEarned(_ badge: FocusBadge) -> Bool {
+        if case .sessions(let milestone) = badge, total >= milestone.rawValue { return true }
+        return earningSessions[badge] != nil
+    }
+
+    func session(for badge: FocusBadge) -> FocusSession? {
+        earningSessions[badge]
+    }
+
+    func badges(for session: FocusSession) -> [FocusBadge] {
+        FocusBadge.all.filter { earningSessions[$0]?.id == session.id }
     }
 }
 

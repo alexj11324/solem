@@ -11,6 +11,7 @@ final class TimerStore: ObservableObject {
     @Published private(set) var hasStarted = false
     @Published private(set) var completedFocusSessions = 0
     @Published private(set) var history = FocusHistory()
+    @Published private(set) var awards = FocusAwards(history: FocusHistory(), total: 0)
     @Published private(set) var historyError: String?
     @Published private(set) var completionNotice: String?
     @Published private(set) var completedSession: FocusSession?
@@ -261,8 +262,10 @@ final class TimerStore: ObservableObject {
             }
             completedFocusSessions += 1
             let session = FocusSession(id: completedFocusSessions, end: end,
-                                       duration: duration, theme: settings.theme)
+                                       duration: duration, theme: settings.theme,
+                                       focusDay: FocusHistory.day(for: end))
             history.sessions.append(session)
+            awards = FocusAwards(history: history, total: completedFocusSessions)
             completedSession = session
         }
         countUpStart = nil
@@ -331,12 +334,18 @@ final class TimerStore: ObservableObject {
             return
         }
         guard let archive else { return }
-        history = archive.history
+        var restoredHistory = archive.history
+        var shouldSaveHistory = restoredHistory.recordMissingDays()
+        history = restoredHistory
         let snapshot = archive.timer
+        defer {
+            if shouldSaveHistory { persistNow() }
+        }
 
         mode = snapshot.mode
         sessionDuration = snapshot.sessionDuration ?? mode.duration(using: settings)
         completedFocusSessions = max(snapshot.completedFocusSessions, 0)
+        awards = FocusAwards(history: history, total: completedFocusSessions)
         hasStarted = snapshot.hasStarted
         isRunning = snapshot.isRunning
 
@@ -352,6 +361,7 @@ final class TimerStore: ObservableObject {
             if timeLeft > 0 {
                 remaining = timeLeft
             } else {
+                shouldSaveHistory = false
                 transitionToNextSession(notify: false)
                 return
             }
