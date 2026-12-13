@@ -236,7 +236,7 @@ private struct AchievementList: View {
     }
 }
 
-private extension FocusMilestone {
+extension FocusMilestone {
     var title: String {
         self == .first ? "First session" : "\(rawValue) sessions"
     }

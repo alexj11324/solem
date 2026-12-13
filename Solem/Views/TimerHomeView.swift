@@ -6,8 +6,8 @@ struct TimerHomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isShowingSettings = false
     @State private var sharedSession: FocusSession?
-    @State private var isConfirmingGiveUp = false
-    @State private var isShowingMinimumDuration = false
+    @Namespace private var focusActions
+    @State private var exitPrompt: FocusExitPrompt?
     @State private var isEditingFocus = false
     @State private var focusMinutes = 25
     @State private var dragOrigin: Int?
@@ -26,36 +26,12 @@ struct TimerHomeView: View {
             .ignoresSafeArea()
             .accessibilityHidden(true)
 
-            GeometryReader { geometry in
-                let width = min(geometry.size.width * 0.76, 460)
-                let center = (geometry.size.height + geometry.safeAreaInsets.bottom - geometry.safeAreaInsets.top) / 2
-                if let status {
-                    Text(status)
-                        .font(.headline)
-                        .multilineTextAlignment(.center)
-                        .shadow(color: .black.opacity(theme.isDark ? 0.3 : 0), radius: 3, y: 1)
-                        .padding(.horizontal, 16)
-                        .frame(maxHeight: .infinity, alignment: .bottom)
-                        .frame(height: center - width * 0.20 - 22)
-                        .frame(maxWidth: .infinity)
-                }
-                countdown(width: width)
-                    .position(x: geometry.size.width / 2, y: center)
-                let controlTop = center + width * 0.20
-                if isEditingFocus {
-                    durationEditor
-                        .frame(width: width)
-                        .position(x: geometry.size.width / 2, y: controlTop + 98)
-                } else {
-                    controls
-                        .font(.title2.weight(.semibold))
-                        .foregroundStyle(theme.foreground)
-                        .position(x: geometry.size.width / 2, y: controlTop + 64)
-                }
+            if store.completedSession == nil {
+                timerFace
             }
         }
         .overlay(alignment: .bottom) {
-            if store.mode != .focus, let last = store.history.sessions.last {
+            if store.completedSession == nil, store.mode != .focus, let last = store.history.sessions.last {
                 Button {
                     sharedSession = last
                 } label: {
@@ -72,7 +48,7 @@ struct TimerHomeView: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            if !isEditingFocus {
+            if !isEditingFocus && store.completedSession == nil {
                 Button {
                     isShowingSettings = true
                 } label: {
@@ -91,14 +67,22 @@ struct TimerHomeView: View {
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isEditingFocus)
         .foregroundStyle(theme.foreground)
-        .alert("Give up this focus session?", isPresented: $isConfirmingGiveUp) {
-            Button("No", role: .cancel) {}
-            Button("Give Up", role: .destructive, action: store.giveUp)
-        } message: {
-            Text("The timer will reset. This session won’t count as completed.")
+        .overlay {
+            if let session = store.completedSession {
+                FocusCompletionView(session: session, history: store.history) {
+                    sharedSession = session
+                }
+                .id(session.id)
+                .transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: store.completedSession?.id)
+        .sheet(item: $exitPrompt) { prompt in
+            FocusExitSheet(prompt: prompt)
+                .focusZoom(from: prompt, in: focusActions, enabled: !reduceMotion)
         }
         .onChange(of: store.mode) {
-            isConfirmingGiveUp = false
+            exitPrompt = nil
         }
         .sheet(isPresented: $isShowingSettings) {
             NavigationStack {
@@ -124,6 +108,40 @@ struct TimerHomeView: View {
                 break
             }
         }
+    }
+
+    private var timerFace: some View {
+        GeometryReader { geometry in
+            let width = min(geometry.size.width * 0.76, 460)
+            let center = (geometry.size.height + geometry.safeAreaInsets.bottom - geometry.safeAreaInsets.top) / 2
+            let clearance = geometry.size.height - center - width * 0.20
+            let lift = exitPrompt == nil ? 0 : max(0, FocusExitSheet.height + 34 - clearance)
+            if let status {
+                Text(status)
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                    .shadow(color: .black.opacity(theme.isDark ? 0.3 : 0), radius: 3, y: 1)
+                    .padding(.horizontal, 16)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .frame(height: center - width * 0.20 - 22)
+                    .frame(maxWidth: .infinity)
+                    .offset(y: -lift)
+            }
+            countdown(width: width)
+                .position(x: geometry.size.width / 2, y: center - lift)
+            let controlTop = center + width * 0.20
+            if isEditingFocus {
+                durationEditor
+                    .frame(width: width)
+                    .position(x: geometry.size.width / 2, y: controlTop + 98)
+            } else {
+                controls
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(theme.foreground)
+                    .position(x: geometry.size.width / 2, y: controlTop + 64)
+            }
+        }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: exitPrompt)
     }
 
     private var status: String? {
@@ -305,19 +323,14 @@ struct TimerHomeView: View {
             HStack(spacing: 18) {
                 giveUpButton
                 Button {
-                    isShowingMinimumDuration = !store.finishCountUp()
+                    if !store.finishCountUp() { exitPrompt = .minimum }
                 } label: {
                     Image(systemName: "checkmark")
                         .frame(width: 54, height: 44)
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Complete focus")
-                .alert("Keep focusing?", isPresented: $isShowingMinimumDuration) {
-                    Button("Keep Focusing", role: .cancel) {}
-                    Button("Give Up", role: .destructive, action: store.giveUp)
-                } message: {
-                    Text("Focus for at least \(PomodoroSettings.minimumFocusMinutes) minutes to count this session. Giving up discards it.")
-                }
+                .focusSource(.minimum, in: focusActions)
             }
             .timerButtonStyle()
         } else if store.mode == .focus && store.isRunning {
@@ -347,12 +360,14 @@ struct TimerHomeView: View {
 
     private var giveUpButton: some View {
         Button {
-            isConfirmingGiveUp = true
+            store.refreshFromClock()
+            if store.mode == .focus && store.isRunning { exitPrompt = .giveUp }
         } label: {
             Text("Give Up")
                 .font(.body.weight(.semibold))
                 .frame(minWidth: 96, minHeight: 44)
                 .contentShape(Rectangle())
         }
+        .focusSource(.giveUp, in: focusActions)
     }
 }

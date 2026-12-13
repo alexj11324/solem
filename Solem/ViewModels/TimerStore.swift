@@ -13,6 +13,7 @@ final class TimerStore: ObservableObject {
     @Published private(set) var history = FocusHistory()
     @Published private(set) var historyError: String?
     @Published private(set) var completionNotice: String?
+    @Published private(set) var completedSession: FocusSession?
 
     @Published var settings: PomodoroSettings {
         didSet {
@@ -76,6 +77,7 @@ final class TimerStore: ObservableObject {
     }
 
     private func start(focusMinutes: Int? = nil) {
+        if mode == .focus { completedSession = nil }
         if !hasStarted {
             remaining = focusMinutes.map { TimeInterval($0 * 60) } ?? mode.duration(using: settings)
             sessionDuration = remaining
@@ -133,6 +135,10 @@ final class TimerStore: ObservableObject {
     func finishBreak() {
         guard mode != .focus, hasStarted else { return }
         transitionToNextSession(notify: true)
+    }
+
+    func dismissCompletion() {
+        completedSession = nil
     }
 
     func refreshFromClock() {
@@ -254,8 +260,10 @@ final class TimerStore: ObservableObject {
                 return false
             }
             completedFocusSessions += 1
-            history.sessions.append(FocusSession(id: completedFocusSessions, end: end,
-                                                 duration: duration, theme: settings.theme))
+            let session = FocusSession(id: completedFocusSessions, end: end,
+                                       duration: duration, theme: settings.theme)
+            history.sessions.append(session)
+            completedSession = session
         }
         countUpStart = nil
         ticker?.invalidate()
@@ -267,7 +275,7 @@ final class TimerStore: ObservableObject {
 
         if notify {
             completionFeedback()
-            presentCompletionNotice(for: completedMode)
+            if completedMode != .focus { presentBreakNotice() }
         }
 
         let shouldAutoStart: Bool
@@ -290,14 +298,10 @@ final class TimerStore: ObservableObject {
         return true
     }
 
-    private func presentCompletionNotice(for completedMode: TimerMode) {
+    private func presentBreakNotice() {
         let token = UUID()
         completionNoticeToken = token
-        if completedMode == .focus {
-            completionNotice = settings.autoStartBreaks ? "Focus complete · Break started" : "Focus complete · Start your break"
-        } else {
-            completionNotice = settings.autoStartFocus ? "Break complete · Focus started" : "Break complete · Ready to focus?"
-        }
+        completionNotice = settings.autoStartFocus ? "Break complete · Focus started" : "Break complete · Ready to focus?"
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { [weak self] in
             guard self?.completionNoticeToken == token else { return }
             self?.completionNotice = nil

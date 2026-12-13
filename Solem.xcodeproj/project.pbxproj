@@ -15,10 +15,12 @@
 		2A212129639DA6192B4CC887 /* TimerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 630A6EC30753F26216F49031 /* TimerModels.swift */; };
 		2D09B1723BABAB86BFBFC1FA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6C1EB74D8CF4DF45A7E96545 /* Assets.xcassets */; };
 		3029C77EC52E1B5B1E6DF76A /* PaperGemSmoke.png in Resources */ = {isa = PBXBuildFile; fileRef = D9C8E912C8B21BBC8BED87CA /* PaperGemSmoke.png */; };
+		355DE3B37C174190B597C445 /* FocusExitSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE3DE9BBD62F82EFE5BA1499 /* FocusExitSheet.swift */; };
 		3B95EC3FFE8E68FC17DB3597 /* PricingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D7E916BDFDB3ABA91F72421 /* PricingView.swift */; };
 		3FC77F66AF6894A4DC10F29F /* PaperFlowers.webp in Resources */ = {isa = PBXBuildFile; fileRef = 31E53425DFC7A374D71F0F08 /* PaperFlowers.webp */; };
 		4048A10FE309F7A1D34CDF9E /* TimerDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E65D80F8E5D22EB7450D193 /* TimerDisplay.swift */; };
 		482B2C661D354BBB4D1DF06D /* SolemApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 588DDA4B5555D1B9E6B62A95 /* SolemApp.swift */; };
+		4A564FDBC0FD35FC974E8047 /* FocusCompletionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 008D6538E0C63824426AF79B /* FocusCompletionView.swift */; };
 		4AB452741C861C0746738469 /* TimerSurfaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86AA123C2FA21DE56A74CF8C /* TimerSurfaces.swift */; };
 		54C8E341E8C602D1A9E6B0A5 /* TimerLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2ADD6AE032FAB224F0175EE /* TimerLiveActivity.swift */; };
 		59C329E89554FD0063BDA062 /* TimerDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E65D80F8E5D22EB7450D193 /* TimerDisplay.swift */; };
@@ -67,6 +69,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		008D6538E0C63824426AF79B /* FocusCompletionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusCompletionView.swift; sourceTree = "<group>"; };
 		0FB0F385ACC5B522A617144C /* TimerHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerHomeView.swift; sourceTree = "<group>"; };
 		17C78BCA5CFFBD916F34D1A8 /* TimerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerStore.swift; sourceTree = "<group>"; };
 		17E724D12A91D07ADCCF30D8 /* FocusHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusHistory.swift; sourceTree = "<group>"; };
@@ -91,6 +94,7 @@
 		A1C478ECF6E165CD79A37128 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		A2ADD6AE032FAB224F0175EE /* TimerLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerLiveActivity.swift; sourceTree = "<group>"; };
 		A7546BE8068388587CDA25A6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		BE3DE9BBD62F82EFE5BA1499 /* FocusExitSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusExitSheet.swift; sourceTree = "<group>"; };
 		BEBB15634C6CAD9F0B64B0A6 /* ThemeShaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = ThemeShaders.metal; sourceTree = "<group>"; };
 		CA6D96F17E67D4F3E3626D8A /* AchievementsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AchievementsView.swift; sourceTree = "<group>"; };
 		D1789718E79B41306A69F0A7 /* MetalThemeBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalThemeBackground.swift; sourceTree = "<group>"; };
@@ -118,6 +122,8 @@
 			children = (
 				CA6D96F17E67D4F3E3626D8A /* AchievementsView.swift */,
 				848ECDEFE863792E81EFCAE0 /* FocusChart.swift */,
+				008D6538E0C63824426AF79B /* FocusCompletionView.swift */,
+				BE3DE9BBD62F82EFE5BA1499 /* FocusExitSheet.swift */,
 				DC577D71B31B948E1D01301A /* FocusShareView.swift */,
 				623A2AE2FDDB768B2B42917E /* LiquidGlass.swift */,
 				1D7E916BDFDB3ABA91F72421 /* PricingView.swift */,
@@ -334,6 +340,8 @@
 			files = (
 				9E29554C2393FE96877C6565 /* AchievementsView.swift in Sources */,
 				733629E398A622E23F539B52 /* FocusChart.swift in Sources */,
+				4A564FDBC0FD35FC974E8047 /* FocusCompletionView.swift in Sources */,
+				355DE3B37C174190B597C445 /* FocusExitSheet.swift in Sources */,
 				E4F36F09A65BA459D3A58CE7 /* FocusHistory.swift in Sources */,
 				25275883229BBA338E9B65AE /* FocusShareView.swift in Sources */,
 				C2BE37BB9965CA6A857091EC /* LiquidGlass.swift in Sources */,
