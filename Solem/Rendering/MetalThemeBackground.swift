@@ -65,7 +65,10 @@ struct MetalThemeBackground: UIViewRepresentable {
         view.isOpaque = true
         view.isUserInteractionEnabled = false
         view.preferredFramesPerSecond = isPreview ? 12 : 60
-        configure(view)
+        configure(view, engine: engine)
+        if view.isPaused {
+            view.setNeedsDisplay()
+        }
         return view
     }
 
@@ -87,19 +90,23 @@ struct MetalThemeBackground: UIViewRepresentable {
         renderer.imageTexture = texture
         renderer.animationSpeed = speed
         renderer.reduceMotion = reduceMotion
-        configure(metalView)
+        configure(metalView, engine: engine)
         if needsRedraw && metalView.isPaused {
             metalView.setNeedsDisplay()
         }
     }
 
-    private func configure(_ view: MTKView) {
+    private func configure(_ view: MTKView, engine: SolemThemeEngine) {
         // Bound fill cost on 3x displays while keeping the SwiftUI timer at native resolution.
         let scale = min(view.traitCollection.displayScale, isPreview ? 1.5 : 2)
         if view.contentScaleFactor != scale {
             view.contentScaleFactor = scale
         }
-        let paused = reduceMotion || !isAnimating
+        let isStillPhoto = switch engine {
+        case .paperTexture, .imageDithering, .halftoneDots, .halftoneCmyk: true
+        default: false
+        }
+        let paused = reduceMotion || !isAnimating || isStillPhoto
         if view.enableSetNeedsDisplay != paused {
             view.enableSetNeedsDisplay = paused
         }
