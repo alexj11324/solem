@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Solem • Pulse</title>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body,#root,section{width:1920px;height:1080px;overflow:hidden}
+body,section{background:#050507;color:#f8f9fc;font:500 186px/1 'Helvetica Neue',sans-serif;letter-spacing:-.062em}
+section{position:absolute;inset:0;opacity:0}
+.scene-content{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;padding:60px;gap:56px;text-align:center}
+.row{display:flex;align-items:center;justify-content:center}
+#open{opacity:1;font-size:353px}
+.letter{width:191px;height:191px;position:relative;margin:58px 0 0 17px}
+.letter img{position:absolute;width:244px;inset:-27px}
+#looks .scene-content{gap:88px}
+#rail{gap:8px;height:270px}
+#rail img{width:205px;flex:none}
+#pace{background:#f8f9fc;color:#050507;font-size:130px}
+#pace .scene-content{gap:36px}
+#count{font-size:328px;font-weight:300;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+#window{width:1410px;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 17% 83%,transparent)}
+#ticks{height:134px;display:flex;align-items:center;justify-content:center;gap:28px}
+#ticks b{width:6px;flex:none;height:50px;background:#818188;border-radius:8px}
+#ticks b:nth-child(5n+1){height:93px;background:#050507}
+#marker{width:10px;height:132px;background:#ff9920;position:absolute;left:955px;border-radius:10px;z-index:1}
+#tap{background:#050507}
+#tap .scene-content{flex-direction:row;gap:115px}
+#tap .copy{font-size:217px;text-align:left;line-height:.94}
+.copy span{display:block}
+#device{width:704px;height:944px;border:5px solid #39393c;border-radius:93px;background:url(assets/timer.png) center -824px / 935px auto no-repeat;position:relative}
+#press{position:absolute;left:271px;top:649px;border:6px solid #050507;width:152px;height:152px;border-radius:50%}
+#glance{background:#f8f9fc;color:#050507}
+#glance img{width:1200px;border-radius:200px}
+#glance .scene-content{gap:98px}
+#badge .scene-content{gap:78px;font-size:157px}
+#medals{gap:49px}
+#medals img{width:322px}
+#habit{font-size:223px}
+#habit .scene-content{gap:0}
+#halo{position:absolute;inset:0}
+#halo img{position:absolute;width:290px;left:815px;top:395px}
+#finish .scene-content{gap:44px}
+#finish .row{font-size:235px;gap:48px}
+#finish img{width:218px;border-radius:50px}
+small{font-size:65px;letter-spacing:-.042em;font-weight:400}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="20" data-width="1920" data-height="1080">
+<audio id="score" src="assets/score.wav" data-start="0" data-duration="20" data-track-index="1"></audio>
+<section id="open"><div class="scene-content"><div class="row"><span>S</span><div class="letter"></div><span>l</span><span>e</span><span>m</span></div></div></section>
+<section id="looks"><div class="scene-content"><div class="row"><span>Pick a&nbsp;</span><span>look.</span></div><div id="rail" class="row" data-layout-allow-overflow></div></div></section>
+<section id="pace"><div class="scene-content"><span>Set your time.</span><div id="count">25:00</div><div id="window" data-layout-allow-overflow><div id="marker"></div><div id="ticks"></div></div></div></section>
+<section id="tap"><div class="scene-content"><div class="copy"><span>Press</span><span>play.</span></div><div id="device"><div id="press"></div></div></div></section>
+<section id="glance"><div class="scene-content"><span>Time left,</span><img src="assets/island.png" alt="Focus Live Activity"><span>at a glance.</span></div></section>
+<section id="badge"><div class="scene-content"><span>Collect badges.</span><div id="medals" class="row"><img src="assets/FirstAward.png" alt=""><img src="assets/TenAward.png" alt=""><img src="assets/FiftyAward.png" alt=""><img src="assets/HundredAward.png" alt=""></div></div></section>
+<section id="habit"><div class="scene-content"><div id="halo" data-layout-ignore></div><span>Make it</span><span>a habit.</span></div></section>
+<section id="finish"><div class="scene-content"><div class="row"><img src="assets/SolemMark.png" alt=""><span>Solem</span></div><small>Focus timer for iPhone and iPad</small></div></section>
+</div>
+<script>
+const themes=['Dithering','Spiral','Heatmap','Water','AmberSun','ColorPanels','MeshGradient','ImageDithering','SimplexNoise'];
+const orb=name=>'<img alt="" src="assets/'+name+'Orb.png">';
+const get=selector=>document.querySelector(selector);
+get('.letter').innerHTML=themes.slice(0,5).map(orb).join('');
+get('#rail').innerHTML=[...themes,...themes,...themes].map(orb).join('');
+get('#ticks').innerHTML='<b></b>'.repeat(101);
+get('#halo').innerHTML=get('#medals').innerHTML.repeat(4);
+
+const tl=gsap.timeline({paused:true});
+window.__timelines=window.__timelines||{};
+window.__timelines.main=tl;
+function reveal(id,t,clip){
+  tl.fromTo(id,{clipPath:clip,opacity:1},{clipPath:'inset(0% 0% 0% 0%)',opacity:1,duration:.37,ease:'power3.inOut',immediateRender:false},t);
+}
+const slit='inset(49.99% 0% 49.99% 0%)',side='inset(0% 100% 0% 0%)';
+tl.from('#open span',{y:12,scale:.94,opacity:1,stagger:.065,duration:.48,ease:'expo.out'},.1)
+  .from('.letter img:not(:first-child)',{rotation:-80,scale:0,stagger:.265,duration:.33,ease:'back.out(1.3)'},.35)
+  .from('#open .row',{scale:1.26,duration:1.75,ease:'power3.out'},.1);
+reveal('#looks',1.8,slit);
+tl.from('#looks span',{opacity:0,y:89,stagger:.16,duration:.39,ease:'power4.out'},1.92)
+  .from('#rail',{scale:.6,opacity:0,duration:.42,ease:'power2.out'},1.96)
+  .from('#rail',{x:1491,duration:1.45,ease:'expo.out'},2.03)
+  .to('#rail img:nth-child(14)',{scale:1.65,duration:.41,ease:'back.out(1.6)'},3.29)
+  .to('#looks span:last-child',{color:'#ff9920',duration:.28},3.31);
+reveal('#pace',3.8,side);
+const time={minutes:10};
+tl.from('#pace span',{x:-100,opacity:0,duration:.33,ease:'power3.out'},3.99)
+  .from('#count',{scale:.69,opacity:0,duration:.53,ease:'expo.out'},4)
+  .from('#ticks',{x:510,duration:1.29,ease:'power3.inOut'},4.15)
+  .from('#marker',{scaleY:0,duration:.32,ease:'back.out(1.2)'},4.17)
+  .to(time,{minutes:25,duration:1.29,ease:'power3.inOut',onUpdate:()=>{get('#count').textContent=Math.round(time.minutes)+':00'}},4.15);
+reveal('#tap',5.79,'inset(0% 0% 0% 100%)');
+tl.from('#device',{y:450,scale:.62,rotation:9,opacity:0,duration:.69,ease:'expo.out'},5.91)
+  .from('#tap span',{x:-142,opacity:0,stagger:.22,duration:.41,ease:'power3.out'},6.05)
+  .from('#press',{opacity:0,scale:1.7,duration:.43,ease:'power2.out'},7.41)
+  .to('#press',{scale:.68,backgroundColor:'#05050744',duration:.15,ease:'power1.in'},7.85);
+tl.fromTo('#glance',{opacity:1,clipPath:'circle(0px at 1285px 800px)'},{opacity:1,clipPath:'circle(1850px at 1285px 800px)',duration:.48,ease:'power3.inOut',immediateRender:false},8)
+  .from('#glance img',{scale:.14,y:330,duration:.64,ease:'expo.out'},8.19)
+  .from('#glance span:first-child',{opacity:0,y:60,duration:.4,ease:'power3.out'},8.5)
+  .from('#glance span:last-child',{opacity:0,y:-70,duration:.43,ease:'power2.out'},9)
+  .to('#glance .scene-content > *',{scale:1.08,duration:1.27,ease:'sine.inOut'},9.49)
+  .to('#glance img',{scale:5,duration:.52,ease:'expo.in'},11.4);
+reveal('#badge',11.73,slit);
+tl.from('#badge span',{scale:1.24,opacity:0,duration:.45,ease:'expo.out'},11.93)
+  .from('#medals img',{scale:0,rotation:-95,y:140,stagger:.25,duration:.52,ease:'back.out(1.35)'},12)
+  .to('#medals img',{rotation:38,stagger:.08,duration:.58,ease:'sine.inOut'},13.19);
+tl.to('#habit',{opacity:1,duration:.25,ease:'power1.inOut'},13.84)
+  .from('#habit span',{y:85,scale:.72,opacity:0,stagger:.24,duration:.41,ease:'power4.out'},14);
+document.querySelectorAll('#halo img').forEach((img,i)=>{
+  const angle=i*Math.PI/8;
+  tl.fromTo(img,{scale:0,rotation:-42,x:320*Math.cos(angle),y:100*Math.sin(angle)},
+    {scale:.50+.21*(i%2),rotation:72,x:828*Math.cos(angle),y:423*Math.sin(angle),duration:.7,ease:'expo.out'},13.92+i*.019);
+});
+tl.to('#halo',{scale:1.51,duration:.94,ease:'power3.in'},15.01)
+  .to('#finish',{opacity:1,duration:.32,ease:'sine.inOut'},15.79)
+  .from('#finish img',{scale:2.6,rotation:-22,opacity:0,duration:.57,ease:'expo.out'},15.93)
+  .from('#finish span',{x:140,opacity:0,duration:.57,ease:'power4.out'},16.12)
+  .from('#finish small',{y:38,opacity:0,duration:.48,ease:'power2.out'},16.75)
+  .to('#finish .scene-content > *',{scale:1.07,duration:2.68,ease:'sine.out'},17.21);
+for(const [id,end] of Object.entries({open:2.18,looks:4.18,pace:6.17,tap:8.49,glance:12.11,badge:14.1,habit:16.12})) tl.set("#"+id,{opacity:0},end);
+</script>
+</body></html>
