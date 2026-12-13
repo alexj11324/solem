@@ -23,9 +23,12 @@ struct FocusChart: View {
     var body: some View {
         TimelineView(.everyMinute) { context in
             let date = anchor ?? context.date
-            let report = FocusReport(history: history, period: period, date: date, calendar: calendar)
+            let tags = store.tags
+            let report = FocusReport(history: history, period: period, date: date, calendar: calendar, tags: tags)
             let selected = report.buckets.first { $0.interval == selectedInterval }
             let summary = selected ?? report.total
+            // Keep one order for the stacks and the legend as the selection changes.
+            let categories = tags.chartCategories.filter { report.total.tagDurations[$0?.id] != nil }
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 8) {
                     Picker("Time range", selection: periodSelection) {
@@ -60,7 +63,10 @@ struct FocusChart: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .combine)
-                bars(report.buckets, selected: selected)
+                bars(report.buckets, categories: categories, selected: selected)
+                if !categories.isEmpty {
+                    legend(categories, summary: summary)
+                }
             }
             .onChange(of: report.total.interval) { selectedInterval = nil }
         }
@@ -141,27 +147,69 @@ struct FocusChart: View {
         }
     }
 
-    private func bars(_ buckets: [FocusBucket], selected: FocusBucket?) -> some View {
+    private func legend(_ categories: [FocusTag?], summary: FocusBucket) -> some View {
+        let count = typeSize.isAccessibilitySize ? 1 : min(categories.count, categories.count == 4 || typeSize > .large ? 2 : 3)
+        let columns = Array(repeating: GridItem(.flexible(), alignment: .topLeading), count: count)
+        return LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
+            ForEach(categories, id: \.self) { tag in
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    FocusTagDot(color: store.tagColor(for: tag?.id))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(tag?.name ?? "Untagged")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(formattedFocusTime(summary.tagDurations[tag?.id, default: 0]))
+                            .font(.subheadline.weight(.medium).monospacedDigit())
+                            .minimumScaleFactor(0.85)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    private func bars(_ buckets: [FocusBucket], categories: [FocusTag?], selected: FocusBucket?) -> some View {
         let hours = buckets.contains { $0.duration >= 7200 }
         let divisor = hours ? 3600.0 : 60.0
         let peak = buckets.map(\.duration).max() ?? 0
         let step = period == .week ? 1 : (period == .year ? 3 : 6)
+        let keys = buckets.indices.map(String.init)
         return Chart(buckets.indices, id: \.self) { index in
             let bucket = buckets[index]
-            BarMark(x: .value("Period", String(index)),
-                    y: .value("Focus time", bucket.duration / divisor),
-                    width: .ratio(0.62))
-                .cornerRadius(5)
-                .foregroundStyle((bucket.theme ?? .amberSun).accent.gradient)
-                .opacity(selected == nil || selected?.id == bucket.id ? 1 : 0.32)
-                .accessibilityLabel(bucketLabel(bucket.interval))
-                .accessibilityValue("\(formattedFocusTime(bucket.duration)), \(bucket.count) completed")
+            if selected?.id == bucket.id {
+                RuleMark(x: .value("Period", keys[index]))
+                    .foregroundStyle(.secondary.opacity(0.6))
+                    .lineStyle(StrokeStyle(lineWidth: 1))
+                    .zIndex(-1)
+                    .accessibilityHidden(true)
+            }
+            if bucket.duration == 0 {
+                BarMark(x: .value("Period", keys[index]), y: .value("Focus time", 0.0))
+                    .foregroundStyle(.clear)
+                    .accessibilityLabel(bucketLabel(bucket.interval))
+                    .accessibilityValue(formattedFocusTime(0))
+            } else {
+                ForEach(categories, id: \.self) { tag in
+                    if let seconds = bucket.tagDurations[tag?.id] {
+                        BarMark(x: .value("Period", keys[index]),
+                                y: .value("Focus time", seconds / divisor),
+                                width: .ratio(0.62), stacking: .standard)
+                            .foregroundStyle(by: .value("Category", tag?.id ?? "untagged"))
+                            .opacity(selected == nil || selected?.id == bucket.id ? 1 : 0.32)
+                            .accessibilityLabel("\(bucketLabel(bucket.interval)), \(tag?.name ?? "Untagged")")
+                            .accessibilityValue(formattedFocusTime(seconds))
+                    }
+                }
+            }
         }
+        .chartForegroundStyleScale { (id: String) in store.tagColor(for: id) }
+        .chartLegend(.hidden)
         .chartYScale(domain: 0...max(1, peak * 1.1 / divisor))
-        .chartXScale(range: .plotDimension(startPadding: period == .day ? 12 : 0, endPadding: 0))
+        .chartXScale(domain: keys, range: .plotDimension(startPadding: period == .day ? 12 : 0, endPadding: 0))
         .chartXAxis {
             // Charts can emit a mark for every category even with a sparse values list.
-            AxisMarks(values: buckets.indices.map(String.init)) { value in
+            AxisMarks(values: keys) { value in
                 if let key = value.as(String.self), let index = Int(key),
                    buckets.indices.contains(index), index.isMultiple(of: step) {
                     AxisValueLabel(centered: false) { Text(tick(buckets[index].id)).fixedSize() }
@@ -178,16 +226,33 @@ struct FocusChart: View {
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(height: 178)
-        .chartGesture { proxy in
-            SpatialTapGesture().onEnded { tap in
-                guard let key: String = proxy.value(atX: tap.location.x),
-                      let index = Int(key), buckets.indices.contains(index) else { return }
-                let interval = buckets[index].interval
-                selectedInterval = interval == selectedInterval ? nil : interval
+        .chartOverlay { proxy in
+            GeometryReader { geometry in
+                if let plot = proxy.plotFrame {
+                    let frame = geometry[plot]
+                    Color.clear.contentShape(Rectangle())
+                        .onTapGesture { point in
+                            guard frame.contains(point) else { return }
+                            select(at: point.x - frame.minX, proxy: proxy, buckets: buckets, toggle: true)
+                        }
+                        // Let the page scroll when a vertical swipe starts inside the plot.
+                        .simultaneousGesture(DragGesture(minimumDistance: 18).onChanged { drag in
+                            guard frame.contains(drag.startLocation),
+                                  abs(drag.translation.width) > abs(drag.translation.height) else { return }
+                            select(at: drag.location.x - frame.minX, proxy: proxy, buckets: buckets, toggle: false)
+                        })
+                }
             }
         }
     }
 
+    private func select(at x: CGFloat, proxy: ChartProxy, buckets: [FocusBucket], toggle: Bool) {
+        guard let key: String = proxy.value(atX: x),
+              let index = Int(key), buckets.indices.contains(index) else { return }
+        let interval = buckets[index].interval
+        if selectedInterval != interval { selectedInterval = interval }
+        else if toggle { selectedInterval = nil }
+    }
 }
 
 private extension FocusPeriod {

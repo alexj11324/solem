@@ -1,3 +1,4 @@
+import Charts
 import SwiftUI
 
 struct ProjectComparisonView: View {
@@ -8,57 +9,116 @@ struct ProjectComparisonView: View {
     var body: some View {
         TimelineView(.everyMinute) { _ in
             // A session can finish after the timeline's most recent minute boundary.
-            let rows = store.projectInsights(calendar: calendar)
+            let insights = store.projectInsights(calendar: calendar)
             if !store.canUse(.projectInsights) {
                 ContentUnavailableView("Solem Pro required", systemImage: "lock")
-            } else if rows.isEmpty {
+            } else if insights.isEmpty {
                 ContentUnavailableView("No recent sessions", systemImage: "chart.bar",
                     description: Text("Focus time from this week and last week will appear here by tag."))
             } else {
-                let maximum = rows.reduce(0.0) { max($0, $1.thisWeek, $1.lastWeek) }
-                List(rows) { row in
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Text(row.tag?.name ?? "Untagged")
-                                .font(.headline)
-                                .accessibilityAddTraits(.isHeader)
-                            if row.tag?.isArchived == true {
-                                Text("Archived").font(.caption).foregroundStyle(Color.focusTagDetail)
-                            }
-                        }
-                        week("This week", duration: row.thisWeek, maximum: maximum, color: .primary)
-                        week("Last week", duration: row.lastWeek, maximum: maximum, color: Color(uiColor: .label).opacity(0.72))
-                        if let hour = row.peakHour {
-                            Label("Peak this week · \(hourRange(hour)) · \(formattedFocusTime(row.peakDuration))",
-                                  systemImage: "clock")
-                                .font(.footnote)
-                                .foregroundStyle(Color.focusTagDetail)
-                        }
+                let byID = Dictionary(uniqueKeysWithValues: insights.map { ($0.id, $0) })
+                let rows = store.tags.chartCategories.compactMap { byID[$0?.id] }
+                let thisWeek = rows.reduce(0) { $0 + $1.thisWeek }
+                let lastWeek = rows.reduce(0) { $0 + $1.lastWeek }
+                let maximum = max(thisWeek, lastWeek)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        week("This week", rows: rows, duration: \.thisWeek, total: thisWeek, maximum: maximum)
+                        week("Last week", rows: rows, duration: \.lastWeek, total: lastWeek, maximum: maximum)
+                        details(rows)
                     }
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 16)
                 }
-                .listStyle(.plain)
             }
         }
         .navigationTitle("Weekly comparison")
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func week(_ title: String, duration: TimeInterval, maximum: TimeInterval, color: Color) -> some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-            : AnyLayout(HStackLayout())
-        return VStack(spacing: 5) {
-            layout {
-                Text(title).frame(maxWidth: .infinity, alignment: .leading)
-                Text(formattedFocusTime(duration)).monospacedDigit()
+    private func week(_ title: String, rows: [ProjectInsight], duration: KeyPath<ProjectInsight, TimeInterval>,
+                      total: TimeInterval, maximum: TimeInterval) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text(formattedFocusTime(total)).monospacedDigit()
             }
-            .font(.subheadline)
-            ProgressView(value: duration, total: max(1, maximum))
-                .tint(color)
-                .accessibilityHidden(true)
+            .font(.headline)
+            Chart(rows) { row in
+                let seconds = row[keyPath: duration]
+                if seconds > 0 {
+                    BarMark(x: .value("Focus time", seconds), y: .value("Week", title),
+                            height: .fixed(16), stacking: .standard)
+                        .foregroundStyle(by: .value("Category", row.id ?? "untagged"))
+                }
+            }
+            .chartForegroundStyleScale { (id: String) in store.tagColor(for: id) }
+            .chartXScale(domain: 0...max(1, maximum), range: .plotDimension(padding: 0))
+            .chartXAxis(.hidden)
+            .chartYAxis(.hidden)
+            .chartLegend(.hidden)
+            .frame(height: 16)
+            .background(.quaternary.opacity(0.45))
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .accessibilityHidden(true)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private func details(_ rows: [ProjectInsight]) -> some View {
+        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
+            if !typeSize.isAccessibilitySize {
+                GridRow {
+                    Text("Category")
+                    Text("This week").gridColumnAlignment(.trailing)
+                    Text("Last week").gridColumnAlignment(.trailing)
+                }
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(Color.focusTagDetail)
+            }
+            ForEach(rows) { row in
+                Divider().gridCellUnsizedAxes(.horizontal)
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 4) {
+                        name(row)
+                        Text("This week · \(formattedFocusTime(row.thisWeek))")
+                        Text("Last week · \(formattedFocusTime(row.lastWeek))")
+                    }
+                } else {
+                    GridRow(alignment: .firstTextBaseline) {
+                        name(row)
+                        Text(formattedFocusTime(row.thisWeek)).fixedSize()
+                            .accessibilityLabel("This week, \(formattedFocusTime(row.thisWeek))")
+                        Text(formattedFocusTime(row.lastWeek)).fixedSize()
+                            .accessibilityLabel("Last week, \(formattedFocusTime(row.lastWeek))")
+                    }
+                    .font(.subheadline.monospacedDigit())
+                }
+                if let hour = row.peakHour {
+                    Label("Peak this week · \(hourRange(hour)) · \(formattedFocusTime(row.peakDuration))",
+                          systemImage: "clock")
+                        .font(.footnote)
+                        .foregroundStyle(Color.focusTagDetail)
+                        .gridCellColumns(typeSize.isAccessibilitySize ? 1 : 3)
+                }
+            }
+        }
+    }
+
+    private func name(_ row: ProjectInsight) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            FocusTagDot(color: store.tagColor(for: row.id))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.tag?.name ?? "Untagged").font(.subheadline.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                if row.tag?.isArchived == true {
+                    Text("Archived").font(.caption).foregroundStyle(Color.focusTagDetail)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func hourRange(_ hour: Int) -> String {

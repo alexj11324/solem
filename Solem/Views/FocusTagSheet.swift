@@ -5,6 +5,35 @@ extension Color {
     static let focusTagDetail = Color(uiColor: .label).opacity(0.80)
 }
 
+extension TimerStore {
+    func tagColor(for id: String?) -> Color {
+        switch id {
+        case "work": return .blue
+        case "study": return .mint
+        case "reading": return .orange
+        case nil: return .gray
+        default:
+            // Projects are appended to the archive. Resolve the ID against that full
+            // order, including archived projects, even when viewing a filtered period.
+            let all = tags
+            guard let index = all.firstIndex(where: { $0.id == id }) else { return .gray }
+            let slot = index - FocusTag.builtIns.count
+            let colors: [Color] = [.purple, .pink, .yellow, .cyan, .green, .indigo, .red]
+            if colors.indices.contains(slot) { return colors[slot] }
+            return Color(hue: (Double(slot) * 0.618034).truncatingRemainder(dividingBy: 1),
+                         saturation: 0.56, brightness: 0.94)
+        }
+    }
+}
+
+struct FocusTagDot: View {
+    let color: Color
+
+    var body: some View {
+        Circle().fill(color).frame(width: 9, height: 9).accessibilityHidden(true)
+    }
+}
+
 struct FocusTagSheet: View {
     enum Target: Identifiable, Hashable {
         case next
@@ -28,17 +57,18 @@ struct FocusTagSheet: View {
     private var canUseProjects: Bool { store.canUse(.projectInsights) }
     private var selectedID: String? {
         switch target {
-        case .next: store.selectedTagID
-        case .session(let id): store.history.sessions.last { $0.id == id }?.tagID
+        case .next: store.tag(for: store.selectedTagID)?.id
+        case .session(let id): store.tag(for: store.history.sessions.last { $0.id == id }?.tagID)?.id
         case .totals: nil
         }
     }
 
     var body: some View {
-        let totals = store.history.sessions.reduce(into: [String?: TimeInterval]()) {
-            $0[$1.tagID, default: 0] += $1.duration
-        }
         let tags = store.tags
+        let knownTagIDs = Set(tags.map(\.id))
+        let totals = store.history.sessions.reduce(into: [String?: TimeInterval]()) {
+            $0[$1.resolvedTagID(in: knownTagIDs), default: 0] += $1.duration
+        }
         let archived = tags.filter(\.isArchived)
         NavigationStack {
             List {
@@ -51,16 +81,14 @@ struct FocusTagSheet: View {
                     Text("All time").foregroundStyle(Color.focusTagDetail)
                 }
                 Section {
-                    if target != .totals {
-                        Button {
-                            if canUseProjects { editor = .create }
-                            else { showingPricing = true }
-                        } label: {
-                            action("New project", symbol: "plus")
-                        }
-                        .accessibilityIdentifier("newProject")
-                        .disabled(!canUseProjects && !pro.isConfigured)
+                    Button {
+                        if canUseProjects { editor = .create }
+                        else { showingPricing = true }
+                    } label: {
+                        action("New project", symbol: "plus")
                     }
+                    .accessibilityIdentifier("newProject")
+                    .disabled(!canUseProjects && !pro.isConfigured)
                     if canUseProjects {
                         NavigationLink {
                             ProjectComparisonView()
@@ -95,7 +123,7 @@ struct FocusTagSheet: View {
                 }
             }
             .listSectionSpacing(.compact)
-            .navigationTitle(target == .totals ? "Time by tag" : "Focus tag")
+            .navigationTitle(target == .totals ? "Tags & projects" : "Focus tag")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -104,7 +132,8 @@ struct FocusTagSheet: View {
             }
             .navigationDestination(item: $editor) { action in
                 ProjectEditor(action: action) { project in
-                    select(project.id)
+                    if target == .totals { editor = nil }
+                    else { select(project.id) }
                 }
             }
             .confirmationDialog("Archive project?", isPresented: Binding(
@@ -145,6 +174,7 @@ struct FocusTagSheet: View {
                     .opacity(selected ? 1 : 0)
                     .accessibilityHidden(true)
             }
+            FocusTagDot(color: store.tagColor(for: tag?.id))
             layout {
                 Text(title)
                     .frame(maxWidth: .infinity, alignment: .leading)

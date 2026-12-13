@@ -13,6 +13,11 @@ struct FocusTag: Codable, Identifiable, Hashable {
     var isBuiltIn: Bool { Self.builtIns.contains { $0.id == id } }
 }
 
+extension Array where Element == FocusTag {
+    // Both charts use the full archive order, with untagged time last.
+    var chartCategories: [FocusTag?] { map(Optional.some) + [nil] }
+}
+
 struct FocusSession: Codable, Identifiable {
     // The lifetime number includes sessions completed before detailed tracking.
     let id: Int
@@ -26,6 +31,11 @@ struct FocusSession: Codable, Identifiable {
     var tagID: String?
 
     var start: Date { focusIntervals?.first?.start ?? end.addingTimeInterval(-duration) }
+
+    // Missing projects count as untagged without rewriting the record. Archived IDs remain known.
+    func resolvedTagID(in knownTagIDs: Set<String>?) -> String? {
+        tagID.flatMap { knownTagIDs?.contains($0) == false ? nil : $0 }
+    }
 
     // The award keeps the civil date on which it was earned, including after travel.
     func awardDate(_ style: Date.FormatStyle.DateStyle) -> String {
@@ -264,14 +274,13 @@ struct FocusBucket: Identifiable {
     private(set) var sessions: [FocusSession] = []
     private(set) var duration: TimeInterval = 0
     private(set) var count = 0
-    private var themeTimes: [SolemTheme: TimeInterval] = [:]
-    private(set) var theme: SolemTheme?
+    private(set) var tagDurations: [String?: TimeInterval] = [:]
 
     init(interval: DateInterval) {
         self.interval = interval
     }
 
-    mutating func add(_ session: FocusSession) {
+    mutating func add(_ session: FocusSession, knownTagIDs: Set<String>? = nil) {
         // Half-open intervals split time at boundaries but count a completion exactly once.
         let seconds: TimeInterval
         if let intervals = session.focusIntervals {
@@ -286,9 +295,8 @@ struct FocusBucket: Identifiable {
         sessions.append(session)
         duration += seconds
         if finished { count += 1 }
-        themeTimes[session.theme, default: 0] += seconds
-        if themeTimes[session.theme, default: 0] > (theme.flatMap { themeTimes[$0] } ?? 0) {
-            theme = session.theme
+        if seconds > 0 {
+            tagDurations[session.resolvedTagID(in: knownTagIDs), default: 0] += seconds
         }
     }
 }
@@ -297,10 +305,12 @@ struct FocusReport {
     let total: FocusBucket
     let buckets: [FocusBucket]
 
-    init(history: FocusHistory, period: FocusPeriod, date: Date, calendar: Calendar = .current) {
+    init(history: FocusHistory, period: FocusPeriod, date: Date, calendar: Calendar = .current,
+         tags: [FocusTag]? = nil) {
+        let knownTagIDs = tags.map { Set($0.map(\.id)) }
         let interval = calendar.dateInterval(of: period.component, for: date)!
         var summary = FocusBucket(interval: interval)
-        for session in history.sessions { summary.add(session) }
+        for session in history.sessions { summary.add(session, knownTagIDs: knownTagIDs) }
         total = summary
 
         // Calendar boundaries include missing and repeated hours on daylight-saving days.
@@ -310,7 +320,7 @@ struct FocusReport {
             let end = min(unit.end, interval.end)
             guard end > start else { break }
             var bucket = FocusBucket(interval: DateInterval(start: start, end: end))
-            for session in summary.sessions { bucket.add(session) }
+            for session in summary.sessions { bucket.add(session, knownTagIDs: knownTagIDs) }
             parts.append(bucket)
             start = end
         }

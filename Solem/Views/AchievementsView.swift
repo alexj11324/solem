@@ -195,7 +195,7 @@ private struct AchievementList: View {
                 tagSheet = .totals
             } label: {
                 HStack {
-                    Label("Time by tag", systemImage: "tag")
+                    Label("Tags & projects", systemImage: "tag")
                     Spacer()
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
@@ -206,6 +206,7 @@ private struct AchievementList: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("timeByTag")
+            .accessibilityHint("View all-time totals, compare weeks and manage projects")
             Divider()
             layout {
                 statistic("All time", sessions: history.sessions, count: total)
@@ -245,7 +246,7 @@ private struct AchievementList: View {
             for session in history.sessions { bucket.add(session) }
             return bucket.sessions
         } ?? history.sessions
-        return LazyVStack(alignment: .leading, spacing: 18) {
+        return VStack(alignment: .leading, spacing: 18) {
             Text("Focus history")
                 .font(.title3.bold())
                 .accessibilityAddTraits(.isHeader)
@@ -254,7 +255,15 @@ private struct AchievementList: View {
             } else if sessions.isEmpty {
                 Text("Complete a focus session to see your first card.")
                     .foregroundStyle(.secondary)
+            } else {
+                // Keep the heading fixed when a new filter invalidates the lazy rows' height estimates.
+                sessionRows(sessions).id(selectedInterval)
             }
+        }
+    }
+
+    private func sessionRows(_ sessions: [FocusSession]) -> some View {
+        LazyVStack(alignment: .leading, spacing: 18) {
             ForEach(sessions.reversed()) { session in
                 HStack(spacing: 12) {
                     ThemeOrb(theme: session.theme, size: 38)
@@ -265,8 +274,11 @@ private struct AchievementList: View {
                             Text([session].focusTime).font(.headline)
                             Text(session.end.formatted(date: .abbreviated, time: .shortened))
                                 .foregroundStyle(.secondary)
-                            Label(store.tag(for: session.tagID)?.name ?? "Add tag", systemImage: "tag")
-                                .foregroundStyle(.mint)
+                            HStack(spacing: 6) {
+                                FocusTagDot(color: store.tagColor(for: session.tagID))
+                                Text(store.tag(for: session.tagID)?.name ?? "Add tag")
+                                Image(systemName: "pencil").font(.caption)
+                            }
                         }
                         .font(.subheadline)
                         .multilineTextAlignment(.leading)
