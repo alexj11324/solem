@@ -129,13 +129,14 @@ private struct PeakFocusHours: View {
                     .scrollBounceBehavior(.basedOnSize)
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(hourRange(index)).font(.title2.bold()).monospacedDigit()
+                    Text(PeakHoursChart.hourRange(index)).font(.title2.bold()).monospacedDigit()
                     Text(isCurrentWeek ? "\(formattedFocusTime(peak)) this week" : "\(formattedFocusTime(peak)) in the selected week")
                         .font(.subheadline)
                         .foregroundStyle(Color.focusTagDetail)
                 }
                 .accessibilityElement(children: .combine)
-                distribution(hours, peak: peak, color: selected.map { store.tagColor(for: $0.id) } ?? .primary)
+                PeakHoursChart(hours: hours, peak: peak, color: selected.map { store.tagColor(for: $0.id) } ?? .primary)
+                    .frame(height: 152)
             } else {
                 Text(isCurrentWeek ? "No focus time this week yet." : "No focus time in the selected week.")
                     .foregroundStyle(.secondary)
@@ -164,8 +165,15 @@ private struct PeakFocusHours: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
+}
 
-    private func distribution(_ hours: [TimeInterval], peak: TimeInterval, color: Color) -> some View {
+struct PeakHoursChart: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let hours: [TimeInterval]
+    let peak: TimeInterval
+    let color: Color
+
+    var body: some View {
         let divisor = peak >= 7200 ? 3600.0 : 60.0
         let keys = hours.indices.map(String.init)
         return Chart(hours.indices, id: \.self) { index in
@@ -173,7 +181,7 @@ private struct PeakFocusHours: View {
                     width: .ratio(0.72))
                 .foregroundStyle(hours[index] == peak ? color : color.opacity(0.32))
                 .cornerRadius(2)
-                .accessibilityLabel(hourRange(index))
+                .accessibilityLabel(Self.hourRange(index))
                 .accessibilityValue(formattedFocusTime(hours[index]))
         }
         .chartXScale(domain: keys, range: .plotDimension(startPadding: 12, endPadding: 0))
@@ -196,10 +204,11 @@ private struct PeakFocusHours: View {
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .frame(height: 152)
+        // Rebuild cached axis labels when the system appearance changes.
+        .id(colorScheme)
     }
 
-    private func hourRange(_ hour: Int) -> String {
+    static func hourRange(_ hour: Int) -> String {
         // The model already grouped local clock hours. Format those values without a second time zone shift.
         var format = Date.FormatStyle.dateTime.hour().minute()
         format.timeZone = .gmt

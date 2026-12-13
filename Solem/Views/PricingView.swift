@@ -4,13 +4,14 @@ import SwiftUI
 private let proGold = Color(red: 1, green: 0.78, blue: 0.35)
 
 struct PricingView: View {
+    private enum SectionID { case plans, message }
+
     @EnvironmentObject private var store: TimerStore
     @EnvironmentObject private var pro: ProStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var selection: String?
-    @State private var previewPage = 0
     @State private var attemptedLoad = false
     @State private var restoring = false
     @ScaledMetric(relativeTo: .caption) private var badgeOffset: CGFloat = 10
@@ -23,67 +24,101 @@ struct PricingView: View {
 
     var body: some View {
         let catalog = ContentCatalog.current
-        let themes = previews(in: catalog)
         let available = ContentCatalog.hasProContent(in: catalog)
         let loading = available && !pro.isPro && pro.packages.isEmpty && (!attemptedLoad || pro.isLoading)
         let checkout = available && !pro.isPro && pro.customer != nil ? selectedPackage : nil
         NavigationStack {
             GeometryReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        if pro.isPro {
-                            Label(restoring ? "Solem Pro has been restored." : "Solem Pro is active",
-                                  systemImage: "checkmark.seal.fill")
-                                .font(.title2.weight(.medium))
-                                .padding(.vertical, 24)
-                            ProBenefitsView()
-                        } else if !available {
-                            Text("Pro plans are currently unavailable.")
-                        } else if loading {
-                            ProgressView("Loading plans…")
-                                .frame(maxWidth: .infinity, minHeight: max(228, proxy.size.height - 112))
-                        } else if pro.customer == nil {
-                            unavailable("Couldn’t check whether you have Solem Pro.")
-                        } else if let checkout {
-                            if !themes.isEmpty {
-                                ThemeLibraryPreview(themes: themes, isCovered: pro.isTransacting, page: $previewPage)
-                                    .id(catalogRevision)
-                                    .frame(height: min(228, max(132, proxy.size.height * 0.215)))
-                                .padding(.bottom, 40)
+                let pinLinks = checkout != nil && typeSize <= .large && proxy.size.height >= 620 && proxy.size.width >= 360
+                ScrollViewReader { scroller in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            if pro.isPro {
+                                Label(restoring ? "Solem Pro has been restored." : "Solem Pro is active",
+                                      systemImage: "checkmark.seal.fill")
+                                    .font(.title2.weight(.medium))
+                                    .padding(.vertical, 24)
+                                ProBenefitsView()
+                            } else if !available {
+                                Text("Pro plans are currently unavailable.")
+                            } else if loading {
+                                ProgressView("Loading plans…")
+                                    .frame(maxWidth: .infinity, minHeight: max(228, proxy.size.height - 112))
+                            } else if pro.customer == nil {
+                                unavailable("Couldn’t check whether you have Solem Pro.")
+                            } else if let checkout {
+                                let pages = previewPages(in: catalog)
+                                if !pages.isEmpty {
+                                    ProFeaturePreview(pages: pages, isCovered: pro.isTransacting,
+                                                      height: min(220, max(170, proxy.size.height * 0.27)))
+                                        .id(catalog?.revision ?? catalogRevision)
+                                        .padding(.bottom, 28)
+                                }
+                                FeatureComparison(catalog: catalog)
+                                if let trial = pro.freeTrial(for: checkout), let duration = trialDuration(for: checkout) {
+                                    TrialTimeline(reminder: pro.trialReminder, duration: duration,
+                                                  offersReminder: trial.subscriptionPeriod.unit != .day ||
+                                                      trial.subscriptionPeriod.value * trial.numberOfPeriods > 2,
+                                                  price: priceLabel(for: checkout))
+                                        .padding(.top, 22)
+                                }
+                                plans
+                                    .padding(.top, 32)
+                                    .padding(.bottom, 20)
+                                    .id(SectionID.plans)
+                                if typeSize.isAccessibilitySize {
+                                    purchaseNote(checkout)
+                                }
+                            } else {
+                                unavailable("Plans are currently unavailable.")
                             }
-                            plans
-                            if let trial = pro.freeTrial(for: checkout), let duration = trialDuration(for: checkout) {
-                                TrialTimeline(reminder: pro.trialReminder, duration: duration,
-                                              offersReminder: trial.subscriptionPeriod.unit != .day ||
-                                                  trial.subscriptionPeriod.value * trial.numberOfPeriods > 2,
-                                              price: priceLabel(for: checkout))
-                                    .padding(.top, 30)
+                            if let message = pro.message, !pro.isPro {
+                                Text(message)
+                                    .font(.subheadline.weight(.medium))
+                                    .multilineTextAlignment(.center)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
+                                    .id(SectionID.message)
                             }
-                            FeatureComparison(catalog: catalog)
-                                .padding(.top, 38)
-                            purchaseArea(checkout)
-                                .padding(.top, 26)
-                        } else {
-                            unavailable("Plans are currently unavailable.")
+                            if !pro.isPro && !pinLinks {
+                                legalLinks.frame(maxWidth: .infinity).padding(.bottom, 12)
+                            }
                         }
-                        if let message = pro.message, !pro.isPro {
-                            Text(message)
-                                .font(.subheadline.weight(.medium))
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity)
-                                .padding(.top, 12)
-                        }
-                        if !pro.isPro {
-                            legalLinks.frame(maxWidth: .infinity).padding(.vertical, 12)
+                        .padding(.top, checkout == nil ? 16 : 8)
+                        .padding(.horizontal, 20)
+                        .frame(maxWidth: 540)
+                        .frame(maxWidth: .infinity)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollIndicatorsFlash(trigger: loading)
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        if let checkout {
+                            VStack(spacing: 0) {
+                                Divider()
+                                VStack(spacing: 8) {
+                                    purchaseArea(checkout)
+                                    if pinLinks { legalLinks }
+                                }
+                                .padding(.horizontal, 20)
+                                .padding(.top, 6)
+                                .padding(.bottom, pinLinks ? 2 : 12)
+                                .frame(maxWidth: 540)
+                            }
+                            .background(Color(uiColor: .systemBackground))
                         }
                     }
-                    .padding(.top, themes.isEmpty ? 16 : 8)
-                    .padding(.horizontal, 20)
-                    .frame(maxWidth: 540)
-                    .frame(maxWidth: .infinity)
+                    .onChange(of: selection) { _, selected in
+                        // Adding the trial timeline above the cards must not push the selected plan offscreen.
+                        if typeSize >= .xxLarge, let selected {
+                            scroller.scrollTo(selected)
+                        } else {
+                            scroller.scrollTo(SectionID.plans, anchor: .bottom)
+                        }
+                    }
+                    .onChange(of: pro.message) {
+                        if pro.message != nil && !pro.isPro { scroller.scrollTo(SectionID.message, anchor: .bottom) }
+                    }
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .scrollIndicatorsFlash(trigger: loading)
             }
             .navigationTitle("Solem Pro")
             .navigationBarTitleDisplayMode(.inline)
@@ -117,7 +152,7 @@ struct PricingView: View {
                 store.tapFeedback()
                 Task { await pro.loadPlans() }
             }
-                .frame(minHeight: 44)
+            .frame(minHeight: 44)
         }
         .frame(maxWidth: .infinity)
     }
@@ -157,30 +192,29 @@ struct PricingView: View {
                 if let duration {
                     Text("\(duration) free, then \(priceLabel(for: package).bold()).")
                 } else if package.packageType == .lifetime {
-                    Text("One payment of \(package.storeProduct.localizedPriceString). No subscription.")
+                    Text("One payment of \(Text(package.storeProduct.localizedPriceString).bold()).")
                 } else {
                     Text("\(priceLabel(for: package).bold()). Renews automatically.")
                 }
             }
-            .font(.subheadline)
+            .font(typeSize.isAccessibilitySize ? .footnote : .subheadline)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.vertical, 6)
             .frame(minHeight: 44)
             purchaseButton(package, includesTrial: duration != nil)
-            Group {
-                if package.packageType == .lifetime {
-                    Text("Restore on other devices with the same Apple Account.")
-                } else {
-                    Text("Cancel anytime.")
-                }
+            if !typeSize.isAccessibilitySize {
+                purchaseNote(package).padding(.top, 10)
             }
+        }
+    }
+
+    private func purchaseNote(_ package: Package) -> some View {
+        Text(package.packageType == .lifetime ? "No subscription." : "Cancel anytime.")
             .font(.footnote)
             .foregroundStyle(.primary.opacity(0.66))
             .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, 14)
-        }
+            .frame(maxWidth: .infinity)
     }
 
     private func planName(_ package: Package) -> Text {
@@ -261,17 +295,18 @@ struct PricingView: View {
         .accessibilityLabel(planName(plan))
         .accessibilityValue(trial.map { Text("\($0) free, then \(priceLabel(for: plan))") } ?? priceLabel(for: plan))
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .id(plan.identifier)
     }
 
-    private func previews(in catalog: ContentCatalog?) -> [SolemTheme] {
+    private func previewPages(in catalog: ContentCatalog?) -> [ProFeaturePreview.Page] {
         let themes = ContentCatalog.proThemes(in: catalog)
-        let featured = [previewTheme, .meshGradient, .waves, .flutedGlass].compactMap { $0 }
-        var result: [SolemTheme] = []
-        for theme in featured + themes where themes.contains(theme) && !result.contains(theme) {
-            result.append(theme)
-            if result.count == 3 { break }
+        var pages: [ProFeaturePreview.Page] = []
+        let preferred = [previewTheme, .flutedGlass].compactMap { $0 }.first(where: themes.contains)
+        if let theme = preferred ?? themes.first { pages.append(.theme(theme)) }
+        if ContentCatalog.requiresPro(.projectInsights, in: catalog) {
+            pages += [.tags, .hours]
         }
-        return result
+        return pages
     }
 
     private var legalLinks: some View {
@@ -456,11 +491,6 @@ private struct FeatureComparison: View {
                     row(Text("Themes"), free: Text("\(free)"), pro: Text("\(total)"))
                 }
             }
-            featureRow("Focus stats", symbol: "chart.bar", isProOnly: false)
-            featureRow("Badges", symbol: "medal", isProOnly: false)
-            featureRow("iCloud sync", symbol: "icloud", isProOnly: false)
-            featureRow("Apple Health", symbol: "heart", isProOnly: false)
-            featureRow("Auto-repeat", symbol: "repeat", isProOnly: false)
             if customTags {
                 featureRow("Custom tags", symbol: "tag")
                 featureRow("Peak focus hours", symbol: "clock")
@@ -468,6 +498,11 @@ private struct FeatureComparison: View {
             if ContentCatalog.requiresPro(.advancedStats, in: catalog) {
                 featureRow("Monthly & yearly stats", symbol: "calendar")
             }
+            featureRow("Focus stats", symbol: "chart.bar", isProOnly: false)
+            featureRow("Badges", symbol: "medal", isProOnly: false)
+            featureRow("iCloud sync", symbol: "icloud", isProOnly: false)
+            featureRow("Apple Health", symbol: "heart", isProOnly: false)
+            featureRow("Auto-repeat", symbol: "repeat", isProOnly: false)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -613,34 +648,122 @@ private struct ReminderStatus: View {
     }
 }
 
-private struct ThemeLibraryPreview: View {
-    let themes: [SolemTheme]
+private struct ProFeaturePreview: View {
+    enum Page: Hashable {
+        case theme(SolemTheme), tags, hours
+
+        var title: Text {
+            switch self {
+            case .theme: Text("All \(SolemTheme.allCases.count) themes")
+            case .tags: Text("Custom tags")
+            case .hours: Text("Peak focus hours")
+            }
+        }
+    }
+
+    let pages: [Page]
     let isCovered: Bool
-    @Binding var page: Int
+    let height: CGFloat
+    @State private var page = 0
 
     var body: some View {
-        GeometryReader { geometry in
-            let height = geometry.size.height
+        VStack(spacing: 14) {
             TabView(selection: $page) {
-                ForEach(themes.indices, id: \.self) { index in
-                    let theme = themes[index]
-                    ThemePreview(theme: theme, isCovered: isCovered || index != page)
-                        .overlay {
-                            GlassCountdown(seconds: FocusSettings.defaults.focusMinutes * 60,
-                                           width: min(height * 0.86, geometry.size.width * 0.57, 224),
-                                           theme: theme)
-                                .offset(y: themes.count > 1 ? -9 : 0)
-                        }
-                        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(theme.displayName)
-                        .tag(index)
+                ForEach(pages.indices, id: \.self) { index in
+                    slide(pages[index], visible: index == page).tag(index)
                 }
             }
-            .tabViewStyle(.page(indexDisplayMode: themes.count > 1 ? .always : .never))
-            .indexViewStyle(.page(backgroundDisplayMode: .always))
+            .tabViewStyle(.page(indexDisplayMode: .never))
             .frame(height: height)
+            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+
+            HStack(spacing: 12) {
+                pages[page].title.font(.headline)
+                Spacer(minLength: 0)
+                if pages.count > 1 {
+                    HStack(spacing: 6) {
+                        ForEach(pages.indices, id: \.self) { index in
+                            Circle().fill(.primary.opacity(page == index ? 0.9 : 0.2))
+                                .frame(width: 7, height: 7)
+                        }
+                    }
+                    .accessibilityHidden(true)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityValue("\(page + 1) of \(pages.count)")
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: page = min(page + 1, pages.count - 1)
+                case .decrement: page = max(page - 1, 0)
+                @unknown default: break
+                }
+            }
         }
-        .multilineTextAlignment(.center)
+    }
+
+    @ViewBuilder
+    private func slide(_ item: Page, visible: Bool) -> some View {
+        switch item {
+        case .theme(let theme):
+            ThemePreview(theme: theme, isCovered: isCovered || !visible)
+                .overlay {
+                    GlassCountdown(seconds: FocusSettings.defaults.focusMinutes * 60,
+                                   width: min(height * 0.98, 216), theme: theme)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(theme.displayName) timer")
+        case .tags: tagPreview
+        case .hours: hoursPreview
+        }
+    }
+
+    private var tagPreview: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 10) {
+                tag("Design", color: .purple)
+                tag("Writing", color: .pink)
+            }
+            .padding(.trailing, 26)
+            HStack(spacing: 10) {
+                tag("Guitar", color: .orange)
+                tag("Spanish", color: .teal)
+            }
+            .padding(.leading, 26)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(LinearGradient(colors: [proGold.opacity(0.36), Color.pink.opacity(0.18)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Sample tags: Design, Writing, Guitar, Spanish")
+    }
+
+    private func tag(_ name: String, color: Color) -> some View {
+        HStack(spacing: 8) {
+            FocusTagDot(color: color)
+            Text(name).font(.body.weight(.medium))
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 11)
+        .background(Color(uiColor: .systemBackground).opacity(0.89), in: Capsule())
+    }
+
+    private var hoursPreview: some View {
+        let hours: [TimeInterval] = [0, 0, 0, 0, 0, 5, 12, 28, 36, 55, 41, 22,
+                                     5, 15, 23, 32, 27, 12, 3, 8, 18, 11, 4, 0].map { $0 * 60 }
+        let peak = 9
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(PeakHoursChart.hourRange(peak))
+                .font(.title3.weight(.semibold)).monospacedDigit()
+            PeakHoursChart(hours: hours, peak: hours[peak], color: .indigo)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+        .background(LinearGradient(colors: [Color.indigo.opacity(0.16), Color.cyan.opacity(0.09)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Example peak focus hour: \(PeakHoursChart.hourRange(peak))")
     }
 }
