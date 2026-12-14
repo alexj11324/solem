@@ -29,7 +29,7 @@ struct FocusCompletionView: View {
                 : String(localized: "\(award.rawValue) sessions complete")
         }
         if case .hours(let hours) = featured {
-            return String(localized: "\(hours) hours in total")
+            return String(localized: "\(hours) hours of focus")
         }
         return featured.title
     }
@@ -73,7 +73,7 @@ struct FocusCompletionView: View {
                             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                             .frame(width: 32, height: 32)
                     }
-                    .accessibilityLabel("Share focus")
+                    .accessibilityLabel("Share session")
                     .timerButtonStyle(shape: .circle)
                     .layoutPriority(1)
                 }
@@ -255,7 +255,8 @@ private struct DailyFocusSummary: View {
     }
 
     private var dailyTotal: FocusBucket {
-        let interval = Calendar.current.dateInterval(of: .day, for: date)!
+        let interval = Calendar.current.dateInterval(of: .day, for: date)
+            ?? DateInterval(start: Calendar.current.startOfDay(for: date), duration: 86_400)
         return history.sessions.reduce(into: FocusBucket(interval: interval)) { $0.add($1) }
     }
 }

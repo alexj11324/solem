@@ -50,18 +50,18 @@ const DETAILS = [
   },
   {
     icon: Cloud,
-    title: "Private iCloud Drive sync",
-    body: "Completed focus history, tags, and preferences sync automatically through your own iCloud Drive—free.",
+    title: "Private iCloud Sync",
+    body: "With Solem Pro, your focus history, tags, and settings sync automatically across devices through your private iCloud Drive.",
   },
   {
     icon: Heart,
     title: "Apple Health Mindful Minutes",
-    body: "Optionally write completed focus time to Apple Health, excluding breaks and pauses. Write-only, never read.",
+    body: "Optionally save completed focus time to Apple Health, excluding breaks and pauses. Solem never reads your health data.",
   },
   {
     icon: Repeat,
-    title: "Optional breaks & Auto-repeat",
-    body: "Pair countdown sessions with automatic breaks and continuous Auto-repeat cycles without interrupting flow.",
+    title: "Optional breaks & Auto-Repeat",
+    body: "Pair countdown sessions with breaks and Auto-Repeat cycles—without breaking your flow.",
   },
   {
     icon: Accessibility,
@@ -77,11 +77,11 @@ const DETAILS = [
 
 const FREE_PERKS = [
   "Countdown (5–180 min) and unlimited ∞ count-up",
-  "2 real-time Metal shaders (Simplex Noise & Dusk)",
-  "Daily, weekly, monthly, and yearly focus statistics",
-  "Work, Study, and Reading tags with weekly comparisons",
+  "2 curated live themes (Nocturne Grain & Curl Ink)",
+  "All 15 built-in classical and ambient soundscapes",
+  "Apple Music playlist playback during focus sessions",
+  "Work, Study, and Reading tags plus all 13 achievements",
   "Home & Lock Screen widgets and Dynamic Island Live Activities",
-  "All 13 achievements, private iCloud Drive sync, and Apple Health",
 ];
 
 function ThemeTile({ theme }: { theme: ThemeItem }) {
@@ -155,8 +155,8 @@ export function HomePage() {
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
               A calm, native focus timer shaped by light, Liquid Glass, and 14
-              curated Metal themes. Built-in piano &amp; nature soundscapes,
-              Apple Music, Live Activities, iCloud sync, and Apple Health.
+              curated themes—with built-in piano and nature soundscapes, Apple
+              Music, Live Activities, iCloud Sync, and Apple Health.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Button size="lg" asChild>
@@ -218,8 +218,8 @@ export function HomePage() {
                 Everything a session asks for. Nothing it doesn’t.
               </h2>
               <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-                Designed around quiet legibility and native iOS ergonomics—from
-                the tactile duration ruler to Dynamic Island and weekly stats.
+                Built for calm focus and native iOS craft—from the tactile
+                duration ruler to Dynamic Island and weekly stats.
               </p>
             </div>
 
@@ -232,8 +232,8 @@ export function HomePage() {
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                     Dial any duration from 5 to 180 minutes on a tactile ruler,
-                    or switch to unlimited ∞ count-up for open-ended flow.
-                    Optional breaks are included free; unlock Auto-repeat with Solem Pro.
+                    or switch to unlimited ∞ count-up for open-ended focus.
+                    Optional breaks are included free; unlock Auto-Repeat with Solem Pro.
                   </p>
                 </div>
                 <div className="mt-auto flex flex-col items-center gap-6 pt-8">
@@ -309,9 +309,8 @@ export function HomePage() {
                     See your focus add up
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    Daily, weekly, monthly, and yearly charts with Work, Study,
-                    and Reading tags plus weekly comparisons. Pro unlocks custom
-                    tags and peak focus hours.
+                    With Solem Pro, explore Day, Week, Month, and Year charts,
+                    time by tag, period comparisons, and peak hours.
                   </p>
                 </div>
                 <div className="mt-auto pt-8">
@@ -335,8 +334,8 @@ export function HomePage() {
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                     Create focus cards rendered directly on your device using
-                    your active shader theme, and collect sculpted medals as
-                    your habit compounds.
+                    your active theme, and collect sculpted medals as your focus
+                    habit grows.
                   </p>
                 </div>
                 <div className="mt-auto flex items-end justify-center gap-4 pt-8 sm:gap-8">
@@ -465,9 +464,9 @@ export function HomePage() {
                     Every mood, rendered live.
                   </h2>
                   <p className="mt-3 text-base leading-relaxed text-zinc-400">
-                    Each theme is rendered live on-device with Metal. Nocturne
-                    Grain and Curl Ink are free forever; unlock all 14 with
-                    Solem Pro.
+                    Each theme is rendered live on your device with Metal.
+                    Nocturne Grain and Curl Ink are free forever; unlock all 14
+                    with Solem Pro.
                   </p>
                 </div>
                 <p className="shrink-0 text-sm tabular-nums text-zinc-400">
@@ -520,9 +519,9 @@ export function HomePage() {
                 Collect focus badges.
               </h2>
               <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-                Earn sculpted glass blooms, brushed metal hour plaques, streak
-                hexagons, and seasonal editions as your focus habit builds—all
-                free and inspectable in 3D.
+                Earn sculpted glass blooms, brushed-metal hour plaques, streak
+                hexagons, and seasonal editions as your habit grows—all free,
+                and you can turn every award in 3D.
               </p>
             </div>
 
@@ -593,8 +592,8 @@ export function HomePage() {
               </h2>
               <p className="mt-3 text-base leading-relaxed text-muted-foreground">
                 Start focusing for free without an account. Upgrade to Solem Pro
-                when you want all 14 curated themes, custom tags, and peak focus
-                hours.
+                for all 14 curated themes, focus stats, custom tags, Auto-Repeat,
+                iCloud Sync, and Apple Health.
               </p>
 
               <div className="mt-6 flex justify-center">
@@ -622,8 +621,8 @@ export function HomePage() {
                     </Badge>
                   </div>
                   <CardDescription className="min-h-[40px] leading-relaxed">
-                    Everything you need for daily focus, sync, widgets, and
-                    achievements.
+                    Everything you need for daily focus, soundscapes, Apple
+                    Music, widgets, and achievements.
                   </CardDescription>
                   <div className="flex items-baseline gap-1.5 pt-4">
                     <span className="text-4xl font-semibold tracking-tight tabular-nums">
@@ -683,15 +682,15 @@ export function HomePage() {
                   <ul className="space-y-3 text-sm text-zinc-300">
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 size-4 shrink-0 text-white" />
-                      <span>Everything in Free, always on your device</span>
+                      <span>Everything in Free</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 size-4 shrink-0 text-white" />
-                      <span>All 14 real-time Metal themes</span>
+                      <span>All 14 curated live themes</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 size-4 shrink-0 text-white" />
-                      <span>Auto-repeat focus and break cycles</span>
+                      <span>Full focus stats, time by tag, and peak hours</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 size-4 shrink-0 text-white" />
@@ -699,11 +698,11 @@ export function HomePage() {
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 size-4 shrink-0 text-white" />
-                      <span>Peak focus hours in weekly statistics</span>
+                      <span>Auto-Repeat focus and break cycles</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 size-4 shrink-0 text-white" />
-                      <span>Share focus cards styled in any Pro shader</span>
+                      <span>Private iCloud Sync and Apple Health Mindful Minutes</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 size-4 shrink-0 text-white" />

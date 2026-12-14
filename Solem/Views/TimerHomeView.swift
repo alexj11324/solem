@@ -319,7 +319,7 @@ struct TimerHomeView: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Focus soundscape")
         .accessibilityValue(label)
-        .accessibilityHint("Opens soundscape and Apple Music picker.")
+        .accessibilityHint("Opens the soundscape and Apple Music picker.")
     }
 
     private var focusToolbar: some View {
@@ -390,15 +390,25 @@ struct TimerHomeView: View {
             }
         }
         .accessibilityRepresentation {
-            Toggle("Auto-repeat", isOn: repeating)
+            if store.canUse(.intervals) {
+                Toggle("Auto-Repeat", isOn: repeating)
+                    .accessibilityIdentifier("autoRepeat")
+                    .accessibilityHint("Automatically start breaks and your next session.")
+            } else {
+                Button("Auto-Repeat") {
+                    store.tapFeedback()
+                    isShowingPricing = true
+                }
                 .accessibilityIdentifier("autoRepeat")
-                .accessibilityHint("Alternate focus and breaks until you stop.")
+                .accessibilityValue("Solem Pro required")
+                .accessibilityHint("Upgrade to Solem Pro to enable Auto-Repeat.")
+            }
         }
     }
 
     private var timerFace: some View {
         GeometryReader { geometry in
-            let width = min(geometry.size.width * 0.76, 460)
+            let width = min(geometry.size.width * 0.76, geometry.size.height * 0.62, 460)
             let center = (geometry.size.height + geometry.safeAreaInsets.bottom - geometry.safeAreaInsets.top) / 2
             if let status {
                 let title = Text(status)
@@ -415,7 +425,7 @@ struct TimerHomeView: View {
                     }
                 }
                 .frame(maxHeight: .infinity, alignment: .bottom)
-                .frame(height: center - width * 0.20 - 22)
+                .frame(height: max(0, center - width * 0.20 - 22))
                 .frame(maxWidth: .infinity)
             }
             countdown(width: width)
@@ -440,7 +450,7 @@ struct TimerHomeView: View {
                 : String(localized: "Focus duration")
         }
         if store.countUpStart != nil { return String(localized: "Unlimited focus") }
-        if store.hasStarted && !store.isRunning { return String(localized: "\(store.mode.title) paused") }
+        if store.hasStarted && !store.isRunning { return String(localized: "\(store.mode.title) · Paused") }
         if store.mode == .focus && !store.hasStarted { return nil }
         return store.mode.title
     }
@@ -617,7 +627,7 @@ struct TimerHomeView: View {
                 }
                 .disabled(focusMinutes >= FocusSettings.focusRange.upperBound)
                 .accessibilityLabel(focusMinutes == FocusSettings.unlimited
-                                    ? "Set five minutes" : "Add one minute")
+                                    ? "Set to 5 minutes" : "Add one minute")
             }
             .buttonStyle(.plain)
             .padding(8)
@@ -668,7 +678,7 @@ struct TimerHomeView: View {
                                 .frame(width: 44, height: 44)
                                 .contentShape(Circle())
                         }
-                        .accessibilityLabel("Complete focus")
+                        .accessibilityLabel("Finish session")
                     }
                     .timerButtonStyle(shape: .circle, theme: theme)
                     .transition(.opacity.combined(with: .scale(scale: 0.92)))
@@ -742,7 +752,7 @@ struct TimerHomeView: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
         }
-        .accessibilityLabel("Stop focus")
+        .accessibilityLabel("End session")
     }
 }
 

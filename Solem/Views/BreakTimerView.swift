@@ -12,7 +12,7 @@ struct BreakTimerView: View {
 
     private var toggleTitle: LocalizedStringKey {
         if isRunning { return "Pause" }
-        return hasStarted ? "Resume" : "Start break"
+        return hasStarted ? "Resume" : "Start Break"
     }
 
     var body: some View {
@@ -20,7 +20,7 @@ struct BreakTimerView: View {
             HStack {
                 if let onShare {
                     Button("Share", action: onShare)
-                        .accessibilityLabel("Share focus")
+                        .accessibilityLabel("Share session")
                 }
                 Spacer()
                 Button("Settings", action: onSettings)

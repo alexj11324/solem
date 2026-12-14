@@ -42,7 +42,7 @@ final class FocusHealth: ObservableObject {
                 return
             }
             guard Self.matchesCurrentAccount(account) else {
-                status = String(localized: "Apple Account changed. Turn on again.")
+                status = String(localized: "Apple Account changed. Turn it on again.")
                 return
             }
             state = LocalState(enabledAt: .now, account: account)
@@ -78,7 +78,7 @@ final class FocusHealth: ObservableObject {
                     return
                 }
                 guard Self.matchesCurrentAccount(account) else {
-                    status = String(localized: "Apple Account changed. Turn on again.")
+                    status = String(localized: "Apple Account changed. Turn it on again.")
                     return
                 }
                 state = LocalState(enabledAt: .now, account: account)
@@ -106,7 +106,7 @@ final class FocusHealth: ObservableObject {
         isAvailable = HKHealthStore.isHealthDataAvailable()
         guard isAvailable else {
             isEnabled = false
-            status = String(localized: "Health is unavailable on this device.")
+            status = String(localized: "Apple Health isn’t available on this device.")
             return
         }
         if !loaded {
@@ -114,7 +114,7 @@ final class FocusHealth: ObservableObject {
                 state = try LocalState.load()
                 loaded = true
             } catch {
-                status = String(localized: "Couldn’t open local Health settings.")
+                status = String(localized: "Couldn’t load Health settings on this device.")
                 return
             }
         }
@@ -128,7 +128,7 @@ final class FocusHealth: ObservableObject {
         }
         guard Self.matchesCurrentAccount(state.account) else {
             isEnabled = false
-            status = String(localized: "Apple Account changed. Turn on again.")
+            status = String(localized: "Apple Account changed. Turn it on again.")
             return
         }
         guard store.authorizationStatus(for: mindful) == .sharingAuthorized else {

@@ -1,170 +1,195 @@
 import Charts
 import SwiftUI
 
-struct WeeklyFocusBreakdown: View {
-    @EnvironmentObject private var store: TimerStore
-    @Environment(\.calendar) private var calendar
-    @Environment(\.dynamicTypeSize) private var typeSize
-    let history: FocusHistory
-    let tags: [FocusTag]
-    let week: DateInterval
-    let isCurrentWeek: Bool
+struct FocusDistributionItem: Identifiable {
+    let tag: FocusTag?
+    let duration: TimeInterval
+    let previousDuration: TimeInterval?
 
-    private var currentLabel: String { isCurrentWeek ? String(localized: "This week") : String(localized: "Selected week") }
-    private var previousLabel: String { isCurrentWeek ? String(localized: "Last week") : String(localized: "Previous week") }
-    private var stacked: Bool { typeSize > .xLarge }
+    var id: String { tag?.id ?? "untagged" }
+}
+
+struct FocusDistributionSection: View {
+    @EnvironmentObject private var store: TimerStore
+    let items: [FocusDistributionItem]
+    let totalDuration: TimeInterval
+    let comparisonLabel: String?
 
     var body: some View {
-        let showHours = store.canUse(.projectInsights)
-        let insights = ProjectInsight.weekly(history: history, tags: tags, in: week, calendar: calendar,
-                                             includeHours: showHours)
-        let byID = Dictionary(uniqueKeysWithValues: insights.map { ($0.id, $0) })
-        // Keep the chart's color order, including tags that only have time in the previous week.
-        let rows = tags.chartCategories.compactMap { byID[$0?.id] }
-        if !rows.isEmpty {
-            comparison(rows).padding(.top, 8)
-            if showHours {
-                Divider().padding(.vertical, 8)
-                PeakFocusHours(rows: rows.filter { $0.thisWeek > 0 }, isCurrentWeek: isCurrentWeek)
-                    .id(week.start)
-            }
-        }
-    }
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Time by Tag")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.leading, 14)
 
-    private func comparison(_ rows: [ProjectInsight]) -> some View {
-        Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 15) {
-            if !stacked {
-                GridRow(alignment: .lastTextBaseline) {
-                    Text("Tag")
-                    Text(currentLabel).gridColumnAlignment(.trailing)
-                    Text(previousLabel).gridColumnAlignment(.trailing)
-                }
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(Color.focusTagDetail)
-            }
-            ForEach(rows) { row in
-                durations(row.thisWeek, row.lastWeek) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        FocusTagDot(color: store.tagColor(for: row.id))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(row.tag?.displayName ?? String(localized: "Untagged"))
-                            if row.tag?.isArchived == true {
-                                Text("Archived").font(.caption).foregroundStyle(Color.focusTagDetail)
-                            }
-                        }
+            VStack(alignment: .leading, spacing: 16) {
+                if items.isEmpty || totalDuration <= 0 {
+                    Text("No focus time recorded.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 6)
+                } else {
+                    ForEach(items) { item in
+                        distributionRow(item)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if !rows.isEmpty { Divider().gridCellUnsizedAxes(.horizontal) }
-            durations(rows.reduce(0) { $0 + $1.thisWeek }, rows.reduce(0) { $0 + $1.lastWeek }) {
-                Text("Total").frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .fontWeight(.semibold)
+            .padding(18)
+            .background(
+                Color(uiColor: .secondarySystemGroupedBackground),
+                in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+            )
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("weeklyComparison")
         }
-        .font(.subheadline.monospacedDigit())
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("weeklyComparison")
     }
 
-    @ViewBuilder
-    private func durations<Title: View>(_ current: TimeInterval, _ previous: TimeInterval,
-                                        @ViewBuilder title: () -> Title) -> some View {
-        let first = formattedFocusTime(current)
-        let second = formattedFocusTime(previous)
-        if stacked {
-            VStack(alignment: .leading, spacing: 4) {
-                title().fontWeight(.semibold)
-                Text("\(currentLabel) · \(first)")
-                Text("\(previousLabel) · \(second)")
+    private func distributionRow(_ item: FocusDistributionItem) -> some View {
+        let share = totalDuration > 0 ? item.duration / totalDuration : 0
+        let percent = Int((share * 100).rounded())
+        let color = store.tagColor(for: item.tag?.id)
+        let name = item.tag?.displayName ?? String(localized: "Untagged")
+
+        return VStack(alignment: .leading, spacing: 7) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                FocusTagDot(color: color)
+                Text(name)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                if item.tag?.isArchived == true {
+                    Text("Archived")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+                }
+                Spacer(minLength: 8)
+                Text(item.duration >= 360_000
+                     ? formattedTotalFocusHours(item.duration)
+                     : formattedFocusTime(item.duration, width: .narrow))
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(.primary)
+                Text("\(percent)%")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .frame(minWidth: 34, alignment: .trailing)
             }
-            .accessibilityElement(children: .combine)
-        } else {
-            GridRow(alignment: .firstTextBaseline) {
-                title()
-                Text(formattedFocusTime(current, width: .narrow))
-                    .fixedSize().accessibilityLabel("\(currentLabel), \(first)")
-                Text(formattedFocusTime(previous, width: .narrow))
-                    .fixedSize().accessibilityLabel("\(previousLabel), \(second)")
+
+            GeometryReader { proxy in
+                let trackWidth = proxy.size.width
+                let fillWidth = min(trackWidth, max(share > 0 ? 10 : 0, trackWidth * CGFloat(share)))
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color(uiColor: .tertiarySystemFill))
+                    Capsule()
+                        .fill(color)
+                        .frame(width: fillWidth)
+                }
+            }
+            .frame(height: 10)
+
+            if let previous = item.previousDuration, let comparisonLabel {
+                Text("\(comparisonLabel): \(previous >= 360_000 ? formattedTotalFocusHours(previous) : formattedFocusTime(previous, width: .narrow))")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
             }
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
-private struct PeakFocusHours: View {
-    private enum Filter: Equatable {
-        case all
-        case tag(String?)
-    }
-
+struct PeakFocusHoursCard: View {
     @EnvironmentObject private var store: TimerStore
-    @State private var filter: Filter = .all
+    @State private var selectedHour: Int?
     let rows: [ProjectInsight]
     let isCurrentWeek: Bool
 
     var body: some View {
-        let selected = rows.first { filter == .tag($0.id) }
-        let hours = selected?.hours ?? (0..<24).map { hour in
+        let hours = (0..<24).map { hour in
             rows.reduce(0) { $0 + $1.hours[hour] }
         }
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Peak focus hours")
-                .font(.title3.bold())
+        let accentColor: Color = rows.count == 1 ? store.tagColor(for: rows[0].id) : .indigo
+
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Peak Hours")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
                 .accessibilityAddTraits(.isHeader)
-            if let peak = hours.max(), peak > 0, let index = hours.firstIndex(of: peak) {
-                if rows.count > 1 {
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 8) {
-                            let allTagsLabel = String(localized: "All tags")
-                            filterButton(allTagsLabel, value: .all, selected: selected == nil)
-                            ForEach(rows) { row in
-                                let name = row.tag?.displayName ?? String(localized: "Untagged")
-                                let matchesAll = name.localizedCaseInsensitiveCompare(allTagsLabel) == .orderedSame
-                                filterButton(matchesAll ? String(localized: "Tag “\(name)”") : name,
-                                             value: .tag(row.id), selected: filter == .tag(row.id))
+                .padding(.leading, 14)
+
+            VStack(alignment: .leading, spacing: 14) {
+                if let peak = hours.max(), peak > 0, let peakIndex = hours.firstIndex(of: peak) {
+                    let activeIndex = selectedHour.flatMap { hours.indices.contains($0) ? $0 : nil } ?? peakIndex
+                    let activeDuration = hours[activeIndex]
+                    let isShowingSelection = selectedHour != nil
+
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(PeakHoursChart.hourRange(activeIndex))
+                                .font(.title2.bold())
+                                .monospacedDigit()
+                            Text(isShowingSelection
+                                 ? (isCurrentWeek
+                                    ? "\(formattedFocusTime(activeDuration, width: .narrow)) this week"
+                                    : "\(formattedFocusTime(activeDuration, width: .narrow)) total")
+                                 : (isCurrentWeek
+                                    ? "Peak hour · \(formattedFocusTime(peak, width: .narrow)) this week"
+                                    : "Peak hour · \(formattedFocusTime(peak, width: .narrow))"))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        .accessibilityElement(children: .combine)
+
+                        Spacer(minLength: 8)
+
+                        if isShowingSelection {
+                            Button {
+                                store.selectionFeedback()
+                                selectedHour = nil
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.body)
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Clear selection")
+                            .padding(.top, -8)
+                            .padding(.trailing, -8)
                         }
                     }
-                    .scrollIndicators(.hidden)
-                    .scrollBounceBehavior(.basedOnSize)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(PeakHoursChart.hourRange(index)).font(.title2.bold()).monospacedDigit()
-                    Text(isCurrentWeek ? "\(formattedFocusTime(peak)) this week" : "\(formattedFocusTime(peak)) in the selected week")
+
+                    PeakHoursChart(
+                        hours: hours,
+                        peak: peak,
+                        color: accentColor,
+                        selectedHour: selectedHour,
+                        onSelectHour: { hour in
+                            store.selectionFeedback()
+                            selectedHour = selectedHour == hour ? nil : hour
+                        }
+                    )
+                    .frame(height: 148)
+                } else {
+                    Text(isCurrentWeek ? "No focus time yet this week." : "No focus time recorded for that week.")
                         .font(.subheadline)
-                        .foregroundStyle(Color.focusTagDetail)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .accessibilityElement(children: .combine)
-                PeakHoursChart(hours: hours, peak: peak, color: selected.map { store.tagColor(for: $0.id) } ?? .primary)
-                    .frame(height: 152)
-            } else {
-                Text(isCurrentWeek ? "No focus time this week yet." : "No focus time in the selected week.")
-                    .foregroundStyle(.secondary)
             }
+            .padding(18)
+            .background(
+                Color(uiColor: .secondarySystemGroupedBackground),
+                in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+            )
         }
         .onChange(of: rows.map(\.id)) {
-            if !rows.contains(where: { filter == .tag($0.id) }) { filter = .all }
+            selectedHour = nil
         }
-    }
-
-    private func filterButton(_ name: String, value: Filter, selected: Bool) -> some View {
-        Button {
-            guard filter != value else { return }
-            store.selectionFeedback()
-            filter = value
-        } label: {
-            Text(name)
-                .font(.subheadline.weight(.medium))
-                .padding(.horizontal, 13)
-                .padding(.vertical, 7)
-                .foregroundStyle(selected ? Color(uiColor: .systemBackground) : Color.primary)
-                .background(selected ? Color.primary : Color.primary.opacity(0.08), in: Capsule())
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -173,15 +198,25 @@ struct PeakHoursChart: View {
     let hours: [TimeInterval]
     let peak: TimeInterval
     let color: Color
+    var selectedHour: Int? = nil
+    var onSelectHour: ((Int) -> Void)? = nil
 
     var body: some View {
         let divisor = peak >= 7200 ? 3600.0 : 60.0
         let keys = hours.indices.map(String.init)
         return Chart(hours.indices, id: \.self) { index in
+            if selectedHour == index {
+                RuleMark(x: .value("Hour", keys[index]))
+                    .foregroundStyle(color.opacity(0.45))
+                    .lineStyle(StrokeStyle(lineWidth: 1))
+                    .zIndex(-1)
+                    .accessibilityHidden(true)
+            }
+            let isHighlighted = selectedHour != nil ? selectedHour == index : hours[index] == peak
             BarMark(x: .value("Hour", keys[index]), y: .value("Focus time", hours[index] / divisor),
                     width: .ratio(0.72))
-                .foregroundStyle(hours[index] == peak ? color : color.opacity(0.32))
-                .cornerRadius(2)
+                .foregroundStyle(isHighlighted ? color : color.opacity(0.42))
+                .cornerRadius(3)
                 .accessibilityLabel(Self.hourRange(index))
                 .accessibilityValue(formattedFocusTime(hours[index]))
         }
@@ -205,6 +240,22 @@ struct PeakHoursChart: View {
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .chartOverlay { proxy in
+            if let onSelectHour {
+                GeometryReader { geometry in
+                    if let plot = proxy.plotFrame {
+                        let frame = geometry[plot]
+                        Color.clear.contentShape(Rectangle())
+                            .onTapGesture { point in
+                                guard frame.contains(point),
+                                      let key: String = proxy.value(atX: point.x - frame.minX),
+                                      let hour = Int(key), hours.indices.contains(hour) else { return }
+                                onSelectHour(hour)
+                            }
+                    }
+                }
+            }
+        }
         // Rebuild cached axis labels when the system appearance changes.
         .id(colorScheme)
     }

@@ -2,9 +2,12 @@
   "schema": 1,
   "features": {
     "autoStart": "free",
-    "advancedStats": "free",
+    "advancedStats": "pro",
+    "focusStats": "pro",
     "intervals": "pro",
-    "projectInsights": "pro"
+    "projectInsights": "pro",
+    "cloudSync": "pro",
+    "appleHealth": "pro"
   },
   "themes": [
     {
@@ -176,7 +179,7 @@
       "caption": "Christmas 2026",
       "art": "badge-christmas-2026",
       "outline": "badge-christmas-2026-outline",
-      "lockedText": "Finish one focus session on December 25, 2026 to earn this limited edition award.",
+      "lockedText": "Complete a focus session on December 25, 2026 to earn this limited-edition award.",
       "earnedText": "You made time for yourself on Christmas Day."
     }
   ],

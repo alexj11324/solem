@@ -48,7 +48,7 @@ struct TimerDisplay: Codable, Hashable {
     var title: String {
         switch clock {
         case .complete: return mode == .focus ? String(localized: "\(sessionTitle) complete") : sessionTitle
-        case .paused: return String(localized: "\(sessionTitle) paused")
+        case .paused: return String(localized: "\(sessionTitle) · Paused")
         case .elapsed:
             if let soundName { return String(localized: "\(soundName) · Focusing") }
             return String(localized: "Unlimited focus")

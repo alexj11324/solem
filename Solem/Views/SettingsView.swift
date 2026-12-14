@@ -2,7 +2,7 @@ import SwiftUI
 
 private struct DurationField: Identifiable {
     let title: LocalizedStringKey
-    let symbol: String
+    let detail: LocalizedStringKey
     let key: WritableKeyPath<FocusSettings, Int>
     let range: ClosedRange<Int>
     let presets: [Int]
@@ -10,14 +10,34 @@ private struct DurationField: Identifiable {
     var id: WritableKeyPath<FocusSettings, Int> { key }
 
     static let fields = [
-        DurationField(title: "Focus", symbol: "timer", key: \.focusMinutes,
-                      range: FocusSettings.focusRange, presets: [FocusSettings.unlimited, 15, 25, 45, 60]),
-        DurationField(title: "Short break", symbol: "cup.and.saucer.fill", key: \.shortBreakMinutes,
-                      range: 1...60, presets: [3, 5, 10, 15]),
-        DurationField(title: "Long break", symbol: "leaf.fill", key: \.longBreakMinutes,
-                      range: 1...120, presets: [10, 15, 20, 30]),
-        DurationField(title: "Long break after", symbol: "repeat", key: \.sessionsBeforeLongBreak,
-                      range: 1...12, presets: [2, 4, 6, 8])
+        DurationField(
+            title: "Focus Session",
+            detail: "Choose how long each session lasts, or pick Unlimited to count up. 25 minutes is an easy place to start.",
+            key: \.focusMinutes,
+            range: FocusSettings.focusRange,
+            presets: [FocusSettings.unlimited, 15, 25, 45, 60]
+        ),
+        DurationField(
+            title: "Pomodoro Cycle",
+            detail: "How many focus sessions you complete before a long break. Four sessions is the classic Pomodoro cycle.",
+            key: \.sessionsBeforeLongBreak,
+            range: 1...12,
+            presets: [2, 4, 6, 8]
+        ),
+        DurationField(
+            title: "Short Break",
+            detail: "A brief pause after each session to step away and reset.",
+            key: \.shortBreakMinutes,
+            range: 1...60,
+            presets: [3, 5, 10, 15]
+        ),
+        DurationField(
+            title: "Long Break",
+            detail: "Take a longer break after a full cycle to recharge.",
+            key: \.longBreakMinutes,
+            range: 1...120,
+            presets: [10, 15, 20, 30]
+        )
     ]
 
     func formatted(_ value: Int) -> String {
@@ -63,83 +83,81 @@ struct SettingsView: View {
         return Color(track)
     }
 
+    private var isAutoRepeatUnavailable: Bool {
+        store.countUpStart != nil || (!store.hasStarted && store.settings.focusMinutes == 0)
+    }
+
+    private var appVersionLabel: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        return "Solem \(version)"
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
+                if pro.isConfigured && !pro.isPro {
+                    proBanner
+                }
+
                 themeBanner
-                VStack(spacing: 0) {
+
+                settingsGroup("Progress") {
                     Button { open(.stats) } label: {
-                        progressRow("Stats", symbol: "chart.bar")
+                        navigationRow(
+                            "Stats",
+                            detail: "See your focus trends, time by tag, and peak hours.",
+                            showsProBadge: !store.canUse(.focusStats)
+                        )
                     }
-                    divider
                     Button { open(.achievements) } label: {
                         let badges = store.awards.collection
-                        progressRow("Achievements", symbol: "trophy",
-                                    value: "\(badges.filter(store.awards.isEarned).count) / \(badges.count)")
+                        navigationRow(
+                            "Achievements",
+                            detail: "Track milestones for completed sessions, hours, and daily streaks.",
+                            value: "\(badges.filter(store.awards.isEarned).count) / \(badges.count)"
+                        )
                     }
                     if pro.isPro {
-                        divider
                         Button { open(.benefits) } label: {
-                            progressRow("Solem Pro", symbol: "sun.max")
+                            navigationRow(
+                                "Solem Pro",
+                                detail: "Your membership is active. See what’s included."
+                            )
                         }
                     }
                 }
-                .buttonStyle(.plain)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
+
                 VStack(alignment: .leading, spacing: 8) {
-                    settingsGroup("Timer") {
+                    settingsGroup("Pomodoro") {
                         ForEach(DurationField.fields) { field in
-                            if field.id != DurationField.fields.first?.id {
-                                divider
-                            }
                             durationRow(field)
                         }
-                        divider
-                        if store.canUse(.intervals) {
-                            preference("Auto-repeat", symbol: "repeat", value: Binding(
-                                get: { store.repeats }, set: store.setRepeating))
-                                .disabled(store.countUpStart != nil || (!store.hasStarted && store.settings.focusMinutes == 0))
-                        } else {
-                            Button {
-                                store.tapFeedback()
-                                showingPricing = true
-                            } label: {
-                                HStack(spacing: 12) {
-                                    Image(systemName: "repeat")
-                                        .font(.body)
-                                        .foregroundStyle(.secondary)
-                                        .frame(width: 24)
-                                    Text("Auto-repeat")
-                                        .foregroundStyle(.primary)
-                                    Spacer()
-                                    Label("Pro", systemImage: "lock.fill")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(.secondary)
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 5)
-                                        .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
-                                }
-                                .frame(minHeight: 44)
-                                .padding(.horizontal, 16)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                        }
+                        autoRepeatRow
                     }
-                    Text(timerFooter)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 14)
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    settingsGroup("Preferences") {
-                        preference("Sound & haptics", symbol: "speaker.wave.2.fill", value: $store.settings.soundAndHaptics)
-                        divider
-                        preference("Keep screen on", symbol: "display", value: $store.settings.keepScreenOnDuringFocus)
+                    if store.hasStarted {
+                        Text("Duration changes apply to your next session.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 14)
                     }
                 }
+
+                settingsGroup("Experience") {
+                    preferenceRow(
+                        "Sound & Haptics",
+                        detail: "Gentle chimes and haptics when sessions start and end.",
+                        value: $store.settings.soundAndHaptics
+                    )
+                    preferenceRow(
+                        "Keep Screen On",
+                        detail: "Prevent Auto-Lock so your timer stays visible while you focus.",
+                        value: $store.settings.keepScreenOnDuringFocus
+                    )
+                }
+
                 syncSection
-                settingsGroup("Support & Legal") {
+
+                settingsGroup("About & Support") {
                     Button {
                         store.tapFeedback()
                         dismiss()
@@ -147,35 +165,31 @@ struct SettingsView: View {
                             hasCompletedOnboarding = false
                         }
                     } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "sparkles")
-                                .font(.body)
-                                .foregroundStyle(.secondary)
-                                .frame(width: 24)
-                            Text("Replay Welcome")
-                                .foregroundStyle(.primary)
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.tertiary)
-                        }
-                        .frame(minHeight: 44)
-                        .padding(.horizontal, 16)
-                        .contentShape(Rectangle())
+                        navigationRow(
+                            "Welcome Guide",
+                            detail: "View the Solem intro again."
+                        )
                     }
-                    .buttonStyle(.plain)
-                    divider
-                    resourceLink("Privacy Policy", symbol: "hand.raised", url: "https://getsolem.com/privacy/")
-                    divider
-                    resourceLink("Terms of Use", symbol: "doc.text", url: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")
-                    divider
-                    resourceLink("Support", symbol: "questionmark.circle", url: "https://getsolem.com/support/")
+                    resourceLink(
+                        "Support",
+                        detail: "Questions, feedback, or bug reports—we read every message.",
+                        url: "https://getsolem.com/support/"
+                    )
+                    resourceLink("Privacy Policy", url: "https://getsolem.com/privacy/")
+                    resourceLink("Terms of Use", url: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")
                 }
+
+                Text(appVersionLabel)
+                    .font(.footnote)
+                    .foregroundStyle(.tertiary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 2)
+                    .padding(.bottom, 12)
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 18)
         }
-        .background(Color(uiColor: colorScheme == .dark ? .systemBackground : .systemGroupedBackground))
+        .background(Color(uiColor: .systemGroupedBackground))
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $destination) { page in
@@ -191,7 +205,7 @@ struct SettingsView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                 }
-                .background(Color(uiColor: colorScheme == .dark ? .systemBackground : .systemGroupedBackground))
+                .background(Color(uiColor: .systemGroupedBackground))
                 .navigationTitle("Solem Pro")
                 .navigationBarTitleDisplayMode(.inline)
             }
@@ -201,21 +215,6 @@ struct SettingsView: View {
                 Button("Close", systemImage: "xmark") {
                     store.tapFeedback()
                     dismiss()
-                }
-            }
-            if pro.isConfigured && !pro.isPro {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        store.tapFeedback()
-                        showingPricing = true
-                    } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: "sun.max.fill").foregroundStyle(.orange)
-                            Text("Pro").fontWeight(.semibold)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("Solem Pro pricing")
                 }
             }
         }
@@ -233,21 +232,56 @@ struct SettingsView: View {
         .tint(.primary)
     }
 
-    private var timerFooter: String {
-        let isAutoRepeatDisabled = store.countUpStart != nil || (!store.hasStarted && store.settings.focusMinutes == 0)
-        if store.hasStarted {
-            return isAutoRepeatDisabled
-                ? String(localized: "Duration changes apply to your next session. Choose a timed session to use Auto-repeat.")
-                : String(localized: "Duration changes apply to your next session. Alternate focus and breaks until you stop.")
-        }
-        return isAutoRepeatDisabled
-            ? String(localized: "Choose a timed session to use Auto-repeat.")
-            : String(localized: "Alternate focus and breaks until you stop.")
-    }
-
     private func open(_ page: Destination) {
         store.tapFeedback()
         destination = page
+    }
+
+    private var proBanner: some View {
+        Button {
+            store.tapFeedback()
+            showingPricing = true
+        } label: {
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "sun.max.fill")
+                            .font(.subheadline)
+                        Text("Solem Pro")
+                            .font(.headline)
+                    }
+                    Text("Unlock all themes, focus stats, custom tags, Auto-Repeat, and iCloud sync")
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.86))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                Text("Explore")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color(red: 0.68, green: 0.25, blue: 0.12))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(.white, in: Capsule())
+                    .fixedSize()
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 16)
+            .background(
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.87, green: 0.37, blue: 0.22),
+                        Color(red: 0.76, green: 0.28, blue: 0.16)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Solem Pro pricing")
     }
 
     private var themeBanner: some View {
@@ -258,12 +292,15 @@ struct SettingsView: View {
             showingThemes = true
         } label: {
             HStack {
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text("Theme")
                         .font(.subheadline)
                         .foregroundStyle(ink.opacity(0.8))
                     Text(theme.displayName)
                         .font(.title3.weight(.semibold))
+                    Text("Choose the backdrop for your timer")
+                        .font(.footnote)
+                        .foregroundStyle(ink.opacity(0.74))
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
@@ -271,8 +308,8 @@ struct SettingsView: View {
             }
             .multilineTextAlignment(.leading)
             .foregroundStyle(ink)
-            .padding(22)
-            .frame(minHeight: 110)
+            .padding(20)
+            .frame(minHeight: 108)
             .background {
                 ThemePreview(theme: theme, isCovered: showingThemes || showingPricing || editingDuration != nil)
                     .overlay {
@@ -287,70 +324,167 @@ struct SettingsView: View {
                     }
                     .allowsHitTesting(false)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 24))
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    private var autoRepeatRow: some View {
+        let detail: LocalizedStringKey = isAutoRepeatUnavailable
+            ? "Choose a timed session to use Auto-Repeat."
+            : "Automatically start breaks and your next session without tapping."
+        let isProLocked = !store.canUse(.intervals)
+        return Group {
+            if isProLocked {
+                Button {
+                    store.tapFeedback()
+                    showingPricing = true
+                } label: {
+                    HStack(alignment: .center, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack(spacing: 7) {
+                                Text("Auto-Repeat")
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                                proBadge
+                            }
+                            Text(detail)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .lineSpacing(2)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 15)
+                    .frame(minHeight: 56)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue("Solem Pro required")
+            } else {
+                preferenceRow(
+                    "Auto-Repeat",
+                    detail: detail,
+                    value: Binding(get: { store.repeats }, set: store.setRepeating)
+                )
+                .disabled(isAutoRepeatUnavailable)
+            }
+        }
+    }
+
+    private var proBadge: some View {
+        Text("PRO")
+            .font(.caption2.weight(.bold))
+            .tracking(0.4)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Color(red: 0.85, green: 0.36, blue: 0.21), in: Capsule())
     }
 
     private func settingsGroup<Rows: View>(_ title: LocalizedStringKey, @ViewBuilder rows: () -> Rows) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
                 .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.leading, 14)
             VStack(spacing: 0, content: rows)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
+                .buttonStyle(.plain)
+                .padding(.vertical, 6)
+                .background(
+                    Color(uiColor: .secondarySystemGroupedBackground),
+                    in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+                )
         }
     }
 
-    private var divider: some View {
-        Divider().padding(.leading, 38).padding(.horizontal, 16)
-    }
-
-    private func progressRow(_ title: LocalizedStringKey, symbol: String, value: String? = nil) -> some View {
-        HStack(spacing: 10) {
-            rowLabel(title, symbol: symbol)
-            Spacer(minLength: 0)
-            if let value {
-                Text(value).foregroundStyle(.primary.opacity(0.66))
+    private func navigationRow(
+        _ title: LocalizedStringKey,
+        detail: LocalizedStringKey? = nil,
+        value: String? = nil,
+        showsProBadge: Bool = false
+    ) -> some View {
+        HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 7) {
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    if showsProBadge {
+                        proBadge
+                    }
+                }
+                if let detail {
+                    Text(detail)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineSpacing(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack(spacing: 6) {
+                if let value {
+                    Text(value)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .fixedSize()
+                }
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .frame(minHeight: 58)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 15)
+        .frame(minHeight: 54)
         .contentShape(Rectangle())
     }
 
-    private func rowLabel(_ title: LocalizedStringKey, symbol: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.body.weight(.medium))
-                .foregroundStyle(.secondary)
-                .frame(width: 26)
-                .accessibilityHidden(true)
-            Text(title)
-                .multilineTextAlignment(.leading)
-        }
-    }
-
-    private func resourceLink(_ title: LocalizedStringKey, symbol: String, url: String) -> some View {
+    private func resourceLink(
+        _ title: LocalizedStringKey,
+        detail: LocalizedStringKey? = nil,
+        url: String
+    ) -> some View {
         Link(destination: URL(string: url)!) {
-            HStack(spacing: 10) {
-                rowLabel(title, symbol: symbol)
-                Spacer(minLength: 0)
+            HStack(alignment: .center, spacing: 14) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    if let detail {
+                        Text(detail)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineSpacing(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
                 Image(systemName: "arrow.up.right")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.tertiary)
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .frame(minHeight: 58)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 15)
+            .frame(minHeight: 52)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -358,30 +492,66 @@ struct SettingsView: View {
 
     private func durationRow(_ field: DurationField) -> some View {
         let value = field.formatted(store.settings[keyPath: field.key])
+        let stacked = typeSize.isAccessibilitySize
         return Button {
             store.tapFeedback()
             editingDuration = field
         } label: {
-            HStack(spacing: 10) {
-                ViewThatFits(in: .horizontal) {
-                    HStack {
-                        rowLabel(field.title, symbol: field.symbol).fixedSize()
-                        Spacer(minLength: 8)
-                        Text(value).foregroundStyle(.primary.opacity(0.66)).fixedSize()
+            Group {
+                if stacked {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(field.title)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                                .accessibilityHidden(true)
+                        }
+                        Text(field.detail)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineSpacing(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(value)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
                     }
-                    VStack(alignment: .leading, spacing: 4) {
-                        rowLabel(field.title, symbol: field.symbol)
-                        Text(value).foregroundStyle(.primary.opacity(0.66)).padding(.leading, 38)
+                } else {
+                    HStack(alignment: .center, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(field.title)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            Text(field.detail)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .lineSpacing(2)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        HStack(spacing: 6) {
+                            Text(value)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                                .fixedSize()
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                                .accessibilityHidden(true)
+                        }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, minHeight: 58)
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 15)
+            .frame(maxWidth: .infinity, minHeight: 60)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -390,150 +560,201 @@ struct SettingsView: View {
     }
 
     private var syncSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            settingsGroup("Sync") {
-                syncRow("iCloud sync", icon: Image(systemName: "icloud"),
-                        detail: "History, tags, and settings", status: sync.canRetry ? nil : sync.status,
-                        isOn: Binding(get: { sync.isEnabled }, set: sync.setEnabled))
-                if sync.canRetry {
-                    let retryLayout = typeSize.isAccessibilitySize
-                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                        : AnyLayout(HStackLayout(spacing: 12))
-                    retryLayout {
-                        Text(sync.status)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Button {
-                            store.tapFeedback()
-                            sync.activate()
-                        } label: {
-                            Text("Retry")
-                                .font(.subheadline.weight(.medium))
-                                .padding(.horizontal, 11)
-                                .padding(.vertical, 6)
-                                .frame(minWidth: 61, minHeight: 32)
-                                .background(Color(uiColor: .secondarySystemFill), in: Capsule())
-                                .frame(minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .fixedSize()
-                    }
-                    .padding(.leading, 54)
-                    .padding(.trailing, 16)
-                    .padding(.bottom, 8)
-                }
-                if sync.canResume {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("This includes history, tags and settings changed while another Apple Account was active.")
-                            .font(.footnote).foregroundStyle(.secondary)
-                        Button {
-                            store.tapFeedback()
-                            sync.resumeAfterAccountChange()
-                        } label: {
-                            Text("Sync all local changes to this account")
-                                .font(.subheadline.weight(.medium))
-                                .multilineTextAlignment(.leading)
+        let canSyncCloud = store.canUse(.cloudSync)
+        let canSyncHealth = store.canUse(.appleHealth)
+        return VStack(alignment: .leading, spacing: 8) {
+            settingsGroup("Sync & Health") {
+                if canSyncCloud {
+                    syncRow(
+                        "iCloud Sync",
+                        detail: "Automatically sync your focus history, tags, and settings across all your devices.",
+                        status: sync.canRetry ? nil : sync.status,
+                        isOn: Binding(get: { sync.isEnabled }, set: sync.setEnabled)
+                    )
+                    if sync.canRetry {
+                        let retryLayout = typeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                            : AnyLayout(HStackLayout(spacing: 12))
+                        retryLayout {
+                            Text(sync.status)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
-                                .frame(minHeight: 44)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Button {
+                                store.tapFeedback()
+                                sync.activate()
+                            } label: {
+                                Text("Retry")
+                                    .font(.subheadline.weight(.medium))
+                                    .padding(.horizontal, 11)
+                                    .padding(.vertical, 6)
+                                    .frame(minWidth: 61, minHeight: 32)
+                                    .background(Color(uiColor: .secondarySystemFill), in: Capsule())
+                                    .frame(minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .fixedSize()
                         }
+                        .padding(.horizontal, 18)
+                        .padding(.bottom, 10)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, 54)
-                    .padding(.trailing, 16)
-                    .padding(.bottom, 12)
+                    if sync.canResume {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("This includes history, tags, and settings changed while another Apple Account was active.")
+                                .font(.footnote).foregroundStyle(.secondary)
+                            Button {
+                                store.tapFeedback()
+                                sync.resumeAfterAccountChange()
+                            } label: {
+                                Text("Sync all local changes to this account")
+                                    .font(.subheadline.weight(.medium))
+                                    .multilineTextAlignment(.leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(minHeight: 44)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 18)
+                        .padding(.bottom, 12)
+                    }
+                } else {
+                    Button {
+                        store.tapFeedback()
+                        showingPricing = true
+                    } label: {
+                        navigationRow(
+                            "iCloud Sync",
+                            detail: "Automatically sync your focus history, tags, and settings across all your devices.",
+                            showsProBadge: true
+                        )
+                    }
+                    .accessibilityValue("Solem Pro required")
                 }
-                divider
-                let healthIcon = Image("AppleHealth")
-                    .renderingMode(.original)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 32, height: 32)
-                syncRow("Apple Health", icon: healthIcon,
-                        detail: "Save as Mindful Minutes", status: health.status,
-                        isOn: Binding(get: { health.isEnabled }, set: health.setEnabled))
+
+                if canSyncHealth {
+                    syncRow(
+                        "Apple Health",
+                        detail: "Automatically save completed focus sessions as Mindful Minutes.",
+                        status: health.status,
+                        isOn: Binding(get: { health.isEnabled }, set: health.setEnabled)
+                    )
                     .disabled(!health.isAvailable || health.isRequesting)
+                } else {
+                    Button {
+                        store.tapFeedback()
+                        showingPricing = true
+                    } label: {
+                        navigationRow(
+                            "Apple Health",
+                            detail: "Automatically save completed focus sessions as Mindful Minutes.",
+                            showsProBadge: true
+                        )
+                    }
+                    .accessibilityValue("Solem Pro required")
+                }
             }
-            Text("Use Apple Health only for mindfulness practice.")
+            Text("Only enable Apple Health if you use Solem for mindfulness practice.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 14)
         }
     }
 
-    private func syncRow(_ title: LocalizedStringKey, icon: some View, detail: LocalizedStringKey,
-                         status: String?, isOn: Binding<Bool>) -> some View {
+    private func syncRow(
+        _ title: LocalizedStringKey,
+        detail: LocalizedStringKey,
+        status: String?,
+        isOn: Binding<Bool>
+    ) -> some View {
         let message = status == String(localized: "On") || status == String(localized: "Off") ? nil : status
         let stacked = typeSize.isAccessibilitySize
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-                             : AnyLayout(HStackLayout(spacing: 12))
-        return HStack(alignment: stacked ? .top : .center, spacing: 12) {
-            icon
-                .font(.body.weight(.medium))
-                .dynamicTypeSize(...DynamicTypeSize.xLarge)
-                .foregroundStyle(.secondary)
-                .frame(width: 26)
-                .accessibilityHidden(true)
-            layout {
-                Button {
-                    isOn.wrappedValue.toggle()
-                    store.selectionFeedback()
-                } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(title)
-                        if let message {
-                            Text(message).font(.subheadline).foregroundStyle(.secondary)
-                        } else {
-                            Text(detail).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .multilineTextAlignment(.leading)
-                .accessibilityHidden(true)
-                Toggle(isOn: isOn) {
+                             : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
+        return layout {
+            Button {
+                isOn.wrappedValue.toggle()
+                store.selectionFeedback()
+            } label: {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
                     if let message {
-                        Text("\(Text(title)), \(message)")
+                        Text(message)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineSpacing(2)
                     } else {
-                        Text(title)
+                        Text(detail)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineSpacing(2)
                     }
                 }
-                .labelsHidden()
-                .tint(switchTint)
-                .accessibilityHint(detail)
-                .fixedSize()
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .multilineTextAlignment(.leading)
+            .accessibilityHidden(true)
+
+            Toggle(isOn: isOn) {
+                if let message {
+                    Text("\(Text(title)), \(message)")
+                } else {
+                    Text(title)
+                }
+            }
+            .labelsHidden()
+            .tint(switchTint)
+            .accessibilityHint(detail)
+            .fixedSize()
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 15)
     }
 
-    private func preference(_ title: LocalizedStringKey, symbol: String, value: Binding<Bool>) -> some View {
-        HStack(spacing: 0) {
+    private func preferenceRow(
+        _ title: LocalizedStringKey,
+        detail: LocalizedStringKey,
+        value: Binding<Bool>
+    ) -> some View {
+        let stacked = typeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                             : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
+        return layout {
             Button {
                 value.wrappedValue.toggle()
                 store.selectionFeedback()
             } label: {
-                rowLabel(title, symbol: symbol)
-                    .padding(.leading, 16)
-                    .padding(.trailing, 8)
-                    .padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-                    .contentShape(Rectangle())
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(detail)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineSpacing(2)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .multilineTextAlignment(.leading)
             .accessibilityHidden(true)
 
             Toggle(title, isOn: value)
                 .labelsHidden()
                 .tint(switchTint)
-                .padding(.trailing, 16)
+                .accessibilityHint(detail)
+                .fixedSize()
         }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 15)
     }
 }
 

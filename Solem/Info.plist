@@ -14,7 +14,7 @@
 		</dict>
 	</array>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Solem reads your Mindful Minutes status in Apple Health only to confirm Health sync availability when saving completed focus sessions.</string>
+	<string>Solem only saves completed focus sessions as Mindful Minutes in Apple Health and never reads your health data.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Solem saves completed focus time as Mindful Minutes in Apple Health, excluding pauses and breaks.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

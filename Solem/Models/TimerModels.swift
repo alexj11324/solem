@@ -194,7 +194,7 @@ extension SolemThemeEngine {
         case .solarHorizon: return String(localized: "Solar Horizon")
         case .silkRibbon: return String(localized: "Silk Ribbon")
         case .zenRipple: return String(localized: "Zen Ripple")
-        case .breatheHalo: return String(localized: "Breathe Halo")
+        case .breatheHalo: return String(localized: "Breathing Halo")
         case .warmPrism: return String(localized: "Warm Prism")
         case .dusk: return String(localized: "Dusk")
         case .auroraSilk: return String(localized: "Aurora Silk")
@@ -293,7 +293,7 @@ enum FocusSoundscapeCategory: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .music: return String(localized: "Piano & Music")
+        case .music: return String(localized: "Classical")
         case .nature: return String(localized: "Nature & Ambience")
         }
     }
@@ -348,7 +348,7 @@ enum FocusSoundscape: String, Codable, CaseIterable, Identifiable, Hashable {
         case .rainWindow: return String(localized: "Rain on Glass")
         case .oceanWaves: return String(localized: "Ocean Waves")
         case .windTrees: return String(localized: "Forest Wind")
-        case .riverStream: return String(localized: "River Stream")
+        case .riverStream: return String(localized: "Forest Stream")
         case .campfire: return String(localized: "Fireplace")
         case .quietLibrary: return String(localized: "Quiet Library")
         case .brownNoise: return String(localized: "Brown Noise")
@@ -357,7 +357,7 @@ enum FocusSoundscape: String, Codable, CaseIterable, Identifiable, Hashable {
 
     var subtitle: String {
         switch self {
-        case .off: return String(localized: "Pure quiet focus")
+        case .off: return String(localized: "Focus in silence")
         case .pianoSatie: return String(localized: "Erik Satie · Gymnopédie No. 3")
         case .pianoClair: return String(localized: "Claude Debussy · Solo Piano")
         case .pianoNocturne: return String(localized: "Erik Satie · Gnossienne No. 1")
@@ -366,13 +366,13 @@ enum FocusSoundscape: String, Codable, CaseIterable, Identifiable, Hashable {
         case .pianoChopin16: return String(localized: "Frédéric Chopin · Op. 55 No. 2")
         case .acousticSatie: return String(localized: "Erik Satie · Classical Guitar")
         case .lightRain: return String(localized: "Soft steady rainfall")
-        case .rainWindow: return String(localized: "Cozy indoor rain")
+        case .rainWindow: return String(localized: "Cozy rain against the window")
         case .oceanWaves: return String(localized: "Slow coastal swells")
         case .windTrees: return String(localized: "Breeze through pines")
         case .riverStream: return String(localized: "Gentle flowing water")
         case .campfire: return String(localized: "Warm crackling hearth")
         case .quietLibrary: return String(localized: "Soft study room ambience")
-        case .brownNoise: return String(localized: "Warm low-frequency focus noise")
+        case .brownNoise: return String(localized: "Warm, low-frequency hum")
         }
     }
 

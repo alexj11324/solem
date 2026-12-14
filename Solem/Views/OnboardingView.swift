@@ -3,7 +3,6 @@ import UserNotifications
 
 struct OnboardingView: View {
     @EnvironmentObject private var store: TimerStore
-    @EnvironmentObject private var health: FocusHealth
     @ObservedObject private var appleMusic = AppleMusicService.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -46,8 +45,6 @@ struct OnboardingView: View {
     private let featuredThemes: [SolemTheme] = [
         .nocturneGrain,
         .curlInk,
-        .tidalDots,
-        .eclipseMist,
     ]
 
     private var stepIndex: Int {
@@ -282,16 +279,15 @@ struct OnboardingView: View {
     // MARK: - Step 4: Atmosphere (Show, don't tell)
 
     private var atmosphereStep: some View {
-        let choices = featuredThemes.filter { store.canUse($0) }
-        let items = choices.isEmpty ? Array(SolemTheme.allCases.prefix(4)) : choices
+        let items = featuredThemes
 
         return VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Pick a space that calms you")
+                Text("Choose your atmosphere")
                     .font(.title2.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text("Swipe anytime on the timer to switch.")
+                Text("Swipe on the timer to switch anytime.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -350,11 +346,11 @@ struct OnboardingView: View {
     private var connectStep: some View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Optional connections")
+                Text("Optional setup")
                     .font(.title2.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text("Connect what you’d like now, or anytime in Settings.")
+                Text("Turn on what you’d like now, or change these anytime in Settings.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -383,23 +379,6 @@ struct OnboardingView: View {
                         }
                     } else {
                         Task { await appleMusic.connect() }
-                    }
-                }
-
-                if health.isAvailable {
-                    Divider().padding(.leading, 68)
-                    integrationRow(
-                        title: String(localized: "Apple Health"),
-                        subtitle: String(localized: "Save completed sessions as Mindful Minutes."),
-                        actionLabel: health.isEnabled ? String(localized: "Connected") : String(localized: "Connect"),
-                        isConnected: health.isEnabled,
-                        isBusy: health.isRequesting
-                    ) {
-                        AppleHealthIcon(size: 38)
-                    } action: {
-                        guard !health.isEnabled, !health.isRequesting else { return }
-                        store.tapFeedback()
-                        Task { await health.enableForOnboarding() }
                     }
                 }
 

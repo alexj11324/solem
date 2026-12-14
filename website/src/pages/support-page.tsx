@@ -7,6 +7,7 @@ const TOC = [
   { href: "#contact", label: "Contact Solem" },
   { href: "#timer-notifications", label: "Timer and notifications" },
   { href: "#billing", label: "Solem Pro and billing" },
+  { href: "#credits", label: "Audio credits" },
 ];
 
 export function SupportPage() {
@@ -91,7 +92,7 @@ export function SupportPage() {
                   Contact Solem
                 </h2>
                 <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                  Aspectly Labs provides Solem. Email us for help or to share
+                  Solem is made by Aspectly Labs. Email us for help or to share
                   feedback. For an app issue, describe what happened and include
                   your device model, iOS or iPadOS version, and Solem version if
                   available.
@@ -141,7 +142,7 @@ export function SupportPage() {
                       is on. A Focus mode can also silence alerts. For the timer
                       sound while using Solem, check{" "}
                       <strong className="font-medium text-foreground">
-                        Sound &amp; haptics
+                        Sound &amp; Haptics
                       </strong>{" "}
                       in the app’s Settings.
                     </p>
@@ -176,7 +177,7 @@ export function SupportPage() {
                     </h3>
                     <p>
                       Once your free trial starts, Solem uses the trial end date
-                      from the App Store to schedule a notification on this
+                      from the App Store to schedule a notification on your
                       device 48 hours before your trial ends. Allow
                       notifications when iOS asks. If you previously declined,
                       open{" "}
@@ -207,11 +208,11 @@ export function SupportPage() {
                       Use the Apple Account you originally purchased with. In
                       Solem, go to{" "}
                       <strong className="font-medium text-foreground">
-                        Settings → Pro
+                        Settings → Solem Pro
                       </strong>
                       , then tap{" "}
                       <strong className="font-medium text-foreground">
-                        Restore Purchases
+                        Restore
                       </strong>
                       .
                     </p>
@@ -252,6 +253,51 @@ export function SupportPage() {
                       .
                     </p>
                   </div>
+                </div>
+              </section>
+
+              <Separator />
+
+              <section id="credits" className="scroll-mt-24 space-y-4">
+                <h2 className="text-xl font-semibold tracking-tight text-foreground">
+                  Audio credits
+                </h2>
+                <div className="space-y-3 text-sm leading-7 text-muted-foreground">
+                  <p>
+                    Solem’s built-in classical and ambient soundscapes use
+                    public-domain compositions, public-domain/CC0 recordings,
+                    and Creative Commons audio:
+                  </p>
+                  <ul className="list-disc space-y-2 pl-5">
+                    <li>
+                      Chopin Nocturnes (Op. 55 No. 2 and Op. 62 No. 2) performed
+                      by Xuan He and Luke Faulkner via{" "}
+                      <a
+                        href="https://musopen.org/"
+                        className="font-medium text-foreground underline underline-offset-4 hover:text-foreground/80"
+                      >
+                        Musopen
+                      </a>{" "}
+                      (Public Domain / CC0).
+                    </li>
+                    <li>
+                      Erik Satie’s <em>Gymnopédie</em> arranged and performed on
+                      classical guitar by Michael Laucke (<em>Flamenco Road</em>
+                      ) via Wikimedia Commons, licensed under{" "}
+                      <a
+                        href="https://creativecommons.org/licenses/by-sa/4.0/"
+                        className="font-medium text-foreground underline underline-offset-4 hover:text-foreground/80"
+                      >
+                        CC BY-SA 4.0
+                      </a>
+                      .
+                    </li>
+                    <li>
+                      Apple Music playlists stream directly through Apple’s
+                      MusicKit framework for subscribers and are not bundled
+                      with the app.
+                    </li>
+                  </ul>
                 </div>
               </section>
             </div>
