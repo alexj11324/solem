@@ -65,6 +65,70 @@
         }
       }
     },
+    "NSHealthShareUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem prüft den Status deiner Achtsamkeitsminuten in Apple Health nur, um die Health-Synchronisierung beim Speichern abgeschlossener Fokus-Sitzungen zu bestätigen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem reads your Mindful Minutes status in Apple Health only to confirm Health sync availability when saving completed focus sessions."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem consulta el estado de tus Minutos de atención plena en Apple Salud solo para confirmar la disponibilidad de la sincronización al guardar sesiones completadas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem vérifie uniquement l’état de vos minutes de pleine conscience dans Apple Santé afin de confirmer la synchronisation lors de l’enregistrement des sessions terminées."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem legge lo stato dei tuoi Minuti di mindfulness in Apple Salute solo per confermare la disponibilità della sincronizzazione quando salvi le sessioni completate."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了した集中セッションを保存する際、Appleヘルスケア連携の有効状態を確認するためにのみマインドフル時間の状態を参照します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료된 집중 세션을 저장할 때 Apple 건강 동기화 가능 여부를 확인하기 위해서만 마음 챙기기 시간 상태를 확인합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Solem lê o status dos seus Minutos de Atenção Plena no Apple Saúde apenas para confirmar a disponibilidade da sincronização ao salvar sessões concluídas."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem 仅在保存已完成的专注记录时读取 Apple 健康中“正念分钟”的同步状态，以确认健康数据同步可用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem 僅在儲存已完成的專注記錄時讀取 Apple 健康中「正念分鐘」的同步狀態，以確認健康資料同步可用。"
+          }
+        }
+      }
+    },
     "NSHealthUpdateUsageDescription": {
       "localizations": {
         "de": {
