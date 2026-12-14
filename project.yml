@@ -2,6 +2,11 @@ name: Solem
 options:
   bundleIdPrefix: com.alexjiang
   xcodeVersion: "26.0"
+  developmentLanguage: en
+settings:
+  base:
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
 packages:
   RevenueCat:
     url: https://github.com/RevenueCat/purchases-ios-spm.git
@@ -14,6 +19,7 @@ targets:
     sources:
       - path: Solem
       - path: Shared/TimerDisplay.swift
+      - path: Shared/ContentCatalog.swift
       - path: Shared/ThemeArtwork.swift
       - path: SolemWidgets/Assets.xcassets
     dependencies:
@@ -30,7 +36,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.alexjiang.Solem
         PRODUCT_NAME: Solem
         INFOPLIST_FILE: Solem/Info.plist
-        CODE_SIGN_ENTITLEMENTS: Shared/Solem.entitlements
+        CODE_SIGN_ENTITLEMENTS: Solem/Solem.entitlements
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Solem
@@ -41,8 +47,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
         ENABLE_PREVIEWS: YES
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "3"
   SolemWidgets:
     type: app-extension
     platform: iOS
@@ -50,6 +56,7 @@ targets:
     sources:
       - path: SolemWidgets
       - path: Shared/TimerDisplay.swift
+      - path: Shared/ContentCatalog.swift
       - path: Shared/ThemeArtwork.swift
       - path: Solem/Models/TimerModels.swift
     settings:
@@ -63,8 +70,8 @@ targets:
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "3"
 schemes:
   Solem:
     build:

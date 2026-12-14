@@ -1,0 +1,210 @@
+{
+  "schema": 1,
+  "features": {
+    "autoStart": "free",
+    "advancedStats": "free",
+    "intervals": "pro",
+    "projectInsights": "pro"
+  },
+  "themes": [
+    {
+      "id": "simplexNoise",
+      "engine": "simplexNoise",
+      "title": "Simplex Noise",
+      "accent": 16751745,
+      "speed": 1.0,
+      "orb": "orb-simplexNoise",
+      "access": "free"
+    },
+    {
+      "id": "dusk",
+      "engine": "dusk",
+      "title": "Dusk",
+      "accent": 16754246,
+      "speed": 1.0,
+      "orb": "orb-dusk",
+      "access": "free"
+    },
+    {
+      "id": "amberSun",
+      "engine": "amberSun",
+      "title": "Amber Sun",
+      "accent": 16759892,
+      "speed": 1.0,
+      "orb": "orb-amberSun",
+      "access": "pro"
+    }
+  ],
+  "badges": [
+    {
+      "id": "sessions-1",
+      "rule": "sessions",
+      "target": 1,
+      "title": "First session",
+      "caption": "1",
+      "art": "badge-sessions-1",
+      "inset": 0.59,
+      "lockedText": "Complete your first focus session to earn this award.",
+      "earnedText": "You finished your first focus session."
+    },
+    {
+      "id": "sessions-10",
+      "rule": "sessions",
+      "target": 10,
+      "title": "10 sessions",
+      "caption": "10",
+      "art": "badge-sessions-10",
+      "inset": 0.34,
+      "lockedText": "Complete 10 focus sessions to earn this award.",
+      "earnedText": "You earned this award by completing 10 focus sessions."
+    },
+    {
+      "id": "sessions-50",
+      "rule": "sessions",
+      "target": 50,
+      "title": "50 sessions",
+      "caption": "50",
+      "art": "badge-sessions-50",
+      "inset": 0.32,
+      "lockedText": "Complete 50 focus sessions to earn this award.",
+      "earnedText": "You earned this award by completing 50 focus sessions."
+    },
+    {
+      "id": "sessions-100",
+      "rule": "sessions",
+      "target": 100,
+      "title": "100 sessions",
+      "caption": "100",
+      "art": "badge-sessions-100",
+      "inset": 0.29,
+      "lockedText": "Complete 100 focus sessions to earn this award.",
+      "earnedText": "You earned this award by completing 100 focus sessions."
+    },
+    {
+      "id": "hours-1",
+      "rule": "hours",
+      "target": 1,
+      "title": "1 hour of focus",
+      "caption": "1 hr",
+      "art": "badge-hours-1",
+      "outline": "badge-hours-1-outline",
+      "lockedText": "Reach an hour of focus across as many sessions as you like.",
+      "earnedText": "Your focus sessions added up to your first hour."
+    },
+    {
+      "id": "hours-5",
+      "rule": "hours",
+      "target": 5,
+      "title": "5 hours of focus",
+      "caption": "5 hr",
+      "art": "badge-hours-5",
+      "outline": "badge-hours-5-outline",
+      "lockedText": "Reach 5 hours of focus across as many sessions as you like.",
+      "earnedText": "Your focus sessions added up to 5 hours."
+    },
+    {
+      "id": "hours-25",
+      "rule": "hours",
+      "target": 25,
+      "title": "25 hours of focus",
+      "caption": "25 hr",
+      "art": "badge-hours-25",
+      "outline": "badge-hours-25-outline",
+      "lockedText": "Reach 25 hours of focus across as many sessions as you like.",
+      "earnedText": "Your focus sessions added up to 25 hours."
+    },
+    {
+      "id": "hours-100",
+      "rule": "hours",
+      "target": 100,
+      "title": "100 hours of focus",
+      "caption": "100 hr",
+      "art": "badge-hours-100",
+      "outline": "badge-hours-100-outline",
+      "lockedText": "Reach 100 hours of focus across as many sessions as you like.",
+      "earnedText": "Your focus sessions added up to 100 hours."
+    },
+    {
+      "id": "streak-3",
+      "rule": "streak",
+      "target": 3,
+      "title": "3-day streak",
+      "caption": "3 days",
+      "art": "badge-streak-3",
+      "outline": "badge-streak-3-outline",
+      "lockedText": "Complete a focus session each day for 3 days in a row.",
+      "earnedText": "You earned this award by focusing for 3 days in a row."
+    },
+    {
+      "id": "streak-7",
+      "rule": "streak",
+      "target": 7,
+      "title": "7-day streak",
+      "caption": "7 days",
+      "art": "badge-streak-7",
+      "outline": "badge-streak-7-outline",
+      "lockedText": "Complete a focus session each day for 7 days in a row.",
+      "earnedText": "You earned this award by focusing for 7 days in a row."
+    },
+    {
+      "id": "streak-14",
+      "rule": "streak",
+      "target": 14,
+      "title": "14-day streak",
+      "caption": "14 days",
+      "art": "badge-streak-14",
+      "outline": "badge-streak-14-outline",
+      "lockedText": "Complete a focus session each day for 14 days in a row.",
+      "earnedText": "You earned this award by focusing for 14 days in a row."
+    },
+    {
+      "id": "streak-30",
+      "rule": "streak",
+      "target": 30,
+      "title": "30-day streak",
+      "caption": "30 days",
+      "art": "badge-streak-30",
+      "outline": "badge-streak-30-outline",
+      "lockedText": "Complete a focus session each day for 30 days in a row.",
+      "earnedText": "You earned this award by focusing for 30 days in a row."
+    },
+    {
+      "id": "christmas-2026",
+      "rule": "date",
+      "target": 20812,
+      "title": "Christmas 2026",
+      "caption": "Christmas 2026",
+      "art": "badge-christmas-2026",
+      "outline": "badge-christmas-2026-outline",
+      "lockedText": "Finish one focus session on December 25, 2026 to earn this limited edition award.",
+      "earnedText": "You made time for yourself on Christmas Day."
+    }
+  ],
+  "assets": {
+    "orb-simplexNoise": "SolemWidgets/Assets.xcassets/SimplexNoiseOrb.imageset/SimplexNoiseOrb.png",
+    "orb-amberSun": "SolemWidgets/Assets.xcassets/AmberSunOrb.imageset/AmberSunOrb.png",
+    "orb-dusk": "SolemWidgets/Assets.xcassets/FocusOrb.imageset/FocusOrb.png",
+    "badge-sessions-1": "Solem/Assets.xcassets/FirstAward.imageset/FirstAward.png",
+    "badge-sessions-10": "Solem/Assets.xcassets/TenAward.imageset/TenAward.png",
+    "badge-sessions-50": "Solem/Assets.xcassets/FiftyAward.imageset/FiftyAward.png",
+    "badge-sessions-100": "Solem/Assets.xcassets/HundredAward.imageset/HundredAward.png",
+    "badge-hours-1": "Solem/Assets.xcassets/HourOne.imageset/HourOne.png",
+    "badge-hours-1-outline": "Solem/Assets.xcassets/HourOneOutline.imageset/HourOneOutline.png",
+    "badge-hours-5": "Solem/Assets.xcassets/HourFive.imageset/HourFive.png",
+    "badge-hours-5-outline": "Solem/Assets.xcassets/HourFiveOutline.imageset/HourFiveOutline.png",
+    "badge-hours-25": "Solem/Assets.xcassets/HourTwentyFive.imageset/HourTwentyFive.png",
+    "badge-hours-25-outline": "Solem/Assets.xcassets/HourTwentyFiveOutline.imageset/HourTwentyFiveOutline.png",
+    "badge-hours-100": "Solem/Assets.xcassets/HourHundred.imageset/HourHundred.png",
+    "badge-hours-100-outline": "Solem/Assets.xcassets/HourHundredOutline.imageset/HourHundredOutline.png",
+    "badge-streak-3": "Solem/Assets.xcassets/StreakThree.imageset/StreakThree.png",
+    "badge-streak-3-outline": "Solem/Assets.xcassets/StreakThreeOutline.imageset/StreakThreeOutline.png",
+    "badge-streak-7": "Solem/Assets.xcassets/StreakSeven.imageset/StreakSeven.png",
+    "badge-streak-7-outline": "Solem/Assets.xcassets/StreakSevenOutline.imageset/StreakSevenOutline.png",
+    "badge-streak-14": "Solem/Assets.xcassets/StreakFourteen.imageset/StreakFourteen.png",
+    "badge-streak-14-outline": "Solem/Assets.xcassets/StreakFourteenOutline.imageset/StreakFourteenOutline.png",
+    "badge-streak-30": "Solem/Assets.xcassets/StreakThirty.imageset/StreakThirty.png",
+    "badge-streak-30-outline": "Solem/Assets.xcassets/StreakThirtyOutline.imageset/StreakThirtyOutline.png",
+    "badge-christmas-2026": "Solem/Assets.xcassets/Christmas2026.imageset/Christmas2026.png",
+    "badge-christmas-2026-outline": "Solem/Assets.xcassets/Christmas2026Outline.imageset/Christmas2026Outline.png"
+  }
+}

@@ -2,3 +2,5 @@
 xcuserdata/
 validation/
 Purchases.local.xcconfig
+.wrangler/
+SoundPreviews/

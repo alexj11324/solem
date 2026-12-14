@@ -2,7 +2,9 @@ Paper Shaders 0.0.84
 Copyright Lost Coast Labs, Inc. (https://paper.design)
 Metal ports of the gallery shaders and presets from https://github.com/paper-design/shaders.
 PaperNoise.png is the upstream noise map converted to RGBA.
-PaperFlowers.webp is docs/public/images/image-filters/0018.webp.
+The seven photo filters use images from Unsplash by Kenrick Mills, Milad
+Fakurian, Jakob Owens, Daniel Olah, Merrilee Schultz, Andrej Lišakov and
+Raphael Schaller. Original photographs are listed in Content/SOURCES.md.
 PaperHeatmap.png, PaperLiquidMetal.png and PaperGemSmoke.png are masks made with
 the upstream preprocessors from docs/public/images/logos/diamond.svg.
 

@@ -28,27 +28,55 @@ static float filmGrain(float2 p) {
     return fract(p.x * p.y);
 }
 
+// Incommensurate multi-frequency drift in roughly [-1, 1] with no short perceptual loop.
+static float organicWave(float t, float seed) {
+    return 0.50 * sin(t * 0.37 + seed * 1.13)
+         + 0.31 * sin(t * 0.83 + seed * 2.41 + 1.7)
+         + 0.19 * sin(t * 1.49 + seed * 3.89 + 3.1);
+}
+
+static float organicDelta(float t, float seed) {
+    return organicWave(t, seed) - organicWave(0.0, seed);
+}
+
+static float2 organicDrift2D(float t, float seed) {
+    return float2(
+        organicWave(t, seed),
+        organicWave(t * 0.91 + 5.3, seed + 7.1)
+    );
+}
+
+static float2 organicDelta2D(float t, float seed) {
+    return organicDrift2D(t, seed) - organicDrift2D(0.0, seed);
+}
+
+float snoise(float2 v);
+
 fragment half4 duskFragment(VertexOut in [[stage_in]],
                             constant float &time [[buffer(0)]],
                             constant float2 &resolution [[buffer(1)]]) {
     float2 uv = in.uv;
     float x = uv.x;
     float y = uv.y;
-    float drift = 0.046 * sin(time * 0.30);
-    float curve = x - 0.99 * sin(1.67 * y) - drift;
+    float skyDrift = 0.052 * organicDelta(time * 0.72, 1.3);
+    float beamDrift = 0.038 * organicDelta(time * 0.58, 4.7);
+    float waterDrift = 0.064 * organicDelta(time * 0.85, 8.9);
+    float ripple = 0.022 * (snoise(float2(x * 2.1 + time * 0.08, y * 4.2 - time * 0.05))
+                 - snoise(float2(x * 2.1, y * 4.2)));
+    float curve = x - 0.99 * sin(1.67 * y) - waterDrift + ripple;
     float3 sky = mix(float3(0.49, 0.51, 0.65), float3(0.91, 0.69, 0.64),
-                     smoothstep(-0.18, 0.66, x + 0.16 * sin(y * 10.0)));
+                     smoothstep(-0.18, 0.66, x + 0.16 * sin(y * 10.0 + skyDrift * 4.0) + skyDrift * 0.6));
     float3 coral = mix(float3(0.89, 0.30, 0.16), float3(0.98, 0.67, 0.49),
-                       smoothstep(0.0, 0.47, y));
-    sky = mix(sky, coral, smoothstep(0.36, 0.81, x - y * 0.06));
-    float beam = y - 0.046 - 0.46 * x * x - drift;
+                       smoothstep(0.0, 0.47, y + beamDrift * 0.5));
+    sky = mix(sky, coral, smoothstep(0.36, 0.81, x - y * 0.06 + skyDrift * 0.45));
+    float beam = y - 0.046 - 0.46 * x * x - beamDrift;
     sky = mix(sky, float3(1.0, 0.72, 0.55), 0.58 * exp(-beam * beam * 170.0));
-    sky = mix(sky, float3(0.86, 0.65, 0.60), 0.80 * exp(-powr(abs(y - 0.38 + 0.12 * x), 2.0) * 115.0));
+    sky = mix(sky, float3(0.86, 0.65, 0.60), 0.80 * exp(-powr(abs(y - 0.38 + 0.12 * x - skyDrift * 0.35), 2.0) * 115.0));
 
     float3 teal = mix(float3(0.34, 0.51, 0.51), float3(0.15, 0.27, 0.20),
                       smoothstep(0.56, 0.98, y));
     float3 color = mix(sky, teal, smoothstep(0.44, 0.77, y));
-    float greenEdge = 0.51 + 0.65 * x * x + drift;
+    float greenEdge = 0.51 + 0.65 * x * x + skyDrift * 0.85;
     float3 moss = mix(float3(0.37, 0.39, 0.18), float3(0.18, 0.25, 0.065),
                       smoothstep(0.52, 0.98, y));
     color = mix(color, moss, smoothstep(greenEdge - 0.035, greenEdge + 0.045, y));
@@ -82,9 +110,11 @@ fragment half4 amberSunFragment(VertexOut in [[stage_in]],
     float2 uv = in.uv;
     float2 size = resolution / min(resolution.x, resolution.y);
     float2 p = uv * size;
-    // Move the light behind the stationary ribs. Each path starts at the still composition.
-    float2 arc = float2(sin(time * 0.78), 1.0 - cos(time * 0.78));
-    float2 counterArc = float2(sin(time * 0.61), 1.0 - cos(time * 0.61));
+    // Move each light independently behind stationary ribs with non-repeating organic drift.
+    float2 drift1 = organicDelta2D(time * 0.82, 1.1);
+    float2 drift2 = organicDelta2D(time * 0.67, 4.3);
+    float2 drift3 = organicDelta2D(time * 0.94, 7.9);
+    float2 drift4 = organicDelta2D(time * 0.73, 11.7);
     float rib = fract(p.x * (size.x > 1.0 ? 13.0 : 27.0)) * 2.0 - 1.0;
     float bend = rib * abs(rib);
     float3 color = mix(float3(0.99, 0.966, 0.953), float3(0.94, 0.88, 0.80), uv.y);
@@ -92,14 +122,15 @@ fragment half4 amberSunFragment(VertexOut in [[stage_in]],
     if (size.x > 1.0) {
         // Keep one sun on the right of the short Settings banner.
         p.x += 0.27 * bend;
-        float2 sun = float2(size.x * 0.77, 0.50) - arc * float2(0.095 * size.x, 0.04);
-        color = amberDisc(float3(0.985, 0.955, 0.94), p - sun, 0.33);
+        float2 sun = float2(size.x * 0.77, 0.50) + drift1 * float2(0.085 * size.x, 0.048);
+        float r0 = 0.33 * (1.0 + 0.06 * organicDelta(time * 0.55, 2.5));
+        color = amberDisc(float3(0.985, 0.955, 0.94), p - sun, r0);
     } else {
         p.x += 0.15 * bend;
-        color = amberDisc(color, p - float2(0.82, size.y * 0.21) + arc * float2(0.15, -0.06), 0.225);
-        color = amberDisc(color, p - float2(0.14, size.y * 0.70) - counterArc * float2(0.13, 0.07), 0.245);
-        color = amberDisc(color, p - float2(0.80, size.y * 0.58) + counterArc * float2(0.10, 0.06), 0.126);
-        color = amberDisc(color, p - float2(0.73, size.y * 0.94) - arc * float2(0.12, -0.09), 0.235);
+        color = amberDisc(color, p - float2(0.82, size.y * 0.21) + drift1 * float2(0.14, 0.075), 0.225 * (1.0 + 0.07 * organicDelta(time * 0.52, 2.3)));
+        color = amberDisc(color, p - float2(0.14, size.y * 0.70) + drift2 * float2(0.13, 0.085), 0.245 * (1.0 + 0.07 * organicDelta(time * 0.61, 5.7)));
+        color = amberDisc(color, p - float2(0.80, size.y * 0.58) + drift3 * float2(0.11, 0.070), 0.126 * (1.0 + 0.09 * organicDelta(time * 0.74, 9.1)));
+        color = amberDisc(color, p - float2(0.73, size.y * 0.94) + drift4 * float2(0.12, 0.095), 0.235 * (1.0 + 0.06 * organicDelta(time * 0.49, 13.4)));
         color += 0.032 * rib;
     }
     color += 0.025 * (filmGrain(floor(uv * resolution)) - 0.5);
@@ -244,10 +275,10 @@ float valueNoiseRed(texture2d<float> u_noiseTexture, float2 st) {
 // mesh-gradient.ts
 namespace meshGradient {
 constant float4 u_colors[] = {
-    float4(224, 234, 255, 255) / 255.0,
-    float4(36, 29, 154, 255) / 255.0,
-    float4(247, 80, 146, 255) / 255.0,
-    float4(159, 80, 211, 255) / 255.0
+    float4(234, 241, 244, 255) / 255.0,
+    float4(91, 124, 141, 255) / 255.0,
+    float4(143, 169, 158, 255) / 255.0,
+    float4(199, 216, 211, 255) / 255.0
 };
 constant float u_colorsCount = 4.0;
 constant float u_distortion = 0.8;
@@ -384,17 +415,18 @@ fragment half4 staticMeshGradientFragment(
 
   float radius = smoothstep(0., 1., length(uv - .5));
   float center = 1. - radius;
-  float phaseX = TWO_PI * u_waveXShift + 0.32 * sin(0.59 * seconds);
-  float phaseY = TWO_PI * u_waveYShift - 0.28 * sin(0.81 * seconds);
+  float phaseX = TWO_PI * u_waveXShift + 0.52 * organicDelta(seconds * 0.74, 2.3);
+  float phaseY = TWO_PI * u_waveYShift + 0.48 * organicDelta(seconds * 0.68, 6.7);
   for (float i = 1.; i <= 2.; i++) {
-    uv.x += u_waveX * center / i * cos(phaseX + i * 2. * smoothstep(.0, 1., uv.y));
-    uv.y += u_waveY * center / i * cos(phaseY + i * 2. * smoothstep(.0, 1., uv.x));
+    float localNoise = 0.22 * snoise(uv * (1.3 * i) + 0.16 * organicDrift2D(seconds * 0.42, i * 3.1));
+    uv.x += u_waveX * center / i * cos(phaseX + i * 2. * smoothstep(.0, 1., uv.y) + localNoise);
+    uv.y += u_waveY * center / i * cos(phaseY + i * 2. * smoothstep(.0, 1., uv.x) - localNoise);
   }
 
   float3 color = float3(0.);
   float opacity = 0.;
   float totalWeight = 0.;
-  float positionSeed = 25. + .33 * u_positions;
+  float positionSeed = 25. + .33 * u_positions + 0.45 * organicDelta(seconds * 0.46, 9.4);
 
   float m = clamp(u_mixing, 0., 1.);
   float mixingValue = m < .2 ? -2. * pow(1. - m / .2, 2.)
@@ -456,11 +488,11 @@ fragment half4 staticMeshGradientFragment(
 
 // static-radial-gradient.ts
 namespace staticRadialGradient {
-constant float4 u_colorBack = float4(0, 0, 0, 255) / 255.0;
+constant float4 u_colorBack = float4(9, 17, 24, 255) / 255.0;
 constant float4 u_colors[] = {
-    float4(0, 187, 255, 255) / 255.0,
-    float4(0, 255, 225, 255) / 255.0,
-    float4(255, 255, 255, 255) / 255.0
+    float4(60, 120, 148, 255) / 255.0,
+    float4(120, 174, 186, 255) / 255.0,
+    float4(228, 238, 240, 255) / 255.0
 };
 constant float u_colorsCount = 3.0;
 constant float u_radius = 0.65;
@@ -497,10 +529,12 @@ fragment half4 staticRadialGradientFragment(
   float2 uv = 2. * v_objectUV;
   float2 grainUV = uv * 1000.;
 
-  float2 center = float2(0.);
-  float angleRad = -(u_focalAngle + 90.) * PI / 180. + 0.52 * seconds;
-  float2 focalPoint = float2(cos(angleRad), sin(angleRad)) * u_focalDistance;
-  float radius = u_radius;
+  float2 center = 0.055 * organicDelta2D(seconds * 0.52, 9.1);
+  float angleRad = -(u_focalAngle + 90.) * PI / 180.
+                 + 0.22 * seconds + 1.45 * organicDelta(seconds * 0.58, 3.4);
+  float focalDist = u_focalDistance * (1.0 + 0.12 * organicDelta(seconds * 0.47, 7.2));
+  float2 focalPoint = center + float2(cos(angleRad), sin(angleRad)) * focalDist;
+  float radius = u_radius * (1.0 + 0.04 * organicDelta(seconds * 0.39, 11.8));
 
   float2 c_to_uv = uv - center;
   float2 f_to_uv = uv - focalPoint;
@@ -510,7 +544,7 @@ fragment half4 staticRadialGradientFragment(
   float fragAngle = atan2(c_to_uv.y, c_to_uv.x);
   float angleDiff = fract((fragAngle - angleRad + PI) / TWO_PI) * TWO_PI - PI;
 
-  float halfAngle = acos(clamp(radius / max(u_focalDistance, 1e-4), 0.0, 1.0));
+  float halfAngle = acos(clamp(radius / max(focalDist, 1e-4), 0.0, 1.0));
   float e0 = 0.6 * PI, e1 = halfAngle;
   float lo = min(e0, e1), hi = max(e0, e1);
   float s  = smoothstep(lo, hi, abs(angleDiff));
@@ -618,8 +652,8 @@ constant float u_rotation = 0.0;
 constant float u_offsetX = 0.0;
 constant float u_offsetY = 0.0;
 constant float u_pxSize = 2.0;
-constant float4 u_colorBack = float4(0, 0, 0, 255) / 255.0;
-constant float4 u_colorFront = float4(0, 178, 255, 255) / 255.0;
+constant float4 u_colorBack = float4(10, 14, 18, 255) / 255.0;
+constant float4 u_colorFront = float4(90, 143, 168, 255) / 255.0;
 constant float u_shape = 1.0; // Paper simplex pattern fills the entire view.
 constant float u_type = 3.0;
 
@@ -1137,10 +1171,9 @@ float3 voronoiShape(texture2d<float> u_noiseTexture, float2 uv, float time) {
       float2 tileOffset = float2(float(x), float(y));
       float2 rand = randomGB(u_noiseTexture, i_uv + tileOffset);
       float2 cellCenter = float2(.5 + 1e-4);
-      cellCenter += spreading * cos(time + TWO_PI * rand);
-      cellCenter -= .5;
-      cellCenter = rotate(cellCenter, randomR(u_noiseTexture, float2(rand.x, rand.y)) + .1 * time);
-      cellCenter += .5;
+      float cellSeed = rand.x * 19.7 + rand.y * 37.3;
+      float2 wander = organicDrift2D(time * 0.55 + cellSeed, cellSeed * 0.37);
+      cellCenter += spreading * 1.15 * wander;
       float dist = length(tileOffset + cellCenter - f_uv);
       if (dist < minDist) {
         minDist = dist;
@@ -1222,9 +1255,9 @@ namespace dotGrid {
 constant float4 u_colorBack = float4(0, 0, 0, 255) / 255.0;
 constant float4 u_colorFill = float4(255, 255, 255, 255) / 255.0;
 constant float4 u_colorStroke = float4(255, 170, 0, 255) / 255.0;
-constant float u_dotSize = 1.5;
-constant float u_gapX = 24.0;
-constant float u_gapY = 24.0;
+constant float u_dotSize = 3.6;
+constant float u_gapX = 20.0;
+constant float u_gapY = 20.0;
 constant float u_strokeWidth = 0.0;
 constant float u_sizeRange = 0.0;
 constant float u_opacityRange = 0.0;
@@ -1262,9 +1295,13 @@ fragment half4 dotGridFragment(
   float2 p = (grid - center) * float2(u_gapX, u_gapY);
 
   float baseSize = u_dotSize * (1. - sizeRandomizer * u_sizeRange);
-  // A diagonal pulse travels through the grid without moving the dot centers.
-  float phase = dot(grid_idx, float2(0.43, 0.32));
-  baseSize *= 1.0 + 0.38 * (sin(phase - 1.7 * seconds) - sin(phase));
+  // Organic 2D noise field drifting across the grid so dots visibly swell, dim, and glow.
+  float isLive = smoothstep(0.0, 0.001, abs(seconds));
+  float2 windA = float2(seconds * 0.32, -seconds * 0.21) + 0.85 * organicDrift2D(seconds * 0.52, 2.1);
+  float2 windB = float2(-seconds * 0.19, seconds * 0.28) + 0.65 * organicDrift2D(seconds * 0.41, 8.3);
+  float field = 0.62 * snoise(grid_idx * 0.115 + windA) + 0.38 * snoise(grid_idx * 0.22 + windB);
+  float energy = clamp(0.5 + 0.55 * field, 0.0, 1.0);
+  baseSize *= mix(1.0, mix(0.26, 1.85, energy), isLive);
   float strokeWidth = u_strokeWidth * (1. - sizeRandomizer * u_sizeRange);
 
   float dist;
@@ -1294,15 +1331,19 @@ fragment half4 dotGridFragment(
   float stroke = shapeOuter - shapeInner;
 
   float dotOpacity = clamp(1. - opacity_randomizer * u_opacityRange, 0., 1.);
+  dotOpacity *= mix(1.0, mix(0.22, 1.0, energy), isLive);
   stroke *= dotOpacity;
   shapeInner *= dotOpacity;
 
   stroke *= u_colorStroke.a;
   shapeInner *= u_colorFill.a;
 
+  float3 dotTint = mix(u_colorFill.rgb, mix(float3(0.62, 0.68, 0.80), float3(1.0, 0.86, 0.60), smoothstep(0.45, 0.92, energy)), isLive);
+  float halo = exp(-dist * dist / max(baseSize * baseSize * 3.2, 1.0)) * smoothstep(0.58, 0.96, energy) * 0.28 * isLive;
+
   float3 color = float3(0.);
   color += stroke * u_colorStroke.rgb;
-  color += shapeInner * u_colorFill.rgb;
+  color += shapeInner * dotTint + halo * float3(1.0, 0.78, 0.45);
   color += (1. - shapeInner - stroke) * u_colorBack.rgb * u_colorBack.a;
 
   float opacity = 0.;
@@ -1316,10 +1357,10 @@ fragment half4 dotGridFragment(
 // warp.ts
 namespace warp {
 constant float4 u_colors[] = {
-    float4(18, 18, 18, 255) / 255.0,
-    float4(148, 112, 255, 255) / 255.0,
-    float4(18, 18, 18, 255) / 255.0,
-    float4(136, 56, 255, 255) / 255.0
+    float4(15, 23, 21, 255) / 255.0,
+    float4(76, 122, 111, 255) / 255.0,
+    float4(22, 34, 31, 255) / 255.0,
+    float4(47, 90, 84, 255) / 255.0
 };
 constant float u_colorsCount = 4.0;
 constant float u_proportion = 0.45;
@@ -1439,7 +1480,7 @@ fragment half4 spiralFragment(
 
   float2 uv = 2. * v_patternUV;
 
-  float t = u_time;
+  float t = u_time * 0.72 + 1.15 * organicDelta(seconds * 0.62, 5.1);
   float r = max(length(uv), 1e-6);
   float density = clamp(u_density, 0., 1.);
   float l = pow(r, density);
@@ -1447,7 +1488,7 @@ fragment half4 spiralFragment(
   float angleNormalised = angle / TWO_PI;
 
   if (u_noise > 0.) {
-    angleNormalised += .125 * u_noise * snoise(16. * pow(u_noiseFrequency, 3.) * uv);
+    angleNormalised += .125 * u_noise * snoise(16. * pow(u_noiseFrequency, 3.) * uv + 0.22 * organicDelta2D(seconds * 0.48, 2.3));
   }
 
   float offset = l + angleNormalised;
@@ -1569,7 +1610,7 @@ fragment half4 swirlFragment(
   float l = length(shape_uv);
   l = max(1e-4, l);
 
-  float t = u_time;
+  float t = u_time * 0.85 + 0.55 * organicDelta(seconds * 0.52, 8.4);
 
   float angle = ceil(u_bandCount) * atan2(shape_uv.y, shape_uv.x) + t;
   float angle_norm = angle / TWO_PI;
@@ -1582,7 +1623,7 @@ fragment half4 swirlFragment(
   float shape = fract(offset);
   shape = 1. - abs(2. * shape - 1.);
   if (u_noise > 0.) {
-    shape += u_noise * snoise(15. * pow(u_noiseFrequency, 2.) * shape_uv);
+    shape += u_noise * snoise(15. * pow(u_noiseFrequency, 2.) * shape_uv + 0.24 * organicDelta2D(seconds * 0.44, 4.1));
   }
 
   float midPow = pow(l, twist);
@@ -1659,7 +1700,12 @@ fragment half4 wavesFragment(
 
   float2 shape_uv = v_patternUV;
   shape_uv *= 4.;
-  shape_uv.x -= 0.48 * seconds;
+  float isLive = smoothstep(0.0, 0.001, abs(seconds));
+  float2 waveDrift = float2(seconds * 0.22, seconds * 0.07) + 0.48 * organicDrift2D(seconds * 0.48, 3.7);
+  float n1 = snoise(shape_uv * float2(0.26, 0.34) + waveDrift);
+  float n2 = snoise(shape_uv * float2(0.58, 0.22) - waveDrift * 0.63);
+  shape_uv.x -= (0.24 * seconds + 0.58 * n1) * isLive;
+  shape_uv.y += 0.32 * n2 * isLive;
 
   float wave = .5 * cos(shape_uv.x * u_frequency * TWO_PI);
   float zigzag = 2. * abs(fract(shape_uv.x * u_frequency) - .5);
@@ -1669,7 +1715,7 @@ fragment half4 wavesFragment(
   float offset = mix(zigzag, wave, smoothstep(0., 1., u_shape));
   offset = mix(offset, irregular, smoothstep(1., 2., u_shape));
   offset = mix(offset, irregular2, smoothstep(2., 3., u_shape));
-  offset *= 2. * u_amplitude;
+  offset *= 2. * u_amplitude * (1.0 + 0.28 * n1 * isLive);
 
   float spacing = (.001 + u_spacing);
   float shape = .5 + .5 * sin((shape_uv.y + offset) * PI / spacing);
@@ -1696,9 +1742,9 @@ fragment half4 wavesFragment(
 
 // neuro-noise.ts
 namespace neuroNoise {
-constant float4 u_colorFront = float4(255, 255, 255, 255) / 255.0;
-constant float4 u_colorMid = float4(71, 166, 255, 255) / 255.0;
-constant float4 u_colorBack = float4(0, 0, 0, 255) / 255.0;
+constant float4 u_colorFront = float4(230, 240, 245, 255) / 255.0;
+constant float4 u_colorMid = float4(106, 155, 181, 255) / 255.0;
+constant float4 u_colorBack = float4(9, 14, 20, 255) / 255.0;
 constant float u_brightness = 0.05;
 constant float u_contrast = 0.3;
 
@@ -1879,7 +1925,7 @@ fragment half4 perlinNoiseFragment(
     constant float2 &u_resolution [[buffer(1)]]
 ) {
   using namespace perlinNoise;
-  float u_time = seconds * 0.2;
+  float u_time = seconds * 0.55;
   float2 gl_FragCoord = float2(in.position.x, u_resolution.y - in.position.y);
   float2 centered = (in.uv - 0.5) * float2(1.0, -1.0);
   float2 v_patternUV = patternUV(centered, u_resolution, 0.8);
@@ -1923,11 +1969,11 @@ fragment half4 perlinNoiseFragment(
 // simplex-noise.ts
 namespace simplexNoise {
 constant float4 u_colors[] = {
-    float4(68, 73, 207, 255) / 255.0,
-    float4(255, 209, 224, 255) / 255.0,
-    float4(249, 68, 70, 255) / 255.0,
-    float4(255, 211, 107, 255) / 255.0,
-    float4(255, 255, 255, 255) / 255.0
+    float4(92, 122, 130, 255) / 255.0,
+    float4(214, 224, 218, 255) / 255.0,
+    float4(168, 191, 169, 255) / 255.0,
+    float4(229, 217, 195, 255) / 255.0,
+    float4(246, 244, 238, 255) / 255.0
 };
 constant float u_colorsCount = 5.0;
 constant float u_stepsPerColor = 2.0;
@@ -2546,7 +2592,7 @@ fragment half4 colorPanelsFragment(
   float2 uv = v_objectUV;
   uv *= 1.25;
 
-  float t = .02 * u_time;
+  float t = .048 * u_time + 0.032 * organicDelta(seconds * 0.45, 7.2);
   t = fract(t);
   bool reverseTime = (t < 0.5);
 
@@ -2884,23 +2930,41 @@ fragment half4 godRaysFragment(
   return half4(half3(color), half(opacity));
 }
 
-// Paper gallery image filters and diamond logo animations. Use the same image
-// scale as the gallery, cropping the photograph to fill portrait backgrounds.
+// Paper gallery image filters and diamond logo animations.
 constexpr sampler imageSampler(coord::normalized, address::clamp_to_edge, filter::linear, mip_filter::linear);
 
-static float2 photoUV(float2 centered, float2 resolution, float scale) {
-  constexpr float aspect = 1500.0 / 1124.0;
-  float2 box = float2(aspect, 1.0) * max(resolution.x / aspect, resolution.y);
-  return centered * resolution / (scale * box) * float2(1., -1.) + .5;
+static float photoAspect(texture2d<float> image) {
+  return float(image.get_width()) / float(image.get_height());
 }
 
-// Bend the photograph at the sampling step so paper, glass and print grids stay fixed.
-// Anchoring the bottom and both sides keeps the edges inside the original image.
-static float2 flowerUV(float2 uv, float seconds) {
-  float sway = 0.048 * sin(1.07 * seconds) + 0.018 * sin(1.73 * seconds + 3.0 * uv.x) * sin(0.7 * seconds);
-  float weight = 4.0 * uv.x * (1.0 - uv.x) * (1.0 - uv.y);
-  uv.x += sway * saturate(weight);
-  return uv;
+static float photoPortraitWeight(float2 resolution) {
+  return 1. - smoothstep(.5, .85, resolution.x / resolution.y);
+}
+
+static float2 photoUV(float2 centered, float2 resolution, float aspect, float portraitCenterX = .5) {
+  float2 box = float2(aspect, 1.0) * max(resolution.x / aspect, resolution.y);
+  float2 visible = resolution / box;
+  float maxPan = .5 * max(1. - visible.x, 0.);
+  float pan = clamp((portraitCenterX - .5) * photoPortraitWeight(resolution), -maxPan, maxPan);
+  return centered * visible * float2(1., -1.) + float2(.5 + pan, .5);
+}
+
+static float photoPeripheralLight(float y) {
+  return 1. - smoothstep(.16, .38, y) + smoothstep(.69, .9, y);
+}
+
+static float photoControlArea(float y) {
+  float statusArea = 1. - smoothstep(.10, .32, y);
+  float timerArea = smoothstep(.22, .38, y) * (1. - smoothstep(.69, .85, y));
+  return max(statusArea, timerArea);
+}
+
+static float photoEdgeGleam(float2 uv, float seconds) {
+  float edge = smoothstep(.56, 1., abs(uv.x * 2. - 1.));
+  float2 drift = 0.35 * organicDelta2D(seconds * 0.48, 3.7);
+  float n = snoise(uv * float2(2.2, 3.1) + drift + float2(0., 0.14 * seconds));
+  float sheen = .5 + .5 * clamp(n * 1.15 + 0.25 * organicWave(seconds * 0.62, 1.9), -1., 1.);
+  return edge * photoPeripheralLight(uv.y) * sheen;
 }
 
 static float paperRadians(float degrees) {
@@ -2910,12 +2974,11 @@ static float paperRadians(float degrees) {
 // paper-texture.ts
 namespace paperTexture {
 constant bool u_isImage = true;
-constant float u_imageAspectRatio = 1.3345195729537367;
 constant float4 u_colorBack = float4(211, 210, 171, 255) / 255.0;
 constant float4 u_colorPaper = float4(255, 255, 255, 255) / 255.0;
 constant float4 u_colorShadow = float4(204, 204, 204, 255) / 255.0;
 constant float u_blending = 1.0;
-constant float u_distortion = 0.75;
+constant float u_distortion = 0.32;
 constant bool u_clip = false;
 constant float u_angle = 300.0;
 constant float u_seed = 4.0;
@@ -2924,7 +2987,7 @@ constant float u_roughnessSize = 0.5;
 constant float u_roughnessRows = 0.0;
 constant float u_fiber = 0.4;
 constant float u_fiberSize = 0.5;
-constant float u_folds = 0.5;
+constant float u_folds = 0.11;
 constant float u_foldSizeX = 1.0;
 constant float u_foldSizeY = 1.0;
 constant float u_foldOffsetX = 0.0;
@@ -3250,10 +3313,11 @@ fragment half4 paperTextureFragment(
     texture2d<float> u_image [[texture(1)]]
 ) {
   using namespace paperTexture;
+  float imageAspect = photoAspect(u_image);
   float2 centered = (in.uv - 0.5) * float2(1.0, -1.0);
-  float2 v_imageUV = photoUV(centered, u_resolution, 1.05);
+  float2 v_imageUV = photoUV(centered, u_resolution, imageAspect, .84);
 
-  float2 patternUV = (v_imageUV - .5) * float2(u_imageAspectRatio, 1.);
+  float2 patternUV = (v_imageUV - .5) * float2(imageAspect, 1.);
   float basePixel = max(length(dfdx(patternUV)), length(dfdy(patternUV)));
   float2 baseFwidth = fwidth(patternUV);
 
@@ -3266,11 +3330,12 @@ fragment half4 paperTextureFragment(
   float fiber = 0.;
   float drops = 0.;
 
-  float grazing = 0.7;
-  float lightRad = paperRadians(u_angle);
+  float grazing = 0.7 + 0.10 * organicDelta(seconds * 0.38, 5.2);
+  float lightRad = paperRadians(u_angle) + 0.34 * organicDelta(seconds * 0.44, 3.1);
   float2 lightDir = float2(sin(lightRad), -cos(lightRad));
   float foldAngleInSector = paperMod(u_angle, 90.);
-  float foldLightRad = paperRadians(u_angle - foldAngleInSector + mix(12., 78., foldAngleInSector / 90.));
+  float foldLightRad = paperRadians(u_angle - foldAngleInSector + mix(12., 78., foldAngleInSector / 90.))
+                     + 0.24 * organicDelta(seconds * 0.44, 3.1);
   float2 foldLightDir = float2(sin(foldLightRad), -cos(foldLightRad));
   float2 relief = float2(0.);
   float2 foldSlope = float2(0.);
@@ -3393,7 +3458,7 @@ fragment half4 paperTextureFragment(
 
   if (u_isImage) {
     float frame = getUvFrame(imageUV);
-    float4 image = u_image.sample(imageSampler, flowerUV(imageUV, seconds));
+    float4 image = u_image.sample(imageSampler, imageUV);
     image.rgb /= max(image.a, .0001);
     frame *= image.a;
 
@@ -3421,6 +3486,12 @@ fragment half4 paperTextureFragment(
 
   color *= mix(float3(1.), .5 * u_colorShadow.rgb, drops * shadowOpacity);
 
+  // Subtle dappled window light drifting across the paper stock.
+  float paperLive = smoothstep(0.0, 0.001, abs(seconds));
+  float2 sunDrift = float2(seconds * 0.09, -seconds * 0.06) + 0.42 * organicDrift2D(seconds * 0.35, 8.4);
+  float canopy = snoise(v_imageUV * float2(2.6, 3.2) + sunDrift);
+  color *= 1.0 + 0.055 * canopy * paperLive;
+
   color += backColor * (1. - opacity);
   opacity += backOpacity * (1. - opacity);
 
@@ -3432,18 +3503,16 @@ namespace flutedGlass {
 constant float4 u_colorBack = float4(0, 0, 0, 0) / 255.0;
 constant float4 u_colorShadow = float4(0, 0, 0, 255) / 255.0;
 constant float4 u_colorHighlight = float4(255, 255, 255, 255) / 255.0;
-constant float u_imageAspectRatio = 1.3345195729537367;
 constant float u_size = 0.5;
 constant float u_shadows = 0.25;
 constant float u_angle = 0.0;
 constant float u_stretch = 0.0;
 constant float u_shape = 1.0;
-constant float u_distortion = 0.2;
+constant float u_distortion = 0.07;
 constant float u_highlights = 0.1;
 constant float u_distortionShape = 1.0;
 constant float u_shift = 0.0;
 constant float u_blur = 0.0;
-constant float u_edges = 0.25;
 constant float u_marginLeft = 0.0;
 constant float u_marginRight = 0.0;
 constant float u_marginTop = 0.0;
@@ -3534,10 +3603,11 @@ fragment half4 flutedGlassFragment(
     texture2d<float> u_image [[texture(1)]]
 ) {
   using namespace flutedGlass;
+  float imageAspect = photoAspect(u_image);
   float u_pixelRatio = u_resolution.x / 400.0;
   float2 gl_FragCoord = float2(in.position.x, u_resolution.y - in.position.y);
   float2 centered = (in.uv - 0.5) * float2(1.0, -1.0);
-  float2 v_imageUV = photoUV(centered, u_resolution, 1.05);
+  float2 v_imageUV = photoUV(centered, u_resolution, imageAspect, .72);
 
   float patternRotation = -u_angle * PI / 180.;
   float patternSize = u_size <= 1. ? mix(200., 5., u_size) : 5. / u_size;
@@ -3561,10 +3631,10 @@ fragment half4 flutedGlassFragment(
 
   uv -= .5;
   uv *= patternSize;
-  uv = rotateAspect(uv, patternRotation, u_imageAspectRatio);
+  uv = rotateAspect(uv, patternRotation, imageAspect);
 
   float curve = 0.;
-  float patternY = uv.y / u_imageAspectRatio;
+  float patternY = uv.y / imageAspect;
   if (u_shape > 4.5) {
     // pattern
     curve = .5 + .5 * sin(.5 * PI * uv.x) * cos(.5 * PI * patternY);
@@ -3678,26 +3748,25 @@ fragment half4 flutedGlassFragment(
   shadows *= pow(u_shadows, 2.);
   shadows = clamp(shadows, 0., 1.);
 
-  distortion *= 3. * u_distortion;
-  frameFade *= u_distortion;
+  float glassDistortion = u_distortion * (1.0 + 0.18 * organicDelta(seconds * 0.48, 2.7));
+  distortion *= 3. * glassDistortion;
+  frameFade *= glassDistortion;
 
   fractOrigUV.x += distortion;
-  floorOrigUV = rotateAspect(floorOrigUV, -patternRotation, u_imageAspectRatio);
-  fractOrigUV = rotateAspect(fractOrigUV, -patternRotation, u_imageAspectRatio);
+  floorOrigUV = rotateAspect(floorOrigUV, -patternRotation, imageAspect);
+  fractOrigUV = rotateAspect(fractOrigUV, -patternRotation, imageAspect);
 
   uv = (floorOrigUV + fractOrigUV) / patternSize;
   uv += pow(maskStroke, 4.);
 
   uv += float2(.5);
+  // Slowly drift the refracted image behind stationary glass ribs.
+  float2 glassShift = 0.020 * organicDelta2D(seconds * 0.56, 6.4);
+  uv = clamp(uv + glassShift, float2(0.001), float2(0.999));
 
   uv = mix(v_imageUV, uv, smoothstep(0., .7, mask));
   float blur = mix(0., 50., u_blur);
   blur = mix(0., blur, smoothstep(.5, 1., mask));
-
-  float edgeDistortion = mix(.0, .04, u_edges);
-  edgeDistortion += .06 * frameFade * u_edges;
-  edgeDistortion *= mask;
-  float frame = getUvFrame(uv, edgeDistortion);
 
   float stretch = 1. - smoothstep(0., .5, xNonSmooth) * smoothstep(1., 1. - .5, xNonSmooth);
   stretch = pow(stretch, 2.);
@@ -3705,7 +3774,7 @@ fragment half4 flutedGlassFragment(
   stretch *= getUvFrame(uv, .1 + .05 * mask * frameFade);
   uv.y = mix(uv.y, .5, u_stretch * stretch);
 
-  float4 image = getBlur(u_image, flowerUV(uv, seconds), 1. / u_resolution / u_pixelRatio, float2(0., 1.), blur);
+  float4 image = getBlur(u_image, uv, 1. / u_resolution / u_pixelRatio, float2(0., 1.), blur);
   float4 backColor = u_colorBack;
   backColor.rgb *= backColor.a;
   float4 highlightColor = u_colorHighlight;
@@ -3722,8 +3791,11 @@ fragment half4 flutedGlassFragment(
   color = clamp(color, float3(0.), float3(1.));
   opacity = clamp(opacity, 0., 1.);
 
-  color += image.rgb * (1. - opacity) * frame;
-  opacity += image.a * (1. - opacity) * frame;
+  color += image.rgb * (1. - opacity);
+  opacity += image.a * (1. - opacity);
+
+  float gleam = photoEdgeGleam(in.uv, seconds) * highlights;
+  color += gleam * float3(.12, .16, .21) * (1. - color);
 
   color += backColor.rgb * (1. - opacity);
   opacity += backColor.a * (1. - opacity);
@@ -3750,26 +3822,6 @@ fragment half4 flutedGlassFragment(
 // water.ts
 namespace water {
 constant float4 u_colorBack = float4(224, 242, 255, 255) / 255.0;
-constant float4 u_colorHighlight = float4(255, 255, 255, 255) / 255.0;
-constant float u_imageAspectRatio = 1.3345195729537367;
-constant float u_size = 1.0;
-constant float u_highlights = 0.07;
-constant float u_layering = 0.5;
-constant float u_edges = 0.8;
-constant float u_caustic = 0.1;
-constant float u_waves = 0.3;
-
-float getUvFrame(float2 uv) {
-  float aax = 2. * fwidth(uv.x);
-  float aay = 2. * fwidth(uv.y);
-
-  float left   = smoothstep(0., aax, uv.x);
-  float right = 1.0 - smoothstep(1. - aax, 1., uv.x);
-  float bottom = smoothstep(0., aay, uv.y);
-  float top = 1.0 - smoothstep(1. - aay, 1., uv.y);
-
-  return left * right * bottom * top;
-}
 
 float2x2 rotate2D(float r) {
   return float2x2(cos(r), sin(r), -sin(r), cos(r));
@@ -3799,74 +3851,46 @@ fragment half4 waterFragment(
     texture2d<float> u_image [[texture(1)]]
 ) {
   using namespace water;
-  float u_time = seconds * 1.0 + 0.0;
+  float imageAspect = photoAspect(u_image);
   float2 centered = (in.uv - 0.5) * float2(1.0, -1.0);
-  float2 v_imageUV = photoUV(centered, u_resolution, 1.05);
+  float2 imageUV = photoUV(centered, u_resolution, imageAspect, .68);
+  float controlArea = photoControlArea(in.uv.y);
+  float2 imageSize = float2(u_image.get_width(), u_image.get_height());
+  float2 texel = imageUV * imageSize;
+  float footprint = max(length(dfdx(texel)), length(dfdy(texel)));
+  // Preserve the filtering required by the viewport and set a floor for remaining detail.
+  float naturalLevel = log2(max(1., footprint));
+  float detailLevel = mix(1.45, 2.65, controlArea) + log2(imageSize.y / 1080.);
+  // Organic water refraction and drifting caustics. Keep the timer control band calmer.
+  float waterLive = smoothstep(0.0, 0.001, abs(seconds));
+  float2 waterFlow = 0.55 * organicDelta2D(seconds * 0.42, 4.9);
+  float2 field = (imageUV - .5) * float2(imageAspect, 1.) * 10. + waterFlow;
+  float caustic = getCausticNoise(field, .38 * seconds + 0.45 * organicDelta(seconds * 0.52, 2.1), 1.7);
+  float2 rippleGrad = float2(
+      snoise(field * 0.36 + float2(seconds * 0.16, -seconds * 0.11)),
+      snoise(field * 0.36 + float2(-seconds * 0.12, seconds * 0.18) + float2(7.3, 2.9))
+  );
+  float2 refractedUV = clamp(
+      imageUV + rippleGrad * mix(0.0085, 0.0025, controlArea) * waterLive,
+      float2(0.001), float2(0.999)
+  );
+  float4 image = u_image.sample(imageSampler, refractedUV, level(max(naturalLevel, detailLevel)));
+  float3 color = u_colorBack.rgb * (1. - image.a) + image.rgb;
+  float luminance = dot(color, float3(.2126, .7152, .0722));
+  color = mix(color, float3(luminance), mix(.08, .25, controlArea));
+  color = mix(color, float3(.49, .65, .64), .10 * controlArea);
 
-  float2 imageUV = v_imageUV;
-  float2 patternUV = v_imageUV - .5;
-  patternUV = (patternUV * float2(u_imageAspectRatio, 1.));
-  patternUV /= (.01 + .09 * u_size);
-
-  float t = u_time;
-
-  float wavesNoise = snoise((.3 + .1 * sin(t)) * .1 * patternUV + float2(0., .4 * t));
-
-  float causticNoise = getCausticNoise(patternUV + u_waves * float2(1., -1.) * wavesNoise, 2. * t, 1.5);
-
-  if (u_layering > 0.) {
-    causticNoise += u_layering * getCausticNoise(patternUV + 2. * u_waves * float2(1., -1.) * wavesNoise, 1.5 * t, 2.);
-  }
-  causticNoise = causticNoise * causticNoise;
-
-  float edgesDistortion = smoothstep(0., .1, imageUV.x);
-  edgesDistortion *= smoothstep(0., .1, imageUV.y);
-  edgesDistortion *= (smoothstep(1., 1.1, imageUV.x) + (1.0 - smoothstep(.8, .95, imageUV.x)));
-  edgesDistortion *= (1.0 - smoothstep(.9, 1., imageUV.y));
-  edgesDistortion = mix(edgesDistortion, 1., u_edges);
-
-  float causticNoiseDistortion = .02 * causticNoise * edgesDistortion;
-
-  float wavesDistortion = .1 * u_waves * wavesNoise;
-
-  imageUV += float2(wavesDistortion, -wavesDistortion);
-  imageUV += (u_caustic * causticNoiseDistortion);
-
-  float frame = getUvFrame(imageUV);
-
-  float4 image = u_image.sample(imageSampler, imageUV);
-  float4 backColor = u_colorBack;
-  backColor.rgb *= backColor.a;
-
-  float3 color = backColor.rgb * (1. - image.a * frame) + image.rgb * frame;
-  float opacity = backColor.a + image.a * frame;
-
-  float hightlight = .025 * u_highlights * causticNoise;
-  hightlight *= u_colorHighlight.a;
-  color = mix(color, u_colorHighlight.rgb, .05 * u_highlights * causticNoise * u_colorHighlight.a);
-  opacity += hightlight;
-
-  color += hightlight * (.5 + .5 * wavesNoise);
-  opacity += hightlight * (.5 + .5 * wavesNoise);
-
-  opacity = clamp(opacity, 0., 1.);
-
-  return half4(half3(color), half(opacity));
+  float light = smoothstep(1.32, 2.04, caustic) * photoPeripheralLight(in.uv.y);
+  light *= 1. - .80 * controlArea;
+  color = mix(color, float3(1., .88, .66), .26 * light);
+  return half4(half3(color), 1.);
 }
 
 // image-dithering.ts
 namespace imageDithering {
-constant float u_originX = 0.5;
-constant float u_originY = 0.5;
-constant float u_fit = 2.0;
-constant float u_scale = 1.05;
-constant float u_rotation = 0.0;
-constant float u_offsetX = 0.0;
-constant float u_offsetY = 0.0;
-constant float4 u_colorFront = float4(148, 255, 175, 255) / 255.0;
-constant float4 u_colorBack = float4(0, 12, 56, 255) / 255.0;
-constant float4 u_colorHighlight = float4(234, 255, 148, 255) / 255.0;
-constant float u_imageAspectRatio = 1.3345195729537367;
+constant float4 u_colorFront = float4(155, 184, 157, 255) / 255.0;
+constant float4 u_colorBack = float4(13, 25, 27, 255) / 255.0;
+constant float4 u_colorHighlight = float4(223, 230, 211, 255) / 255.0;
 constant float u_type = 4.0;
 constant float u_pxSize = 2.0;
 constant bool u_originalColors = false;
@@ -3890,38 +3914,6 @@ float getUvFrame(float2 uv, float2 pad) {
   return left * right * bottom * top;
 }
 
-float2 getImageUV(float2 u_resolution, float2 uv) {
-  float2 boxOrigin = float2(.5 - u_originX, u_originY - .5);
-  float r = u_rotation * PI / 180.;
-  float2x2 graphicRotation = float2x2(cos(r), sin(r), -sin(r), cos(r));
-  float2 graphicOffset = float2(-u_offsetX, u_offsetY);
-
-  float2 imageBoxSize;
-  if (u_fit == 1.) { // contain
-    imageBoxSize.x = min(u_resolution.x / u_imageAspectRatio, u_resolution.y) * u_imageAspectRatio;
-  } else if (u_fit == 2.) { // cover
-    imageBoxSize.x = max(u_resolution.x / u_imageAspectRatio, u_resolution.y) * u_imageAspectRatio;
-  } else {
-    imageBoxSize.x = min(10.0, 10.0 / u_imageAspectRatio * u_imageAspectRatio);
-  }
-  imageBoxSize.y = imageBoxSize.x / u_imageAspectRatio;
-  float2 imageBoxScale = u_resolution.xy / imageBoxSize;
-
-  float2 imageUV = uv;
-  imageUV *= imageBoxScale;
-  imageUV += boxOrigin * (imageBoxScale - 1.);
-  imageUV += graphicOffset;
-  imageUV /= u_scale;
-  imageUV.x *= u_imageAspectRatio;
-  imageUV = graphicRotation * imageUV;
-  imageUV.x /= u_imageAspectRatio;
-
-  imageUV += .5;
-  imageUV.y = 1. - imageUV.y;
-
-  return imageUV;
-}
-
 } // namespace imageDithering
 
 fragment half4 imageDitheringFragment(
@@ -3931,6 +3923,7 @@ fragment half4 imageDitheringFragment(
     texture2d<float> u_image [[texture(1)]]
 ) {
   using namespace imageDithering;
+  float imageAspect = photoAspect(u_image);
   float u_pixelRatio = u_resolution.x / 400.0;
   float2 gl_FragCoord = float2(in.position.x, u_resolution.y - in.position.y);
 
@@ -3940,9 +3933,9 @@ fragment half4 imageDitheringFragment(
   float2 canvasPixelizedUV = (floor(pxSizeUV) + .5) * pxSize;
   float2 normalizedUV = canvasPixelizedUV / u_resolution;
 
-  float2 imageUV = getImageUV(u_resolution, normalizedUV);
+  float2 imageUV = photoUV(normalizedUV, u_resolution, imageAspect);
   float2 ditheringNoiseUV = canvasPixelizedUV;
-  float4 image = sampleImage(u_image, flowerUV(imageUV, seconds));
+  float4 image = sampleImage(u_image, imageUV);
   float frame = getUvFrame(imageUV, pxSize / u_resolution);
 
   int type = int(floor(u_type));
@@ -3950,6 +3943,13 @@ fragment half4 imageDitheringFragment(
 
   float lum = dot(float3(.2126, .7152, .0722), image.rgb);
   lum = u_inverted ? (1. - lum) : lum;
+  lum = pow(lum, .68);
+  // Subtle dappled light breathing so Bayer stipples gently shimmer along tonal edges.
+  float ditherLive = smoothstep(0.0, 0.001, abs(seconds));
+  float2 lightFlow = float2(seconds * 0.14, -seconds * 0.10) + 0.55 * organicDrift2D(seconds * 0.42, 4.3);
+  float dappled = 0.65 * snoise(imageUV * float2(3.2, 3.8) + lightFlow)
+                + 0.35 * snoise(imageUV * float2(6.4, 5.1) - lightFlow * 0.7);
+  lum = clamp(lum + 0.085 * dappled * ditherLive, 0.0, 1.0);
 
   switch (type) {
     case 1: {
@@ -4009,7 +4009,6 @@ constant float4 u_colorFront = float4(43, 43, 43, 255) / 255.0;
 constant float4 u_colorBack = float4(242, 241, 232, 255) / 255.0;
 constant float u_radius = 1.25;
 constant float u_contrast = 0.4;
-constant float u_imageAspectRatio = 1.3345195729537367;
 constant float u_size = 0.5;
 constant float u_grainMixer = 0.2;
 constant float u_grainOverlay = 0.2;
@@ -4126,14 +4125,13 @@ float getLumAtPx(texture2d<float> u_image, float2 uv, float contrast) {
   return lum;
 }
 
-float getLumBall(texture2d<float> u_image, float2 p, float2 pad, float2 inCellOffset, float contrast, float baseR, float stepSize, float seconds, thread float4 &ballColor) {
+float getLumBall(texture2d<float> u_image, float2 p, float2 pad, float2 inCellOffset, float contrast, float baseR, float stepSize, float photoOffsetY, thread float4 &ballColor) {
   p += inCellOffset;
   float2 uv_i = floor(p);
   float2 uv_f = fract(p);
   float2 samplingUV = (uv_i + .5 - inCellOffset) * pad + float2(.5);
   float outOfFrame = getUvFrame(samplingUV, pad * stepSize);
-  samplingUV = flowerUV(samplingUV, seconds);
-
+  samplingUV.y += photoOffsetY;
   float lum = getLumAtPx(u_image, samplingUV, contrast);
   ballColor = u_image.sample(imageSampler, samplingUV);
   ballColor *= outOfFrame;
@@ -4165,8 +4163,16 @@ fragment half4 halftoneDotsFragment(
     texture2d<float> u_image [[texture(1)]]
 ) {
   using namespace halftoneDots;
+  float imageAspect = photoAspect(u_image);
   float2 centered = (in.uv - 0.5) * float2(1.0, -1.0);
-  float2 v_imageUV = photoUV(centered, u_resolution, 1.0);
+  float viewAspect = u_resolution.x / u_resolution.y;
+  float narrowPortrait = 1. - smoothstep(.435, .455, viewAspect);
+  // Leave a margin beside the raised wing when the phone crop becomes especially narrow.
+  float centeredOnCrane = min(.39, .135 + .5 * viewAspect / imageAspect);
+  float2 v_imageUV = photoUV(centered, u_resolution, imageAspect, mix(.39, centeredOnCrane, narrowPortrait));
+  // Lift the crane above the timer in portrait and keep its raised wing in phone landscape.
+  float phoneLandscape = smoothstep(1.45, 1.9, viewAspect);
+  float photoOffsetY = .052 * photoPortraitWeight(u_resolution) - .065 * phoneLandscape;
 
   float stepMultiplier = 1.;
   if (u_type == 0.) {
@@ -4183,7 +4189,7 @@ fragment half4 halftoneDotsFragment(
   }
   cellsPerSide /= stepMultiplier;
   float cellSizeY = 1. / cellsPerSide;
-  float2 pad = cellSizeY * float2(1. / u_imageAspectRatio, 1.);
+  float2 pad = cellSizeY * float2(1. / imageAspect, 1.);
   if (u_type == 1. && u_grid == 1.) {
     // gooey diagonal grid works differently
     pad *= .7;
@@ -4199,6 +4205,11 @@ fragment half4 halftoneDotsFragment(
     contrast = mix(.1, 4., pow(u_contrast, 2.));
     baseRadius = 2. * pow(.5 * u_radius, .3);
   }
+  float halftoneLive = smoothstep(0.0, 0.001, abs(seconds));
+  float2 breezeFlow = float2(seconds * 0.15, -seconds * 0.11) + 0.52 * organicDrift2D(seconds * 0.44, 5.7);
+  float breeze = 0.65 * snoise(v_imageUV * float2(2.8, 3.4) + breezeFlow)
+               + 0.35 * snoise(v_imageUV * float2(5.5, 4.7) - breezeFlow * 0.65);
+  baseRadius *= 1.0 + 0.14 * breeze * halftoneLive;
 
   float totalShape = 0.;
   float3 totalColor = float3(0.);
@@ -4231,7 +4242,7 @@ fragment half4 halftoneDotsFragment(
         }
       }
 
-      shape = getLumBall(u_image, uv, pad, offset, contrast, baseRadius, stepSize, seconds, ballColor);
+      shape = getLumBall(u_image, uv, pad, offset, contrast, baseRadius, stepSize, photoOffsetY, ballColor);
       totalColor   += ballColor.rgb * shape;
       totalShape   += shape;
       totalOpacity += shape;
@@ -4257,7 +4268,7 @@ fragment half4 halftoneDotsFragment(
   }
 
   float grainDensity = u_grainSize <= 1. ? mix(2000., 200., u_grainSize) : 200. / (u_grainSize * u_grainSize);
-  float2 grainSize = grainDensity * float2(1., 1. / u_imageAspectRatio);
+  float2 grainSize = grainDensity * float2(1., 1. / imageAspect);
   float2 grainUV = v_imageUV - .5;
   grainUV *= grainSize;
   grainUV += .5;
@@ -4312,7 +4323,6 @@ fragment half4 halftoneDotsFragment(
 
 // halftone-cmyk.ts
 namespace halftoneCmyk {
-constant float u_imageAspectRatio = 1.3345195729537367;
 constant float4 u_colorBack = float4(251, 250, 245, 255) / 255.0;
 constant float4 u_colorC = float4(0, 180, 255, 255) / 255.0;
 constant float4 u_colorM = float4(252, 81, 159, 255) / 255.0;
@@ -4428,9 +4438,9 @@ float2 cellCenterPos(texture2d<float> u_noiseTexture, float2 uv, float2 cellOffs
   return cellCenter + (randomRG(u_noiseTexture, cellCenter + channelIdx * 50.) - .5) * u_gridNoise;
 }
 
-float2 gridToImageUV(float2 cellCenter, float cosA, float sinA, float shift, float2 pad, float seconds) {
+float2 gridToImageUV(float2 cellCenter, float cosA, float sinA, float shift, float2 pad) {
   float2 uvGrid = float2x2(cosA, -sinA, sinA, cosA) * (cellCenter - shift);
-  return flowerUV(uvGrid * pad + 0.5, seconds);
+  return uvGrid * pad + 0.5;
 }
 
 void colorMask(float2 pos, float2 cellCenter, float rad, float transparency, float grain, float channelAddon, float channelgain, float generalComp, bool isJoined, thread float &outMask) {
@@ -4473,8 +4483,9 @@ fragment half4 halftoneCmykFragment(
     texture2d<float> u_image [[texture(1)]]
 ) {
   using namespace halftoneCmyk;
+  float imageAspect = photoAspect(u_image);
   float2 centered = (in.uv - 0.5) * float2(1.0, -1.0);
-  float2 v_imageUV = photoUV(centered, u_resolution, 1.0);
+  float2 v_imageUV = photoUV(centered, u_resolution, imageAspect);
 
   float2 uv = v_imageUV;
 
@@ -4483,19 +4494,22 @@ fragment half4 halftoneCmykFragment(
     cellsPerSide = 7. / u_size;
   }
   float cellSizeY = 1.0 / cellsPerSide;
-  float2 pad = cellSizeY * float2(1.0 / u_imageAspectRatio, 1.0);
+  float2 pad = cellSizeY * float2(1.0 / imageAspect, 1.0);
   float2 uvGrid = (uv - .5) / pad;
   float insideImageBox = getUvFrame(uv, pad);
 
   float generalComp = .1 * u_softness + .1 * u_gridNoise + .1 * (1. - step(0.5, u_type)) * (1.5 - u_softness);
 
-  float2 uvC = float2x2(cosC, sinC, -sinC, cosC) * uvGrid + shiftC;
-  float2 uvM = float2x2(cosM, sinM, -sinM, cosM) * uvGrid + shiftM;
-  float2 uvY = float2x2(cosY, sinY, -sinY, cosY) * uvGrid + shiftY;
+  float2 driftC = 0.22 * organicDelta2D(seconds * 0.52, 1.7);
+  float2 driftM = 0.22 * organicDelta2D(seconds * 0.47, 5.3);
+  float2 driftY = 0.22 * organicDelta2D(seconds * 0.58, 9.1);
+  float2 uvC = float2x2(cosC, sinC, -sinC, cosC) * uvGrid + shiftC + driftC;
+  float2 uvM = float2x2(cosM, sinM, -sinM, cosM) * uvGrid + shiftM + driftM;
+  float2 uvY = float2x2(cosY, sinY, -sinY, cosY) * uvGrid + shiftY + driftY;
   float2 uvK = float2x2(cosK, sinK, -sinK, cosK) * uvGrid + shiftK;
 
   float grainDensity = u_grainSize <= 1. ? mix(2000., 200., u_grainSize) : 200. / (u_grainSize * u_grainSize);
-  float2 grainSize = grainDensity * float2(1., 1. / u_imageAspectRatio);
+  float2 grainSize = grainDensity * float2(1., 1. / imageAspect);
   float2 grainUV = (v_imageUV - .5) * grainSize + .5;
   // shared by the grain mixer and the grain overlay, skip it when neither is on
   float3 noiseValues = float3(0.);
@@ -4515,25 +4529,25 @@ fragment half4 halftoneCmykFragment(
         float2 cellOffset = float2(float(dx), float(dy));
 
         float2 cellCenterC = cellCenterPos(u_noiseTexture, uvC, cellOffset, 0.);
-        float4 texC = sampleImage(u_image, gridToImageUV(cellCenterC, cosC, sinC, shiftC, pad, seconds));
+        float4 texC = sampleImage(u_image, gridToImageUV(cellCenterC, cosC, sinC, shiftC, pad));
         colorMask(uvC, cellCenterC, getCyan(texC), insideImageBox * texC.a, grain, u_floodC, u_gainC, generalComp, isJoined, outMask[0]);
 
         float2 cellCenterM = cellCenterPos(u_noiseTexture, uvM, cellOffset, 1.);
-        float4 texM = sampleImage(u_image, gridToImageUV(cellCenterM, cosM, sinM, shiftM, pad, seconds));
+        float4 texM = sampleImage(u_image, gridToImageUV(cellCenterM, cosM, sinM, shiftM, pad));
         colorMask(uvM, cellCenterM, getMagenta(texM), insideImageBox * texM.a, grain, u_floodM, u_gainM, generalComp, isJoined, outMask[1]);
 
         float2 cellCenterY = cellCenterPos(u_noiseTexture, uvY, cellOffset, 2.);
-        float4 texY = sampleImage(u_image, gridToImageUV(cellCenterY, cosY, sinY, shiftY, pad, seconds));
+        float4 texY = sampleImage(u_image, gridToImageUV(cellCenterY, cosY, sinY, shiftY, pad));
         colorMask(uvY, cellCenterY, getYellow(texY), insideImageBox * texY.a, grain, u_floodY, u_gainY, generalComp, isJoined, outMask[2]);
 
         float2 cellCenterK = cellCenterPos(u_noiseTexture, uvK, cellOffset, 3.);
-        float4 texK = sampleImage(u_image, gridToImageUV(cellCenterK, cosK, sinK, shiftK, pad, seconds));
+        float4 texK = sampleImage(u_image, gridToImageUV(cellCenterK, cosK, sinK, shiftK, pad));
         colorMask(uvK, cellCenterK, getBlack(texK), insideImageBox * texK.a, grain, u_floodK, u_gainK, generalComp, isJoined, outMask[3]);
       }
     }
   } else {
     // sharp: direct px color sampling
-    float4 tex = sampleImage(u_image, flowerUV(uv, seconds));
+    float4 tex = sampleImage(u_image, uv);
     tex.rgb = applyContrast(tex.rgb);
     insideImageBox *= tex.a;
     float4 cmykOriginal = RGBAtoCMYK(tex);
@@ -4601,18 +4615,33 @@ fragment half4 halftoneCmykFragment(
     opacity = clamp(opacity, 0., 1.);
   }
 
+  // Use the photograph as the paper stock and leave light, low-chroma areas largely unprinted.
+  float4 source = sampleImage(u_image, v_imageUV);
+  float3 stock = mix(u_colorBack.rgb, source.rgb, source.a);
+  float luminance = dot(stock, float3(.2126, .7152, .0722));
+  float chroma = max(max(stock.r, stock.g), stock.b) - min(min(stock.r, stock.g), stock.b);
+  float paper = smoothstep(.65, .86, luminance) * (1. - smoothstep(.07, .24, chroma));
+  float controlArea = photoControlArea(in.uv.y);
+  stock = mix(float3(luminance), stock, mix(.87, .72, controlArea));
+  stock = mix(stock, u_colorBack.rgb, .62 * paper);
+  float inkStrength = mix(.60, .30, controlArea) * mix(1., .06, paper);
+  color = mix(stock, color, inkStrength);
+  float cmykLive = smoothstep(0.0, 0.001, abs(seconds));
+  float2 printLightFlow = float2(seconds * 0.11, -seconds * 0.08) + 0.45 * organicDrift2D(seconds * 0.38, 6.2);
+  float printLight = snoise(v_imageUV * float2(2.4, 3.0) + printLightFlow);
+  color *= 1.0 + 0.045 * printLight * cmykLive;
+
   return half4(half3(color), half(opacity));
 }
 
 // lens-distortion.ts
 namespace lensDistortion {
-constant float u_imageAspectRatio = 1.3345195729537367;
-constant float u_spread = 0.6;
+constant float u_spread = 0.48;
 constant float u_bias = 1.0;
 constant float u_angle = 0.0;
 constant float u_perspective = 0.1;
 constant float u_count = 35.0;
-constant float u_dispersion = 1.0;
+constant float u_dispersion = 0.72;
 constant float u_dispersionShift = 0.0;
 constant float u_dispersionColor = 0.6;
 constant float u_focusCenter = 0.8;
@@ -4659,12 +4688,12 @@ float3 hueColor(float hue) {
   return rgb;
 }
 
-float boxInradius() {
-  return .5 * min(u_imageAspectRatio, 1.);
+float boxInradius(float imageAspect) {
+  return .5 * min(imageAspect, 1.);
 }
 
-float boxOutradius() {
-  return .5 * length(float2(u_imageAspectRatio, 1.));
+float boxOutradius(float imageAspect) {
+  return .5 * length(float2(imageAspect, 1.));
 }
 
 float spreadReach() {
@@ -4682,7 +4711,7 @@ float dispersionCurve(float t, float biasPow) {
   return u_bias < 0. ? 1. - curved : curved;
 }
 
-float2 getSpread(float2 fromCenter, float radius, float2 warpedUV, float edgeAA, float inradius, float outradius, float reach, thread float &outStrength) {
+float2 getSpread(float2 fromCenter, float radius, float2 warpedUV, float edgeAA, float inradius, float outradius, float reach, float imageAspect, thread float &outStrength) {
   float angleRad = paperRadians(u_angle);
   float2 uniformDir = float2(cos(angleRad), sin(angleRad));
 
@@ -4718,11 +4747,11 @@ float2 getSpread(float2 fromCenter, float radius, float2 warpedUV, float edgeAA,
     axis = float2x2(cs, -sn, sn, cs) * axis;
   }
 
-  axis.x /= u_imageAspectRatio;
+  axis.x /= imageAspect;
   return axis;
 }
 
-float2 lensWarp(float2 fromCenter, float radius, float inradius, thread float &bulgeFade) {
+float2 lensWarp(float2 fromCenter, float radius, float inradius, float imageAspect, thread float &bulgeFade) {
   bulgeFade = 1.;
   if (u_lensBulge == 0. && u_lensCircle <= 0.) return fromCenter;
   if (radius < 1e-5) return fromCenter;
@@ -4743,7 +4772,7 @@ float2 lensWarp(float2 fromCenter, float radius, float inradius, thread float &b
 
   if (u_lensCircle > 0.) {
     float2 dir = fromCenter / max(r, 1e-5);
-    float2 halfBox = float2(u_imageAspectRatio, 1.) * .5;
+    float2 halfBox = float2(imageAspect, 1.) * .5;
     float rBox = min(halfBox.x / max(abs(dir.x), 1e-4), halfBox.y / max(abs(dir.y), 1e-4));
     float band = inradius * mix(.03, .2, .5 * (u_lensBulge + 1.));
     float innerEdge = inradius - band;
@@ -4764,29 +4793,31 @@ fragment half4 lensDistortionFragment(
     texture2d<float> u_image [[texture(1)]]
 ) {
   using namespace lensDistortion;
+  float imageAspect = photoAspect(u_image);
   float2 centered = (in.uv - 0.5) * float2(1.0, -1.0);
-  float2 v_imageUV = photoUV(centered, u_resolution, 1.0);
+  float2 v_imageUV = photoUV(centered, u_resolution, imageAspect, .83);
 
   float2 uv = v_imageUV;
 
-  float invAspect = 1. / u_imageAspectRatio;
-  float inradius = boxInradius();
-  float outradius = boxOutradius();
+  float invAspect = 1. / imageAspect;
+  float inradius = boxInradius(imageAspect);
+  float outradius = boxOutradius(imageAspect);
   float reach = spreadReach();
 
-  float2 fromCenter = uv - .5;
-  fromCenter.x *= u_imageAspectRatio;
+  float2 lensShift = 0.032 * organicDelta2D(seconds * 0.58, 5.2);
+  float2 fromCenter = uv - .5 + lensShift;
+  fromCenter.x *= imageAspect;
   float radius = length(fromCenter);
 
   float bulgeFade;
-  float2 warpedFromCenter = lensWarp(fromCenter, radius, inradius, bulgeFade);
+  float2 warpedFromCenter = lensWarp(fromCenter, radius, inradius, imageAspect, bulgeFade);
   float2 baseUV = float2(warpedFromCenter.x * invAspect, warpedFromCenter.y) + .5;
 
   float2 baseDerivative = fwidth(baseUV);
   float edgeAA = clamp(2. * max(baseDerivative.x, baseDerivative.y), .001, .02);
 
   float spreadStrength;
-  float2 spreadAxis = getSpread(fromCenter, radius, baseUV, edgeAA, inradius, outradius, reach, spreadStrength);
+  float2 spreadAxis = getSpread(fromCenter, radius, baseUV, edgeAA, inradius, outradius, reach, imageAspect, spreadStrength);
   if (u_spread < 0.) spreadAxis = -spreadAxis;
 
   float2 grainUV = float2(0.);
@@ -4807,15 +4838,15 @@ fragment half4 lensDistortionFragment(
 
   float invCount = 1. / count;
   float invSpan = 1. / max(count - 1., 1.);
-  float hueBase = u_dispersionColor + .5;
+  float hueBase = u_dispersionColor + .5 + 0.06 * organicDelta(seconds * 0.36, 1.9);
   float biasPower = 1. + 2. * abs(u_bias);
-  float2 tapBias = .5 - float2(u_imageX, u_imageY) + (flowerUV(v_imageUV, seconds) - v_imageUV);
+  float2 tapBias = .5 - float2(u_imageX, u_imageY);
 
   float centerAmount = clamp(1. - u_dispersionShift, 0., 1.);
   float edgesAmount = clamp(1. + u_dispersionShift, 0., 1.);
   float shiftCircle = exp2(u_dispersionShift - clamp(u_dispersionShift, -1., 1.));
   float dispersion = u_dispersion * mix(edgesAmount, centerAmount, innerCircleMask(radius, inradius * shiftCircle));
-  float dispersionPower = pow(dispersion, .8);
+  float dispersionPower = pow(dispersion, .8) * (1.0 + 0.15 * organicDelta(seconds * 0.46, 8.1));
 
   float warpedRadius = length(warpedFromCenter);
   float swirlAngle = u_swirl * .4 * PI * spreadStrength * u_spread * min(1., inradius / max(warpedRadius, 1e-4));
@@ -4838,7 +4869,7 @@ fragment half4 lensDistortionFragment(
     float2 tapUV = baseUV + spreadAxis * fanPos - .5;
 
     if (u_swirl != 0.) {
-      tapUV.x *= u_imageAspectRatio;
+      tapUV.x *= imageAspect;
       tapUV = rotate(tapUV, swirlAngle * fanPos);
       tapUV.x *= invAspect;
     }
@@ -4858,6 +4889,13 @@ fragment half4 lensDistortionFragment(
   float alpha = max(coverAvg, 1. - ground);
   float3 premult = max(color - (1. - alpha), 0.);
   float4 fragColor = float4(premult, alpha) * bulgeFade;
+
+  float3 fringe = max(premult - min(premult.r, min(premult.g, premult.b)), 0.);
+  float gleam = photoEdgeGleam(in.uv, seconds);
+  fragColor.rgb += .18 * gleam * fringe * (fragColor.a - fragColor.rgb);
+  float brightness = dot(fragColor.rgb, float3(.2126, .7152, .0722));
+  float timerZone = 1. - photoPeripheralLight(in.uv.y);
+  fragColor.rgb *= 1. - .34 * timerZone * smoothstep(.12, .65, brightness);
 
   if (u_grainOverlay > 0.) {
     float grain = imageValueNoise(rotate(grainUV, 1.) + float2(3.));
@@ -5504,4 +5542,1436 @@ fragment half4 gemSmokeFragment(
   opacity += u_colorBack.a * (1.0 - opacity);
 
   return half4(half3(color), half(opacity));
+}
+
+// ============================================================================
+// Flagship Organic Metal Shaders (Domain Warping, Curl Noise, Bokeh, Caustics)
+// ============================================================================
+
+namespace organicKit {
+
+static float2 hash22(float2 p) {
+  float3 p3 = fract(float3(p.xyx) * float3(0.1031, 0.1030, 0.0973));
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+static float fbm2(float2 p) {
+  float value = 0.0;
+  float amp = 0.62;
+  const float2x2 rot = float2x2(0.80, -0.60, 0.60, 0.80);
+  for (int i = 0; i < 2; i++) {
+    value += amp * snoise(p);
+    p = rot * p * 1.92 + float2(13.7, 29.3);
+    amp *= 0.38;
+  }
+  return value;
+}
+
+static float fbm4(float2 p) {
+  float value = 0.0;
+  float amp = 0.5;
+  const float2x2 rot = float2x2(0.80, -0.60, 0.60, 0.80);
+  for (int i = 0; i < 4; i++) {
+    value += amp * snoise(p);
+    p = rot * p * 2.03 + float2(17.1, 31.7);
+    amp *= 0.5;
+  }
+  return value;
+}
+
+static float ridgedFbm(float2 p) {
+  float value = 0.0;
+  float amp = 0.52;
+  const float2x2 rot = float2x2(0.80, -0.60, 0.60, 0.80);
+  for (int i = 0; i < 4; i++) {
+    float n = 1.0 - abs(snoise(p));
+    value += amp * n * n;
+    p = rot * p * 2.07 + float2(11.3, 23.9);
+    amp *= 0.5;
+  }
+  return value;
+}
+
+static float2 curlField(float2 p) {
+  const float eps = 0.08;
+  float n1 = snoise(p + float2(0.0, eps));
+  float n2 = snoise(p - float2(0.0, eps));
+  float n3 = snoise(p + float2(eps, 0.0));
+  float n4 = snoise(p - float2(eps, 0.0));
+  return float2((n1 - n2) / (2.0 * eps), -(n3 - n4) / (2.0 * eps));
+}
+
+static float smin(float a, float b, float k) {
+  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+  return mix(b, a, h) - k * h * (1.0 - h);
+}
+
+static float2 aspectUV(float2 uv, float2 res) {
+  float2 p = uv - 0.5;
+  return p * (res / max(min(res.x, res.y), 1.0));
+}
+
+static float evalSolarCaustic(float2 uv, float timeVal) {
+  float2 i = uv;
+  float c = 0.0;
+  float inten = 0.055;
+  for (int n = 0; n < 4; n++) {
+    float fn = float(n + 1);
+    float tn = timeVal * (1.0 - 2.6 / (fn + 1.2));
+    i = uv + float2(
+        cos(tn - i.x) + sin(tn + i.y),
+        sin(tn - i.y) + cos(tn + i.x)
+    );
+    float2 d = float2(sin(i.x + tn) / inten, cos(i.y + tn) / inten);
+    c += 1.0 / max(length(d), 0.18);
+  }
+  c /= 4.0;
+  c = 1.16 - pow(clamp(c, 0.0, 1.5), 1.35);
+  return pow(clamp(abs(c), 0.0, 1.0), 6.5);
+}
+
+} // namespace organicKit
+
+// 1. Aurora Silk — Broad, low-spatial-frequency silk curtains (Soft Fascination / 1/f calm)
+fragment half4 auroraSilkFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  // Wide spatial scale + gentle 2-octave warp prevents marble folding & visual discomfort.
+  float2 p = aspectUV(in.uv, resolution) * 0.62;
+  float t = seconds * 0.28;
+
+  float2 q = float2(
+      fbm2(p + float2(t * 0.85, -t * 0.55)),
+      fbm2(p + float2(4.1, 1.7) + float2(-t * 0.65, t * 0.72))
+  );
+  float2 r = float2(
+      fbm2(p * 1.1 + 0.68 * q + float2(2.3, 6.8) + float2(t * 0.70, t * 0.45)),
+      fbm2(p * 1.1 + 0.68 * q + float2(7.1, 3.4) + float2(-t * 0.55, -t * 0.62))
+  );
+  float f = clamp(0.5 + 0.5 * fbm2(p * 0.95 + 0.55 * r), 0.0, 1.0);
+
+  float3 deep = float3(0.035, 0.068, 0.112);
+  float3 teal = float3(0.078, 0.295, 0.355);
+  float3 emerald = float3(0.145, 0.465, 0.435);
+  float3 slateBlue = float3(0.135, 0.225, 0.355);
+  float3 highlight = float3(0.52, 0.74, 0.76);
+
+  float3 col = mix(deep, teal, smoothstep(0.15, 0.80, f));
+  col = mix(col, slateBlue, smoothstep(0.10, 0.90, length(q)) * 0.35);
+  col = mix(col, emerald, smoothstep(0.25, 0.85, r.x * 0.5 + 0.5) * smoothstep(0.20, 0.88, f) * 0.55);
+  float veil = smoothstep(0.58, 0.96, f * (0.62 + 0.42 * (r.y * 0.5 + 0.5)));
+  col = mix(col, highlight, veil * 0.28);
+
+  // Subtle vignette so the Liquid Glass timer pill sits over calm, low-clutter depth
+  col *= 1.0 - 0.32 * dot(p, p);
+  col += (filmGrain(floor(in.uv * resolution)) - 0.5) * 0.020;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 2. Curl Ink — Broad, tranquil sumi wash clouds on warm rice paper
+fragment half4 curlInkFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 p = aspectUV(in.uv, resolution) * 0.72;
+  float t = seconds * 0.26;
+
+  // Gentle curl advection for wide watercolor clouds without busy veins
+  float2 v1 = curlField(p * 0.95 + float2(t * 0.75, -t * 0.52));
+  float2 p1 = p + 0.22 * v1;
+  float2 v2 = curlField(p1 * 1.25 + float2(-t * 0.58, t * 0.68) + float2(4.2, 1.9));
+  float2 p2 = p1 + 0.14 * v2;
+
+  float inkA = clamp(0.5 + 0.5 * fbm2(p2 * 1.1 + float2(0.0, -t * 0.42)), 0.0, 1.0);
+  float inkB = clamp(0.5 + 0.5 * fbm2(p1 * 1.35 - float2(t * 0.36, t * 0.48)), 0.0, 1.0);
+
+  float3 paper = float3(0.955, 0.945, 0.922);
+  float3 warmMist = float3(0.865, 0.848, 0.812);
+  float3 slateWash = float3(0.54, 0.58, 0.60);
+  float3 softInk = float3(0.38, 0.42, 0.46);
+  float3 goldMist = float3(0.84, 0.76, 0.62);
+
+  float3 col = mix(paper, warmMist, smoothstep(0.22, 0.78, inkA));
+  float wash = smoothstep(0.45, 0.88, inkA * 0.65 + inkB * 0.35);
+  col = mix(col, slateWash, wash * 0.52);
+  col = mix(col, softInk, smoothstep(0.70, 0.96, inkA * inkB * 1.25) * 0.35);
+  col = mix(col, goldMist, smoothstep(0.48, 0.78, inkB) * (1.0 - wash) * 0.32);
+
+  col += (filmGrain(floor(in.uv * resolution)) - 0.5) * 0.024;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 3. Bokeh Drift — 3-layer parallax out-of-focus luminous bokeh orbs (flagship dot theme)
+fragment half4 bokehDriftFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 p = aspectUV(in.uv, resolution);
+  float t = seconds * 0.26;
+
+  // Calm twilight-to-charcoal canvas with low-blue-light evening warmth
+  float3 col = mix(float3(0.042, 0.050, 0.068), float3(0.078, 0.068, 0.060), smoothstep(-0.6, 0.6, p.y));
+  float ambient = 0.5 + 0.5 * fbm4(p * 1.4 + float2(t * 0.18, -t * 0.12));
+  col += float3(0.045, 0.042, 0.036) * ambient;
+
+  const float3 palette[4] = {
+    float3(0.92, 0.72, 0.44), // warm candlelight amber
+    float3(0.78, 0.84, 0.76), // soft sage mist
+    float3(0.62, 0.76, 0.84), // muted twilight blue
+    float3(0.94, 0.87, 0.72)  // warm champagne
+  };
+
+  // Three parallax depth layers: sparse, deeply blurred, low-contrast evening bokeh
+  for (int layer = 0; layer < 3; layer++) {
+    float fl = float(layer);
+    float scale = mix(4.2, 1.85, fl / 2.0);
+    float speed = mix(0.22, 0.50, fl / 2.0);
+    float blur = mix(0.22, 0.36, fl / 2.0);
+    float2 drift = float2(t * speed * 0.22, -t * speed * 0.32)
+                 + 0.30 * organicDrift2D(t * 0.42 + fl * 3.7, 2.3 + fl * 5.1);
+
+    float2 gp = p * scale + drift;
+    float2 cell = floor(gp);
+    float2 local = fract(gp) - 0.5;
+
+    for (int dy = -1; dy <= 1; dy++) {
+      for (int dx = -1; dx <= 1; dx++) {
+        float2 nb = float2(float(dx), float(dy));
+        float2 id = cell + nb;
+        float2 rnd = hash22(id + fl * 37.1);
+        float seed = rnd.x * 23.1 + rnd.y * 41.7 + fl * 7.3;
+
+        // Generous negative space keeps visual clutter low
+        if (fract(seed * 0.713) < 0.44) continue;
+
+        float2 offset = (rnd - 0.5) * 0.58 + 0.20 * organicDrift2D(t * (0.45 + 0.25 * rnd.y) + seed, seed);
+        float2 diff = nb + offset - local;
+        float d = length(diff);
+
+        float breath = 0.5 + 0.5 * organicWave(t * (0.55 + 0.35 * rnd.x) + seed, seed * 0.41);
+        float rad = mix(0.20, 0.42, rnd.x) * mix(0.84, 1.14, breath);
+
+        float disc = smoothstep(rad + blur, rad - blur * 0.6, d);
+        float glow = exp(-d * d / max(rad * rad * 3.4, 0.06)) * 0.22;
+
+        int cIdx = int(floor(fract(seed * 0.37) * 4.0)) & 3;
+        float3 orbCol = palette[cIdx];
+        float alpha = (disc * 0.36 + glow) * mix(0.42, 0.78, breath) * mix(0.60, 0.92, fl / 2.0);
+        col += orbCol * alpha * 0.46;
+      }
+    }
+  }
+
+  col = 1.0 - exp(-col * 1.35);
+  col += (filmGrain(floor(in.uv * resolution)) - 0.5) * 0.022;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 4. Solar Caustics — Broad, gentle underwater light reflections (low spatial frequency)
+fragment half4 solarCausticsFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 p = aspectUV(in.uv, resolution) * 1.25;
+  float t = seconds * 0.22;
+
+  float2 warp = 0.22 * curlField(p * 0.48 + float2(t * 0.12, -t * 0.08));
+  float2 q = p + warp;
+
+  float2 disp = float2(0.012, -0.008);
+  float cR = pow(evalSolarCaustic(q + disp, t), 0.58);
+  float cG = pow(evalSolarCaustic(q, t), 0.58);
+  float cB = pow(evalSolarCaustic(q - disp, t), 0.58);
+
+  float depthGrad = smoothstep(-0.7, 0.7, in.uv.y - 0.5);
+  float3 deepSea = float3(0.025, 0.115, 0.175);
+  float3 midSea = float3(0.048, 0.245, 0.325);
+  float3 shallow = float3(0.095, 0.385, 0.445);
+  float3 col = mix(shallow, midSea, smoothstep(0.0, 0.55, depthGrad));
+  col = mix(col, deepSea, smoothstep(0.45, 1.0, depthGrad));
+
+  // Keep center slightly calmer for crisp Liquid Glass readability
+  float centerCalm = 1.0 - 0.35 * exp(-pow((in.uv.y - 0.52) * 3.5, 2.0));
+  float3 causticCol = float3(cR * 0.90, cG * 0.98, cB * 1.02) * float3(0.55, 0.82, 0.86);
+  col += causticCol * mix(0.46, 0.22, depthGrad) * centerCalm;
+
+  col += (filmGrain(floor(in.uv * resolution)) - 0.5) * 0.02;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 5. Molten Glass — Smooth-min organic metaballs with subsurface glow & specular rim
+fragment half4 moltenGlassFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 p = aspectUV(in.uv, resolution) * 1.25;
+  float t = seconds * 0.42;
+
+  float d = 1e5;
+  float3 weightedCol = float3(0.0);
+  float totalW = 0.0;
+
+  const float3 blobCols[6] = {
+    float3(0.78, 0.58, 0.36), // muted warm amber
+    float3(0.42, 0.62, 0.56), // calm jade sage
+    float3(0.32, 0.50, 0.58), // deep slate teal
+    float3(0.72, 0.64, 0.48), // warm sandstone
+    float3(0.48, 0.66, 0.60), // misty eucalyptus
+    float3(0.84, 0.68, 0.46)  // soft honey glass
+  };
+
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i);
+    float2 center = organicDrift2D(t * (0.34 + 0.07 * fi), 1.9 + fi * 4.7) * float2(0.44, 0.56);
+    float rad = mix(0.20, 0.30, fract(fi * 0.37)) * (1.0 + 0.10 * organicWave(t * 0.5 + fi, fi * 2.3));
+    float bi = length(p - center) - rad;
+    d = (i == 0) ? bi : smin(d, bi, 0.36);
+
+    float w = exp(-max(bi, -0.3) * 5.2);
+    weightedCol += blobCols[i] * w;
+    totalW += w;
+  }
+
+  float3 blobTint = weightedCol / max(totalW, 1e-4);
+
+  // Soft diffused glass rim without harsh specular edges
+  float2 grad = float2(dfdx(d), dfdy(d));
+  float3 n = normalize(float3(grad * 24.0, 1.0));
+  float3 lightDir = normalize(float3(-0.45, -0.65, 0.62));
+  float diff = clamp(dot(n, lightDir), 0.0, 1.0);
+  float fresnel = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.5);
+
+  float3 bg = mix(float3(0.042, 0.048, 0.052), float3(0.072, 0.068, 0.060), smoothstep(-0.7, 0.7, p.y));
+  float outerHalo = exp(-max(d, 0.0) * 3.8) * 0.42;
+  float3 col = bg + blobTint * outerHalo;
+
+  float inside = 1.0 - smoothstep(-0.055, 0.055, d);
+  float coreDepth = smoothstep(0.0, -0.26, d);
+  float3 glassBody = mix(blobTint * 0.56, blobTint * 0.92 + float3(0.08, 0.06, 0.03), coreDepth * 0.7 + diff * 0.25);
+  glassBody += float3(0.95, 0.90, 0.84) * fresnel * 0.22;
+  col = mix(col, glassBody, inside);
+
+  col += (filmGrain(floor(in.uv * resolution)) - 0.5) * 0.022;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 6. Velvet Contour — Broad, serene topographic ridges with subtle champagne hairlines
+fragment half4 velvetContourFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 p = aspectUV(in.uv, resolution) * 0.78;
+  float t = seconds * 0.065;
+
+  float2 warp = float2(
+      fbm2(p * 0.85 + float2(t * 0.55, -t * 0.35)),
+      fbm2(p * 0.85 + float2(4.1, 7.3) + float2(-t * 0.35, t * 0.45))
+  );
+  float h = fbm2(p + 0.42 * warp + float2(t * 0.18, t * 0.12));
+
+  float levels = 6.0;
+  float scaled = h * levels;
+  float fw = max(fwidth(scaled), 0.014);
+  float lineDist = abs(fract(scaled + 0.5) - 0.5);
+  float line = 1.0 - smoothstep(0.018, 0.018 + fw * 1.8, lineDist);
+
+  float majorScaled = h * (levels / 2.0);
+  float majorFw = max(fwidth(majorScaled), 0.012);
+  float majorLine = 1.0 - smoothstep(0.016, 0.016 + majorFw * 1.8, abs(fract(majorScaled + 0.5) - 0.5));
+
+  float elev = clamp(0.5 + 0.52 * h, 0.0, 1.0);
+  float3 groundLow = float3(0.068, 0.062, 0.058);
+  float3 groundHigh = float3(0.145, 0.124, 0.110);
+  float3 goldLine = float3(0.84, 0.73, 0.56);
+  float3 terraLine = float3(0.72, 0.48, 0.38);
+
+  float3 col = mix(groundLow, groundHigh, elev);
+  float3 lineCol = mix(terraLine, goldLine, smoothstep(0.25, 0.82, elev));
+  col = mix(col, lineCol, line * 0.24);
+  col = mix(col, goldLine, majorLine * 0.44);
+
+  col *= 1.0 - 0.24 * dot(p * 0.8, p * 0.8);
+  col += (filmGrain(floor(in.uv * resolution)) - 0.5) * 0.024;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 7. Prism Mist — Ultra-silky light-mode morning glass mist (low spatial frequency)
+fragment half4 prismMistFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 p = aspectUV(in.uv, resolution) * 0.68;
+  float t = seconds * 0.26;
+
+  float2 q = float2(
+      fbm2(p * 0.95 + float2(t * 0.72, -t * 0.48)),
+      fbm2(p * 0.95 + float2(3.7, 6.1) + float2(-t * 0.55, t * 0.62))
+  );
+  float n = fbm2(p * 1.05 + 0.65 * q);
+  float phase = n * 1.9 + length(q) * 1.05 + t * 0.55;
+
+  float3 irid = 0.5 + 0.5 * cos(phase + float3(0.0, 2.05, 4.15));
+  float3 pearl = float3(0.962, 0.962, 0.968);
+  float3 sky = float3(0.84, 0.90, 0.96);
+  float3 mint = float3(0.84, 0.93, 0.90);
+  float3 warmSand = float3(0.96, 0.92, 0.86);
+
+  float3 col = mix(pearl, sky, smoothstep(-0.35, 0.65, q.x) * 0.85);
+  col = mix(col, mint, smoothstep(0.10, 0.88, irid.y) * 0.45);
+  col = mix(col, warmSand, smoothstep(0.25, 0.92, irid.x) * 0.42);
+
+  float sheen = smoothstep(0.55, 0.95, 0.5 + 0.5 * n);
+  col = mix(col, float3(0.99, 0.99, 0.99), sheen * 0.30);
+
+  col += (filmGrain(floor(in.uv * resolution)) - 0.5) * 0.020;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 8. Nebula Drift — Deep, smooth midnight cosmic clouds & gentle sparse starlight
+fragment half4 nebulaDriftFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 p = aspectUV(in.uv, resolution) * 0.68;
+  float t = seconds * 0.22;
+
+  float2 q = float2(
+      fbm2(p * 0.95 + float2(t * 0.68, -t * 0.42)),
+      fbm2(p * 0.95 + float2(6.4, 2.1) + float2(-t * 0.54, t * 0.60))
+  );
+  float cloudA = clamp(0.5 + 0.5 * fbm2(p * 1.05 + 0.68 * q + float2(t * 0.38, 0.0)), 0.0, 1.0);
+  float cloudB = clamp(0.5 + 0.5 * fbm2(p * 1.45 - 0.52 * q + float2(0.0, -t * 0.42)), 0.0, 1.0);
+
+  float3 voidCol = float3(0.024, 0.036, 0.058);
+  float3 indigo = float3(0.085, 0.155, 0.255);
+  float3 sageMist = float3(0.18, 0.34, 0.38);
+  float3 cyanGas = float3(0.26, 0.46, 0.56);
+  float3 goldCore = float3(0.76, 0.70, 0.58);
+
+  float3 col = mix(voidCol, indigo, smoothstep(0.18, 0.80, cloudA));
+  col = mix(col, sageMist, smoothstep(0.38, 0.88, cloudA * cloudB * 1.35) * 0.62);
+  col = mix(col, cyanGas, smoothstep(0.45, 0.92, cloudB * (0.6 + 0.4 * q.x)) * 0.36);
+  col += goldCore * pow(clamp(cloudA * cloudB, 0.0, 1.0), 3.6) * 0.34;
+
+  // Delicate, sparse twinkling micro-starfield
+  float2 starUV = p * 22.0 + float2(t * 0.42, -t * 0.25);
+  float2 sCell = floor(starUV);
+  float2 sLocal = fract(starUV) - 0.5;
+  float2 sRnd = hash22(sCell);
+  if (sRnd.x > 0.84) {
+    float2 sPos = (sRnd - 0.5) * 0.7;
+    float sd = length(sLocal - sPos);
+    float twinkle = 0.55 + 0.45 * organicWave(seconds * (0.55 + 0.45 * sRnd.y) + sRnd.x * 30.0, sRnd.y * 17.0);
+    float star = exp(-sd * sd * 110.0) * twinkle;
+    col += mix(float3(0.80, 0.88, 0.96), float3(0.96, 0.88, 0.76), sRnd.y) * star * 0.65;
+  }
+
+  col += (filmGrain(floor(in.uv * resolution)) - 0.5) * 0.02;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// ============================================================================
+// Composition-Driven Editorial Focus Shaders (Architectural, Optical, Zen)
+// ============================================================================
+
+// 9. Window Light — Warm gallery plaster wall with afternoon window frame & swaying tree shadows
+fragment half4 windowLightFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 uv = in.uv;
+  float2 p = aspectUV(uv, resolution);
+  float t = seconds * 0.22;
+
+  // Base warm gallery plaster wall with gentle top-to-bottom light falloff
+  float3 shadowWall = float3(0.755, 0.728, 0.688);
+  float3 midWall = float3(0.845, 0.818, 0.775);
+  float3 litWall = float3(0.962, 0.938, 0.892);
+  float3 col = mix(midWall, shadowWall, smoothstep(-0.35, 0.65, p.y - p.x * 0.35));
+
+  // Perspective-skewed architectural window projection cast diagonally onto the wall
+  float2 w = p;
+  w.x += w.y * 0.36; // diagonal afternoon sun angle
+  w += 0.025 * organicDelta2D(seconds * 0.72, 2.7); // gentle breathing of sunlight
+
+  // Softly defocused window aperture (tall minimalist architectural frame)
+  float2 winSize = float2(0.36, 0.52);
+  float2 winCenter = float2(-0.02, -0.02);
+  float2 dBox = abs(w - winCenter) - winSize;
+  float aperture = 1.0 - smoothstep(-0.045, 0.055, max(dBox.x, dBox.y));
+
+  // Architectural mullions (one vertical bar, two horizontal transoms), softly blurred like real sunlight
+  float vBar = smoothstep(0.014, 0.048, abs(w.x - winCenter.x));
+  float hBar1 = smoothstep(0.014, 0.048, abs(w.y - (winCenter.y - 0.14)));
+  float hBar2 = smoothstep(0.014, 0.048, abs(w.y - (winCenter.y + 0.16)));
+  float windowMask = aperture * vBar * hBar1 * hBar2;
+
+  // Soft out-of-focus tree canopy shadows visibly swaying in an afternoon breeze
+  float2 breeze = float2(0.52 * organicWave(seconds * 1.05, 1.3) + 0.18 * sin(seconds * 0.43),
+                         0.36 * organicWave(seconds * 0.88, 5.9));
+  float2 leafUV = (w - winCenter) * float2(2.4, 1.9) + breeze;
+  float canopyA = snoise(leafUV + 0.35 * snoise(leafUV * 0.85 + float2(seconds * 0.22, -seconds * 0.16)));
+  float canopyB = snoise(leafUV * 1.65 - breeze * 0.65 + float2(3.7, 8.2));
+  // Keep canopy shadows graceful across the lit window panes
+  float canopyZone = smoothstep(0.55, -0.45, p.y) * 0.75 + 0.25;
+  float leaves = smoothstep(-0.08, 0.48, canopyA * 0.65 + canopyB * 0.35) * canopyZone;
+
+  float sunBeam = windowMask * (1.0 - 0.68 * leaves);
+
+  // Subtle warm atmospheric bounce around the lit panes
+  float bounce = (1.0 - smoothstep(-0.02, 0.26, max(dBox.x, dBox.y))) * 0.28;
+  col = mix(col, litWall, clamp(sunBeam * 0.88 + bounce, 0.0, 1.0));
+
+  // Fine mineral plaster micro-texture
+  float plaster = snoise(p * 34.0) * 0.012 + (filmGrain(floor(uv * resolution)) - 0.5) * 0.024;
+  col += plaster;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 10. Solar Horizon — Minimalist atmospheric horizon & tranquil twilight lake reflection
+fragment half4 solarHorizonFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 uv = in.uv;
+  float2 p = aspectUV(uv, resolution);
+  float t = seconds * 0.16;
+
+  float horizonY = 0.615 + 0.010 * organicDelta(seconds * 0.72, 3.1);
+  float dy = uv.y - horizonY;
+
+  // Gently drifting sun position & breathing glow along the horizon
+  float sunX = 0.12 * organicDelta(seconds * 0.68, 1.7);
+  float sunBreath = 0.88 + 0.16 * organicWave(seconds * 0.92, 6.4);
+
+  // Sky Rayleigh-style twilight gradient
+  float skyH = clamp((horizonY - uv.y) / max(horizonY, 0.01), 0.0, 1.0);
+  float3 zenith = float3(0.032, 0.062, 0.118);
+  float3 midSky = float3(0.095, 0.185, 0.285);
+  float3 duskBand = float3(0.42, 0.34, 0.32);
+  float3 warmGlow = float3(0.86, 0.58, 0.38);
+
+  float3 sky = mix(duskBand, midSky, smoothstep(0.0, 0.42, skyH));
+  sky = mix(sky, zenith, smoothstep(0.28, 1.0, skyH));
+
+  // Soft solar halo hugging the horizon
+  float2 sunVec = float2((p.x - sunX) * 0.85, (uv.y - horizonY) * 2.2);
+  float halo = exp(-dot(sunVec, sunVec) * 4.8) * sunBreath;
+  float horizonLine = exp(-abs(dy) * 32.0) * (0.45 + 0.55 * exp(-pow((p.x - sunX) * 1.6, 2.0)));
+  sky += warmGlow * (halo * 0.56 + horizonLine * 0.30);
+
+  // Subtle high-altitude cirrus veil drifting visibly across the dusk sky
+  float cirrus = smoothstep(0.2, 0.85, 0.5 + 0.5 * fbm2(float2(p.x * 1.2 + seconds * 0.085, skyH * 4.2)))
+               * smoothstep(0.08, 0.45, skyH) * (1.0 - smoothstep(0.55, 0.95, skyH));
+  sky = mix(sky, float3(0.62, 0.50, 0.48), cirrus * 0.20);
+
+  // Water reflection below horizon with living horizontal shimmer ripples
+  float waterDepth = clamp(dy / max(1.0 - horizonY, 0.01), 0.0, 1.0);
+  float persp = 1.0 / (waterDepth + 0.08);
+  float ripple = snoise(float2(p.x * 3.8 + seconds * 0.28, persp * 1.15 - seconds * 0.85)) * 0.55
+               + snoise(float2(p.x * 7.2 - seconds * 0.22, persp * 2.1 + seconds * 0.58)) * 0.45;
+  float reflectDist = abs(p.x - sunX + ripple * 0.085 * (0.3 + waterDepth));
+  float shimmer = exp(-reflectDist * reflectDist * mix(16.0, 4.8, waterDepth))
+                * exp(-waterDepth * 2.0) * (0.62 + 0.38 * ripple) * sunBreath;
+
+  float3 deepWater = float3(0.025, 0.052, 0.082);
+  float3 nearHorizonWater = float3(0.085, 0.135, 0.175);
+  float3 water = mix(nearHorizonWater, deepWater, smoothstep(0.0, 0.78, waterDepth));
+  water += warmGlow * shimmer * 0.62;
+  water += float3(0.32, 0.44, 0.52) * exp(-waterDepth * 6.0) * (0.14 + 0.08 * ripple);
+
+  // Softly blend right at the horizon seam
+  float blend = smoothstep(-0.008, 0.010, dy);
+  float3 col = mix(sky, water, blend);
+  // Crisp yet gentle atmospheric horizon gleam
+  col += float3(0.95, 0.78, 0.60) * exp(-dy * dy * 14000.0) * 0.22 * sunBreath;
+
+  col += (filmGrain(floor(uv * resolution)) - 0.5) * 0.020;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 11. Silk Ribbon — 3 sweeping 3D-shaded satin ribbons arching across deep midnight space
+fragment half4 silkRibbonFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 p = aspectUV(in.uv, resolution);
+  float t = seconds * 0.18;
+
+  // Deep calm slate-navy studio backdrop
+  float3 col = mix(float3(0.032, 0.052, 0.078), float3(0.058, 0.095, 0.128), smoothstep(-0.6, 0.6, -p.y + p.x * 0.3));
+
+  // Three gracefully arching silk ribbons with distinct depth, tilt, and satin shading
+  const float3 ribbonBase[3] = {
+    float3(0.11, 0.25, 0.32), // deep glacial slate
+    float3(0.14, 0.36, 0.37), // serene teal silk
+    float3(0.24, 0.44, 0.45)  // pale sage-mist silk
+  };
+  const float3 ribbonSpec[3] = {
+    float3(0.45, 0.66, 0.74),
+    float3(0.56, 0.78, 0.76),
+    float3(0.76, 0.88, 0.86)
+  };
+
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i);
+    float angle = -0.32 + fi * 0.26 + 0.11 * organicWave(seconds * 0.65 + fi * 2.1, 1.4 + fi * 3.7);
+    float2 q = rotate(p, angle);
+
+    float swayA = 0.14 * organicWave(seconds * (0.78 + 0.14 * fi) + q.x * 1.85, 2.1 + fi * 4.3);
+    float swayB = 0.065 * sin(q.x * 2.6 - seconds * (0.58 + 0.12 * fi) + fi * 2.0);
+    float centerY = (fi - 1.0) * 0.20 + swayA + swayB;
+
+    float width = 0.19 + 0.055 * cos(q.x * 1.9 + seconds * 0.55 + fi * 1.7);
+    float dist = (q.y - centerY) / width;
+
+    // Soft cast shadow beneath the ribbon fold for real 3D layering
+    float shadow = exp(-pow(max(dist + 0.65, 0.0), 2.0) * 2.2) * smoothstep(-1.4, -0.3, dist) * 0.34;
+    col *= (1.0 - shadow);
+
+    // Smooth ribbon mask & cylindrical 3D silk normal shading
+    float mask = smoothstep(1.18, 0.62, abs(dist));
+    float zNorm = sqrt(max(1.0 - clamp(dist * dist * 0.72, 0.0, 1.0), 0.0));
+    float sheen = pow(clamp(0.55 * zNorm + 0.45 * (1.0 - abs(dist + 0.22)), 0.0, 1.0), 2.4);
+    float rim = exp(-pow((dist - 0.52) * 3.8, 2.0)) * 0.45;
+
+    float3 silkCol = mix(ribbonBase[i] * 0.68, ribbonBase[i] * 1.18, zNorm);
+    silkCol = mix(silkCol, ribbonSpec[i], sheen * 0.42 + rim * 0.38);
+
+    float alpha = mask * mix(0.62, 0.82, fi / 2.0);
+    col = mix(col, silkCol, alpha);
+  }
+
+  col *= 1.0 - 0.22 * dot(p, p);
+  col += (filmGrain(floor(in.uv * resolution)) - 0.5) * 0.020;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 12. Zen Ripple — Still dark ink pond with organically timed, slowly expanding water rings
+fragment half4 zenRippleFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 p = aspectUV(in.uv, resolution);
+  float t = seconds * 1.05;
+
+  // Tranquil deep ink-teal pond surface
+  float3 pondDeep = float3(0.032, 0.068, 0.082);
+  float3 pondLit = float3(0.068, 0.135, 0.152);
+  float3 col = mix(pondDeep, pondLit, smoothstep(-0.6, 0.55, -p.y * 0.7 - p.x * 0.3));
+
+  float height = 0.0;
+  float2 grad = float2(0.0);
+
+  // 5 staggered raindrop cycles at pseudo-random locations that respawn after fading
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i);
+    float period = 4.2 + fi * 0.87; // incommensurate periods -> never repeats in sync
+    float shifted = t + fi * 1.73;
+    float cycle = floor(shifted / period);
+    float age = fract(shifted / period); // 0..1
+
+    float2 rnd = hash22(float2(cycle * 13.7 + fi * 29.1, fi * 7.3 + cycle * 5.9));
+    // Place drops across the pond with pleasing composition
+    float2 center = (rnd - 0.5) * float2(0.68, 1.08);
+
+    float2 diff = p - center;
+    float r = length(diff);
+    float2 dir = diff / max(r, 1e-4);
+
+    // Expanding wavefront with gentle damping & soft fade-in / fade-out
+    float waveFront = age * 0.85;
+    float envelope = exp(-pow((r - waveFront) * 8.0, 2.0))
+                   * smoothstep(0.0, 0.08, age)
+                   * pow(1.0 - age, 1.25);
+    float phase = (r - waveFront) * 30.0;
+    float w = sin(phase) * envelope;
+    float dw = cos(phase) * 30.0 * envelope;
+
+    height += w;
+    grad += dir * dw * 0.032;
+  }
+
+  // Soft overhead studio skylight reflecting off the subtle water normal
+  float3 n = normalize(float3(grad.x, grad.y, 1.0));
+  float3 lightDir = normalize(float3(-0.28, -0.52, 0.81));
+  float diffLight = clamp(dot(n, lightDir), 0.0, 1.0);
+  float spec = pow(clamp(dot(n, normalize(lightDir + float3(0.0, 0.0, 1.0))), 0.0, 1.0), 20.0);
+
+  col = mix(col * 0.84, col * 1.32, diffLight);
+  col += float3(0.64, 0.84, 0.86) * spec * 0.72;
+  col += float3(0.30, 0.56, 0.58) * clamp(height, 0.0, 1.0) * 0.34;
+
+  col *= 1.0 - 0.25 * dot(p, p);
+  col += (filmGrain(floor(in.uv * resolution)) - 0.5) * 0.020;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 13. Breathe Halo — 0.1 Hz (4s inhale / 6s exhale) optical halo anchored around the timer
+fragment half4 breatheHaloFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 p = aspectUV(in.uv, resolution);
+
+  // Scientifically validated 0.12 Hz calm breathing rhythm: 3.2s smooth inhale, 4.8s gentle exhale
+  float cycle = fract(seconds / 8.0);
+  float breath = cycle < 0.4
+      ? smoothstep(0.0, 1.0, cycle / 0.4)
+      : 1.0 - smoothstep(0.0, 1.0, (cycle - 0.4) / 0.6);
+  // Ease-in-out cubic for silky lung-like motion
+  breath = breath * breath * (3.0 - 2.0 * breath);
+
+  float3 col = mix(float3(0.026, 0.044, 0.068), float3(0.048, 0.082, 0.108), smoothstep(0.75, 0.0, length(p)));
+
+  // 5 layered eccentric optical rings gently blooming outward on inhale
+  const float3 ringCols[5] = {
+    float3(0.22, 0.52, 0.58),
+    float3(0.32, 0.62, 0.64),
+    float3(0.45, 0.68, 0.76),
+    float3(0.30, 0.56, 0.66),
+    float3(0.68, 0.82, 0.82)
+  };
+
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i);
+    float ang = fi * (TWO_PI / 5.0) + seconds * 0.14 + 0.25 * organicWave(seconds * 0.65, fi * 2.7);
+    float ecc = mix(0.02, 0.125, breath);
+    float2 offset = float2(cos(ang), sin(ang)) * ecc;
+    float d = length(p - offset);
+
+    float targetR = mix(0.14, 0.39, breath) + (fi - 2.0) * 0.028;
+    float softDisc = smoothstep(targetR + 0.14, targetR - 0.10, d) * 0.20;
+    float ringEdge = exp(-pow((d - targetR) * 10.5, 2.0)) * mix(0.22, 0.44, breath);
+    col += ringCols[i] * (softDisc + ringEdge) * 0.52;
+  }
+
+  // Calm inner core luminance behind the timer pill
+  float coreGlow = exp(-dot(p, p) * mix(12.0, 5.5, breath)) * mix(0.10, 0.22, breath);
+  col += float3(0.46, 0.72, 0.76) * coreGlow;
+
+  col += (filmGrain(floor(in.uv * resolution)) - 0.5) * 0.020;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 14. Warm Prism — Low-blue-light darkroom optical prism shafts for late-night focus
+fragment half4 warmPrismFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 p = aspectUV(in.uv, resolution);
+  float t = seconds * 0.16;
+
+  // Deep warm charcoal-espresso ground (virtually zero blue light)
+  float3 col = mix(float3(0.048, 0.042, 0.038), float3(0.082, 0.068, 0.056), smoothstep(-0.6, 0.6, -p.y + p.x * 0.35));
+
+  // Primary diagonal studio prism beam with subtle warm chromatic dispersion
+  float2 pA = rotate(p, -0.58 + 0.09 * organicDelta(seconds * 0.85, 1.9));
+  float shiftA = 0.18 * organicDelta(seconds * 0.92, 3.3);
+  float beamCenterA = pA.x - shiftA + 0.08 * sin(pA.y * 1.4 + seconds * 0.45);
+
+  float beamWarmR = exp(-pow((beamCenterA - 0.024) * 3.8, 2.0));
+  float beamWarmG = exp(-pow((beamCenterA) * 4.1, 2.0));
+  float beamWarmB = exp(-pow((beamCenterA + 0.026) * 4.5, 2.0));
+  float falloffA = smoothstep(-0.95, 0.15, -pA.y) * 0.85 + 0.15;
+
+  float3 prismA = float3(beamWarmR * 0.88, beamWarmG * 0.60, beamWarmB * 0.34) * falloffA;
+
+  // Secondary softer counter-beam for architectural balance
+  float2 pB = rotate(p, -0.44 + 0.10 * organicDelta(seconds * 0.76, 7.1));
+  float shiftB = 0.24 + 0.16 * organicDelta(seconds * 0.82, 8.9);
+  float beamCenterB = pB.x - shiftB;
+  float beamB = exp(-pow(beamCenterB * 3.2, 2.0)) * (smoothstep(-0.8, 0.5, pB.y) * 0.7 + 0.3);
+
+  col += prismA * 0.62;
+  col += float3(0.74, 0.56, 0.38) * beamB * 0.34;
+
+  // Subtle warm atmospheric haze where the beams cross the upper frame
+  float haze = exp(-dot(p - float2(-0.12, -0.25), p - float2(-0.12, -0.25)) * 2.2) * (0.14 + 0.07 * organicWave(seconds * 0.85, 4.1));
+  col += float3(0.82, 0.58, 0.36) * haze;
+
+  col *= 1.0 - 0.24 * dot(p, p);
+  col += (filmGrain(floor(in.uv * resolution)) - 0.5) * 0.026;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// ============================================================================
+// Flow-Inspired Ultra-Minimalist Quiet Canvases (Obsidian, Alabaster, Sage...)
+// ============================================================================
+
+namespace quietSurface {
+
+static half4 renderQuietCanvas(
+    float2 uv,
+    float2 resolution,
+    float seconds,
+    float3 baseBottom,
+    float3 baseTop,
+    float3 ambientGlow,
+    float glowStrength,
+    float grainStrength,
+    float seed
+) {
+  float2 p = organicKit::aspectUV(uv, resolution);
+  // Whisper-quiet ambient light drift — calm enough to disappear in peripheral vision.
+  float2 glowCenter = float2(0.0, -0.06) + 0.09 * organicDelta2D(seconds * 0.42, seed);
+  float breath = 0.88 + 0.12 * organicWave(seconds * 0.48, seed + 4.3);
+
+  float vert = smoothstep(-0.65, 0.65, -p.y + 0.15 * p.x);
+  float3 col = mix(baseBottom, baseTop, vert);
+
+  float d2 = dot(p - glowCenter, p - glowCenter);
+  float glow = exp(-d2 * 2.2) * glowStrength * breath;
+  col += ambientGlow * glow;
+
+  // Fine tactile paper/anodized micro-grain prevents 8-bit gradient banding
+  col += (filmGrain(floor(uv * resolution)) - 0.5) * grainStrength;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+} // namespace quietSurface
+
+// 15. Obsidian — True OLED deep matte black with whisper-quiet silver-charcoal breath
+fragment half4 obsidianFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  return quietSurface::renderQuietCanvas(
+      in.uv, resolution, seconds,
+      float3(0.018, 0.019, 0.024),
+      float3(0.036, 0.038, 0.046),
+      float3(0.11, 0.115, 0.13),
+      0.34, 0.016, 1.7
+  );
+}
+
+// 16. Alabaster — Warm Moleskine gallery paper white for serene daylight focus
+fragment half4 alabasterFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  return quietSurface::renderQuietCanvas(
+      in.uv, resolution, seconds,
+      float3(0.918, 0.900, 0.866),
+      float3(0.962, 0.950, 0.925),
+      float3(0.045, 0.040, 0.032),
+      0.65, 0.020, 3.3
+  );
+}
+
+// 17. Sage Mist — Restorative Nordic muted sage-grey for zero eye fatigue
+fragment half4 sageMistFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  return quietSurface::renderQuietCanvas(
+      in.uv, resolution, seconds,
+      float3(0.792, 0.832, 0.800),
+      float3(0.872, 0.902, 0.878),
+      float3(0.065, 0.080, 0.068),
+      0.55, 0.020, 5.9
+  );
+}
+
+// 18. Midnight Slate — Disciplined, calm deep slate-navy for deep analytical work
+fragment half4 midnightSlateFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  return quietSurface::renderQuietCanvas(
+      in.uv, resolution, seconds,
+      float3(0.045, 0.068, 0.098),
+      float3(0.088, 0.125, 0.172),
+      float3(0.14, 0.21, 0.28),
+      0.36, 0.018, 8.1
+  );
+}
+
+// 19. Warm Espresso — Ultra-low-blue-light warm charcoal for late-night deep focus
+fragment half4 warmEspressoFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  return quietSurface::renderQuietCanvas(
+      in.uv, resolution, seconds,
+      float3(0.062, 0.052, 0.046),
+      float3(0.106, 0.088, 0.075),
+      float3(0.24, 0.17, 0.12),
+      0.34, 0.020, 11.4
+  );
+}
+
+// ============================================================================
+// TIDE-Style Live Nature Scenes (Real Photography + Physical Metal Motion)
+// ============================================================================
+
+namespace natureScene {
+
+static float2 coverUV(float2 uv, float2 res, texture2d<float> img) {
+  float viewAspect = res.x / max(res.y, 1.0);
+  float imgAspect = float(img.get_width()) / max(float(img.get_height()), 1.0);
+  float2 p = uv - 0.5;
+  if (viewAspect > imgAspect) {
+    p.y *= imgAspect / viewAspect;
+  } else {
+    p.x *= viewAspect / imgAspect;
+  }
+  return clamp(p + 0.5, float2(0.002), float2(0.998));
+}
+
+// Procedural sliding raindrop layer returning (refractionOffset.xy, dropMask, trailMask)
+static float4 rainLayer(float2 uv, float t, float2 gridScale, float seed) {
+  float2 gv = uv * gridScale;
+  float2 id = floor(gv);
+  float n = organicKit::hash22(id + seed).x;
+  float2 rnd = organicKit::hash22(id + seed * 3.17);
+
+  // Stagger vertical fall per column so drops never move in lockstep
+  float colOffset = organicKit::hash22(float2(id.x, seed)).y;
+  float yShift = t * (0.28 + 0.16 * rnd.y) + colOffset * 6.0;
+  gv.y -= yShift;
+  id = floor(gv);
+  rnd = organicKit::hash22(id + seed * 1.91);
+
+  float2 local = fract(gv) - 0.5;
+  // Organic horizontal wobble as droplet slides down glass
+  float wobbleX = (rnd.x - 0.5) * 0.55 + 0.14 * sin(gv.y * 2.4 + rnd.y * 12.0);
+  float dropY = sin(t * (0.65 + 0.45 * rnd.x) + rnd.y * 6.2831) * 0.22;
+  // Smooth intermittent sliding motion (stick-slip like real glass droplets)
+  float slide = -0.32 + 0.64 * fract(rnd.y + t * 0.08);
+  float2 dropPos = float2(wobbleX, clamp(dropY + slide * 0.25, -0.38, 0.38));
+
+  float2 d = (local - dropPos) * float2(1.0, 0.68); // slightly elongated teardrop
+  float r = length(d);
+  float dropRadius = mix(0.11, 0.20, rnd.x);
+  float dropMask = smoothstep(dropRadius, dropRadius * 0.42, r) * step(0.32, n);
+
+  // Delicate wet condensation trail above the sliding droplet
+  float trailX = abs(local.x - wobbleX);
+  float trailY = smoothstep(dropPos.y, dropPos.y - 0.48, local.y)
+               * smoothstep(dropPos.y + 0.04, dropPos.y - 0.02, local.y);
+  float trailBead = smoothstep(dropRadius * 0.48, 0.0, trailX) * trailY
+                  * (0.45 + 0.55 * sin(local.y * 38.0 + rnd.x * 20.0)) * step(0.32, n);
+
+  float2 refr = d * dropMask * 2.2;
+  return float4(refr, dropMask, trailBead * 0.55);
+}
+
+} // namespace natureScene
+
+// 20. Dusk Ocean — Real twilight coastal photography with living rolling waves & sea mist
+fragment half4 tideOceanFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]],
+    texture2d<float> u_image [[texture(1)]]
+) {
+  using namespace natureScene;
+  float2 uv = coverUV(in.uv, resolution, u_image);
+  float t = seconds * 0.55;
+
+  // Mask strictly below the ocean horizon so the twilight sky stays serene & crisp
+  float waterMask = smoothstep(0.49, 0.56, uv.y);
+  float depth = clamp((uv.y - 0.50) / 0.50, 0.0, 1.0);
+  float persp = 1.0 / (depth + 0.14);
+
+  // Rolling horizontal ocean swells & gentle shoreward foam motion
+  float waveA = snoise(float2(uv.x * 5.2 + t * 0.16, persp * 1.4 - t * 0.62));
+  float waveB = snoise(float2(uv.x * 11.5 - t * 0.12, persp * 2.8 - t * 0.95));
+  float swell = waveA * 0.65 + waveB * 0.35;
+
+  float2 sampleUV = uv;
+  sampleUV.x += swell * 0.0085 * waterMask * (0.4 + 0.6 * depth);
+  sampleUV.y += waveA * 0.0045 * waterMask * (0.3 + 0.7 * depth);
+  // Subtle slow cinema breathing
+  sampleUV = (sampleUV - 0.5) * (0.985 + 0.008 * organicWave(seconds * 0.32, 1.9)) + 0.5;
+  sampleUV = clamp(sampleUV, float2(0.002), float2(0.998));
+
+  float3 col = u_image.sample(imageSampler, sampleUV).rgb;
+
+  // Soft twilight shimmer catching the crests of the rolling ocean swells
+  float shimmer = smoothstep(0.38, 0.88, swell) * waterMask * (1.0 - depth * 0.55);
+  col += float3(0.94, 0.86, 0.80) * shimmer * 0.11;
+
+  // Whisper-soft drifting coastal sea mist near the horizon
+  float mist = (0.5 + 0.5 * organicKit::fbm2(float2(uv.x * 2.2 + seconds * 0.055, uv.y * 4.5)))
+             * exp(-pow((uv.y - 0.52) * 7.5, 2.0));
+  col = mix(col, float3(0.84, 0.78, 0.76), mist * 0.14);
+
+  // Gentle upper vignette so white timer numerals stay effortlessly readable
+  float topCalm = smoothstep(0.55, 0.10, in.uv.y);
+  col *= 1.0 - 0.10 * topCalm;
+  col += (filmGrain(floor(in.uv * resolution)) - 0.5) * 0.016;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 21. Rainy Window — Defocused misty forest seen through gently sliding raindrops on glass
+fragment half4 rainWindowFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]],
+    texture2d<float> u_image [[texture(1)]]
+) {
+  using namespace natureScene;
+  float2 uv = coverUV(in.uv, resolution, u_image);
+  float t = seconds * 0.72;
+
+  float viewAspect = resolution.x / max(resolution.y, 1.0);
+  float2 glassUV = float2(in.uv.x * viewAspect, in.uv.y);
+
+  // Two layered raindrop planes: slow larger drops + finer background droplets
+  float4 r1 = rainLayer(glassUV, t, float2(5.5, 3.6), 1.3);
+  float4 r2 = rainLayer(glassUV, t * 0.78 + 4.1, float2(9.2, 6.2), 7.9);
+
+  float2 totalRefr = r1.xy * 0.042 + r2.xy * 0.022;
+  float dropMask = clamp(r1.z + r2.z * 0.75, 0.0, 1.0);
+  float trailMask = clamp(r1.w + r2.w * 0.65, 0.0, 1.0);
+
+  // Sample crisp image inside drops/trails and subtly frosted image on the foggy glass
+  float2 refrUV = clamp(uv - totalRefr, float2(0.002), float2(0.998));
+  float3 sharpCol = u_image.sample(imageSampler, refrUV, level(0.0)).rgb;
+  float3 mistyCol = u_image.sample(imageSampler, uv, level(2.0)).rgb;
+
+  // Soft condensation veil gently breathing across the window pane
+  float fog = 0.5 + 0.5 * organicKit::fbm2(glassUV * 1.4 + float2(seconds * 0.03, -seconds * 0.02));
+  float3 baseGlass = mix(mistyCol, mistyCol * 0.92 + float3(0.08, 0.10, 0.12), fog * 0.28);
+
+  float3 col = mix(baseGlass, sharpCol * 1.08, clamp(dropMask + trailMask * 0.55, 0.0, 1.0));
+
+  // Delicate specular glint on the lower rim of each sliding water droplet
+  float glint = smoothstep(0.012, 0.035, totalRefr.y) * dropMask;
+  col += float3(0.82, 0.88, 0.92) * glint * 0.42;
+
+  col += (filmGrain(floor(in.uv * resolution)) - 0.5) * 0.016;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 22. Silent Forest — Nordic twilight pines with 4-layer parallax softly falling snow
+fragment half4 silentSnowFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]],
+    texture2d<float> u_image [[texture(1)]]
+) {
+  using namespace natureScene;
+  float2 uv = coverUV(in.uv, resolution, u_image);
+  float3 col = u_image.sample(imageSampler, uv).rgb;
+
+  // Subtle drifting winter valley mist around the pine silhouettes
+  float mistZone = smoothstep(0.38, 0.82, uv.y);
+  float mist = 0.5 + 0.5 * organicKit::fbm2(float2(uv.x * 2.0 + seconds * 0.045, uv.y * 3.0));
+  col = mix(col, float3(0.68, 0.74, 0.80), mist * mistZone * 0.16);
+
+  // 4 parallax depth layers of gentle, organically swaying snowflakes
+  float viewAspect = resolution.x / max(resolution.y, 1.0);
+  float2 p = float2(in.uv.x * viewAspect, in.uv.y);
+
+  for (int layer = 0; layer < 4; layer++) {
+    float fl = float(layer);
+    float depth = fl / 3.0; // 0 = far/small, 1 = near/soft bokeh
+    float scale = mix(15.0, 5.2, depth);
+    float fallSpeed = mix(0.28, 0.68, depth);
+    float windX = 0.14 * seconds + 0.22 * organicWave(seconds * 0.42 + fl * 2.1, fl * 4.3);
+
+    float2 sp = p * scale;
+    sp.y -= seconds * fallSpeed;
+    sp.x -= windX * mix(0.6, 1.3, depth);
+
+    float2 cell = floor(sp);
+    float2 local = fract(sp) - 0.5;
+    float2 rnd = organicKit::hash22(cell + fl * 41.7);
+
+    // Keep snow serene and sparse rather than a blizzard
+    if (rnd.x < mix(0.35, 0.62, depth)) continue;
+
+    float sway = 0.26 * sin(seconds * (0.9 + 0.7 * rnd.y) + rnd.x * 25.0);
+    float2 flakePos = (rnd - 0.5) * 0.55 + float2(sway, 0.0);
+    float d = length(local - flakePos);
+
+    float radius = mix(0.055, 0.135, depth) * mix(0.75, 1.25, rnd.y);
+    float softness = mix(0.04, 0.12, depth);
+    float flake = smoothstep(radius + softness, radius * 0.25, d);
+    float alpha = flake * mix(0.36, 0.68, depth) * (0.72 + 0.28 * sin(seconds * 1.4 + rnd.x * 18.0));
+
+    col = mix(col, float3(0.94, 0.96, 0.99), alpha * 0.72);
+  }
+
+  col += (filmGrain(floor(in.uv * resolution)) - 0.5) * 0.016;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 23. Morning Mist — Layered Japanese/Nordic mountain ridges with slow drifting valley clouds
+fragment half4 mountainMistFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]],
+    texture2d<float> u_image [[texture(1)]]
+) {
+  using namespace natureScene;
+  float2 uv = coverUV(in.uv, resolution, u_image);
+
+  // Subtle slow breathing camera drift
+  float2 breathUV = (uv - 0.5) * (0.985 + 0.008 * organicWave(seconds * 0.28, 3.1))
+                  + 0.5 + float2(0.006 * organicDelta(seconds * 0.35, 5.7), 0.0);
+  breathUV = clamp(breathUV, float2(0.002), float2(0.998));
+  float3 col = u_image.sample(imageSampler, breathUV).rgb;
+
+  // Three staggered layers of silky morning valley fog drifting across the ridges
+  float2 p = organicKit::aspectUV(in.uv, resolution);
+  float mistA = smoothstep(0.18, 0.85, 0.5 + 0.5 * organicKit::fbm2(float2(p.x * 1.45 - seconds * 0.065, p.y * 2.2)));
+  float mistB = smoothstep(0.24, 0.88, 0.5 + 0.5 * organicKit::fbm2(float2(p.x * 2.30 - seconds * 0.105, p.y * 3.1 + 4.2)));
+  float mistC = smoothstep(0.30, 0.90, 0.5 + 0.5 * organicKit::fbm2(float2(p.x * 1.05 + seconds * 0.042, p.y * 1.6 + 9.1)));
+
+  float bandA = exp(-pow((in.uv.y - 0.62) * 4.2, 2.0));
+  float bandB = exp(-pow((in.uv.y - 0.78) * 3.6, 2.0));
+  float bandC = smoothstep(0.25, 0.68, in.uv.y) * (1.0 - smoothstep(0.70, 0.98, in.uv.y));
+
+  float3 fogColA = float3(0.85, 0.86, 0.87);
+  float3 fogColB = float3(0.90, 0.89, 0.87);
+
+  col = mix(col, fogColA, mistA * bandA * 0.34);
+  col = mix(col, fogColB, mistB * bandB * 0.38);
+  col = mix(col, fogColA, mistC * bandC * 0.16);
+
+  // Subtle warm dawn breath across the upper sky
+  float dawnBreath = 0.045 * (0.5 + 0.5 * organicWave(seconds * 0.45, 2.3)) * exp(-pow((in.uv.y - 0.44) * 3.2, 2.0));
+  col += float3(0.95, 0.84, 0.74) * dawnBreath;
+
+  col += (filmGrain(floor(in.uv * resolution)) - 0.5) * 0.016;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// ============================================================================
+// Solem Signature Metal Collection (Sculptural Composition + Tactile Film Grain)
+// ============================================================================
+
+// 24. Tidal Dots — High-contrast organic cloud field quantized into a crisp breathing dot matrix
+fragment half4 tidalDotsFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 uv = in.uv;
+  float minDim = max(min(resolution.x, resolution.y), 1.0);
+  // Consistent crisp dot spacing across both full-screen and preview cards
+  float cellsAcross = minDim < 320.0 ? 28.0 : 42.0;
+  float cellPx = minDim / cellsAcross;
+
+  float2 px = uv * resolution;
+  float2 cellIdx = floor(px / cellPx);
+  float2 local = fract(px / cellPx) - 0.5;
+  float2 cellCenterNorm = ((cellIdx + 0.5) * cellPx) / resolution;
+  float2 p = aspectUV(cellCenterNorm, resolution) * 1.45;
+
+  float t = seconds * 0.24;
+  float2 q = float2(
+      fbm2(p * 0.95 + float2(t * 0.72, -t * 0.48)),
+      fbm2(p * 0.95 + float2(3.7, 8.1) + float2(-t * 0.54, t * 0.62))
+  );
+  float cloud = 0.5 + 0.5 * fbm2(p * 1.15 + 0.75 * q + float2(t * 0.28, -t * 0.20));
+
+  // Dramatic negative space: dots vanish cleanly in quiet troughs, swell boldly on tidal crests
+  float density = smoothstep(0.30, 0.86, cloud);
+  float dotRadius = density * 0.44;
+  float d = length(local);
+  float aa = max(1.2 / cellPx, 0.03);
+  float dotMask = (1.0 - smoothstep(dotRadius - aa, dotRadius + aa, d)) * step(0.02, density);
+
+  float3 bg = float3(0.020, 0.028, 0.032);
+  float3 coolDot = float3(0.54, 0.66, 0.64);
+  float3 brightDot = float3(0.92, 0.93, 0.89);
+  float3 dotCol = mix(coolDot, brightDot, smoothstep(0.25, 0.92, density));
+
+  // Subtle ambient glow under the densest tidal wave crests
+  float underGlow = smoothstep(0.45, 0.95, cloud) * 0.045;
+  float3 col = bg + float3(0.26, 0.40, 0.38) * underGlow;
+  col = mix(col, dotCol, dotMask);
+
+  col += (filmGrain(floor(px)) - 0.5) * 0.022;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 25. Eclipse Mist — Fine-art monochrome chiaroscuro smoke & lunar eclipse with 35mm Tri-X grain
+fragment half4 eclipseMistFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 p = aspectUV(in.uv, resolution);
+  float t = seconds * 0.22;
+
+  // Sculptural broad monochrome mist sweeping diagonally from shadow into silver light
+  float2 q = float2(
+      fbm2(p * 1.15 + float2(t * 0.62, -t * 0.42)),
+      fbm2(p * 1.15 + float2(5.1, 2.3) + float2(-t * 0.46, t * 0.55))
+  );
+  float mist = clamp(0.5 + 0.5 * fbm2(p * 1.25 + 0.72 * q), 0.0, 1.0);
+
+  // Gently drifting dark eclipse silhouette carving dramatic sculptural contrast
+  float2 eclipseCenter = float2(-0.08, -0.04) + 0.14 * organicDelta2D(seconds * 0.52, 2.9);
+  float r = length(p - eclipseCenter);
+  float eclipseShadow = smoothstep(0.18, 0.68, r);
+  float corona = exp(-pow((r - 0.34) * 4.2, 2.0)) * (0.45 + 0.55 * mist);
+
+  // Diagonal chiaroscuro light sweep from lower-right to upper-left
+  float diag = smoothstep(-0.55, 0.65, p.x * 0.75 + p.y * 0.45 + (mist - 0.5) * 0.55);
+  float lum = mix(0.035, 0.86, pow(clamp(diag * eclipseShadow * (0.55 + 0.60 * mist) + corona * 0.38, 0.0, 1.0), 1.28));
+
+  // Warm-neutral silver-gelatin monochrome tone
+  float3 col = mix(float3(0.032, 0.033, 0.035), float3(0.91, 0.90, 0.88), lum);
+
+  // Rich tactile 35mm monochrome film grain
+  float g1 = filmGrain(floor(in.uv * resolution)) - 0.5;
+  float g2 = filmGrain(floor(in.uv * resolution * 0.5)) - 0.5;
+  col += (g1 * 0.65 + g2 * 0.35) * 0.072;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 26. Nocturne Grain — Rich midnight indigo with warm sand-amber & lunar glows + tactile risograph grain
+fragment half4 nocturneGrainFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 p = aspectUV(in.uv, resolution);
+
+  // Deep velvety midnight indigo canvas
+  float3 deepIndigo = float3(0.048, 0.082, 0.215);
+  float3 royalSlate = float3(0.085, 0.145, 0.335);
+  float3 col = mix(deepIndigo, royalSlate, smoothstep(-0.65, 0.65, -p.y * 0.6 + p.x * 0.4));
+
+  // Sculptural warm sand-amber glow drifting slowly in the lower-mid field
+  float2 warmPos = float2(0.06, 0.20) + 0.14 * organicDelta2D(seconds * 0.62, 1.7);
+  float warmBreath = 0.88 + 0.14 * organicWave(seconds * 0.58, 4.3);
+  float dWarm = length((p - warmPos) * float2(1.05, 1.25));
+  float warmGlow = exp(-dWarm * dWarm * 5.2) * warmBreath;
+
+  // Counter-balancing cool moonlit silver-blue glow in the upper field
+  float2 coolPos = float2(-0.14, -0.26) + 0.12 * organicDelta2D(seconds * 0.54, 7.9);
+  float dCool = length((p - coolPos) * float2(0.95, 1.15));
+  float coolGlow = exp(-dCool * dCool * 3.8);
+
+  col = mix(col, float3(0.22, 0.34, 0.54), coolGlow * 0.52);
+  col = mix(col, float3(0.84, 0.58, 0.44), warmGlow * 0.72);
+  col += float3(0.96, 0.78, 0.58) * pow(warmGlow, 2.4) * 0.28;
+
+  // Tactile analog print / risograph grain
+  float g1 = filmGrain(floor(in.uv * resolution)) - 0.5;
+  float g2 = filmGrain(floor(in.uv * resolution * 0.5)) - 0.5;
+  col += (g1 * 0.65 + g2 * 0.35) * 0.070;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 27. Architectural Glass — Frosted vertical architectural louvers refracting calm twilight bands
+fragment half4 architecturalGlassFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 uv = in.uv;
+  float minDim = max(min(resolution.x, resolution.y), 1.0);
+  float cols = minDim < 320.0 ? 7.0 : 9.0;
+
+  float panelCoord = uv.x * cols;
+  float panelIdx = floor(panelCoord);
+  float f = fract(panelCoord); // 0..1 inside each vertical glass louver
+
+  // Cylindrical glass refraction bends the underlying light field inside each louver
+  float centeredF = f * 2.0 - 1.0;
+  float refractX = centeredF * abs(centeredF) * 0.14;
+  float panelPhase = hash22(float2(panelIdx, 3.7)).x * 6.2831;
+
+  float t = seconds * 0.38;
+  float yShift = 0.22 * organicWave(t + panelIdx * 0.65, 2.3 + panelIdx * 1.1);
+  float sampleY = uv.y + yShift + 0.06 * sin(panelPhase + t * 0.7);
+  float sampleX = uv.x + refractX;
+
+  // Serene architectural twilight palette behind the frosted glass
+  float3 deepSlate = float3(0.085, 0.125, 0.185);
+  float3 softCerulean = float3(0.24, 0.39, 0.52);
+  float3 celadon = float3(0.32, 0.50, 0.48);
+  float3 warmAmber = float3(0.76, 0.56, 0.42);
+  float3 paleMist = float3(0.72, 0.78, 0.80);
+
+  float bandA = 0.5 + 0.5 * sin(sampleY * 3.1 + sampleX * 1.8 - t * 0.45);
+  float bandB = 0.5 + 0.5 * cos(sampleY * 2.3 - sampleX * 2.4 + t * 0.35 + panelIdx * 0.4);
+
+  float3 col = mix(deepSlate, softCerulean, smoothstep(0.15, 0.85, bandA));
+  col = mix(col, celadon, smoothstep(0.30, 0.88, bandB) * 0.58);
+  col = mix(col, warmAmber, smoothstep(0.55, 0.96, bandA * (1.0 - bandB) * 1.8) * 0.72);
+  col = mix(col, paleMist, smoothstep(0.72, 0.98, bandA * bandB * 1.5) * 0.32);
+
+  // Crisp subtle frosted louver bevel shading & vertical specular seam
+  float bevel = mix(-0.045, 0.055, smoothstep(0.0, 1.0, f));
+  float seam = exp(-pow(min(f, 1.0 - f) * 28.0, 2.0)) * 0.085;
+  col += bevel + seam;
+
+  // Frosted glass matte grain
+  col += (filmGrain(floor(uv * resolution)) - 0.5) * 0.048;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 28. Celadon Arc — Gallery porcelain canvas with a single sculptural soft-focus celadon & sand ribbon
+fragment half4 celadonArcFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 p = aspectUV(in.uv, resolution);
+  float t = seconds * 0.52;
+
+  // Clean warm gallery porcelain paper canvas
+  float3 paper = mix(float3(0.925, 0.912, 0.885), float3(0.962, 0.954, 0.936), smoothstep(-0.6, 0.6, -p.y + 0.2 * p.x));
+
+  // Single sculptural sweeping architectural arc gently breathing across the canvas
+  float arcY = 0.06
+             + 0.26 * sin(p.x * 2.25 + 0.35 * organicWave(t * 0.75, 1.9))
+             + 0.08 * cos(p.x * 1.35 - t * 0.42)
+             + 0.06 * organicDelta(t * 0.62, 5.1);
+
+  float dist = p.y - arcY;
+  float absDist = abs(dist);
+
+  // Soft volumetric 3D tube profile with Gaussian-like feathered optical edges
+  float thickness = 0.145 + 0.025 * cos(p.x * 1.8 + t * 0.45);
+  float mask = smoothstep(thickness * 1.95, thickness * 0.42, absDist);
+  float zShade = sqrt(max(1.0 - clamp((absDist / max(thickness * 1.6, 0.05)) * (absDist / max(thickness * 1.6, 0.05)), 0.0, 1.0), 0.0));
+
+  // Harmonious oriental celadon -> misty slate -> warm sand ochre along the arc
+  float along = clamp(p.x * 0.95 + 0.5 + 0.12 * organicWave(t * 0.5, 3.7), 0.0, 1.0);
+  float3 slateBlue = float3(0.24, 0.40, 0.50);
+  float3 celadon = float3(0.32, 0.56, 0.50);
+  float3 warmSand = float3(0.84, 0.64, 0.44);
+  float3 softClay = float3(0.76, 0.48, 0.38);
+
+  float3 ribbonCol = mix(slateBlue, celadon, smoothstep(0.05, 0.45, along));
+  ribbonCol = mix(ribbonCol, warmSand, smoothstep(0.42, 0.78, along));
+  ribbonCol = mix(ribbonCol, softClay, smoothstep(0.74, 1.0, along));
+
+  // Soft 3D cylindrical studio lighting on the ribbon
+  float topHighlight = smoothstep(-thickness, thickness * 0.6, -dist);
+  ribbonCol = mix(ribbonCol * 0.78, ribbonCol * 1.12 + float3(0.06, 0.06, 0.05), topHighlight * 0.75 + zShade * 0.25);
+
+  // Soft cast shadow on the gallery paper below the ribbon
+  float shadow = exp(-pow((dist - thickness * 0.95) / (thickness * 1.25), 2.0)) * 0.075;
+  float3 col = paper - shadow;
+  col = mix(col, ribbonCol, mask * 0.94);
+
+  // Tactile archival paper & film grain
+  col += (filmGrain(floor(in.uv * resolution)) - 0.5) * 0.042;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+// 29. Brushed Titanium — Natural dark brushed titanium with sweeping studio grazing light
+fragment half4 brushedTitaniumFragment(
+    VertexOut in [[stage_in]],
+    constant float &seconds [[buffer(0)]],
+    constant float2 &resolution [[buffer(1)]]
+) {
+  using namespace organicKit;
+  float2 p = aspectUV(in.uv, resolution);
+  float t = seconds * 0.48;
+
+  // Anisotropic brushed metal micro-striations (horizontal grain)
+  float brushA = snoise(float2(in.uv.x * 16.0, in.uv.y * 340.0));
+  float brushB = snoise(float2(in.uv.x * 42.0 + 5.1, in.uv.y * 620.0));
+  float brush = (brushA * 0.6 + brushB * 0.4) * 0.028;
+
+  // Sculptural curved metallic normal field gently breathing under overhead studio skylight
+  float curve = 0.26 * sin(p.x * 2.1 + 0.45 * organicWave(t * 0.72, 2.1))
+              + 0.16 * cos(p.y * 1.9 - 0.35 * organicWave(t * 0.60, 6.7));
+  float ridgeDist = (p.x * 0.78 - p.y * 0.52) - curve - 0.18 * organicDelta(t * 0.55, 4.3);
+
+  // Anodized dark titanium base tones
+  float3 darkTi = float3(0.088, 0.092, 0.098);
+  float3 midTi = float3(0.185, 0.190, 0.198);
+  float3 silverSheen = float3(0.68, 0.69, 0.70);
+  float3 champagneRim = float3(0.76, 0.67, 0.56);
+
+  float broadFold = smoothstep(-0.55, 0.55, ridgeDist);
+  float3 col = mix(darkTi, midTi, broadFold);
+
+  // Sculptural grazing specular highlight band + subtle warm champagne edge reflection
+  float specBroad = exp(-ridgeDist * ridgeDist * 10.5);
+  float specSharp = exp(-pow((ridgeDist - 0.06) * 14.0, 2.0));
+  float warmEdge = exp(-pow((ridgeDist + 0.12) * 8.5, 2.0));
+
+  col = mix(col, silverSheen, specBroad * 0.46 + specSharp * 0.32);
+  col += champagneRim * warmEdge * 0.18;
+
+  // Apply brushed metal texture + subtle fine grain
+  col += brush * (0.65 + 0.75 * specBroad);
+  col += (filmGrain(floor(in.uv * resolution)) - 0.5) * 0.028;
+  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
+
+#include <SwiftUI/SwiftUI_Metal.h>
+
+// Project the glass outward from its fixed central setting. The upper petals
+// open first, followed by the sides and the lower petals, with no cut seams.
+[[ stitchable ]] half4 solemBloom(float2 position, SwiftUI::Layer layer,
+                                 float diameter, float inset, float time) {
+    float2 p = position * (2.0 / diameter) - 1.0;
+    float r = length(p);
+    if (r <= inset) return layer.sample(position);
+    if (r > 1.0) return half4(0.0h);
+
+    float2 direction = p / r;
+    float delay = 0.38 * (1.0 + direction.y);
+    float opened = smoothstep(0.68, 1.88, time - delay);
+    float tilt = 1.50 * (1.0 - opened);
+    float distanceFromSeat = (r - inset) / cos(tilt);
+    if (distanceFromSeat > 1.0 - inset) return half4(0.0h);
+    float2 source = direction * (inset + distanceFromSeat);
+    half4 glass = layer.sample((source + 1.0) * (0.5 * diameter));
+
+    // Catch the raised edge, then let a soft reflection cross the open facets.
+    float height = distanceFromSeat * sin(tilt);
+    float grazing = sin(tilt * 2.0) * smoothstep(0.0, 0.28, height);
+    float band = dot(p, float2(0.92, 0.39)) + 0.18 * r * r
+                 - mix(-1.25, 1.55, smoothstep(1.56, 3.0, time));
+    float light = 0.24 * grazing + 0.36 * exp(-band * band * 34.0)
+                  + 0.25 * exp(-band * band * 570.0);
+    glass.rgb = mix(glass.rgb, half3(glass.a), half(light));
+    return glass;
 }

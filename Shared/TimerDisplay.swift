@@ -15,17 +15,19 @@ struct TimerDisplay: Codable, Hashable {
     let clock: Clock
     // Snapshots and Live Activities created before theme sync omit this field.
     let theme: SolemTheme?
+    var catalogRevision: String?
+    var soundName: String? = nil
 
     static let kind = "SolemTimer"
-    static let presets = [15, 25, 50, PomodoroSettings.unlimited]
+    static let presets = [15, 25, 50, FocusSettings.unlimited]
     static let initial = TimerDisplay(
         mode: .focus,
-        clock: .ready(seconds: PomodoroSettings.defaults.focusMinutes * 60),
-        theme: PomodoroSettings.defaults.theme
+        clock: .ready(seconds: FocusSettings.defaults.focusMinutes * 60),
+        theme: FocusSettings.defaults.theme
     )
 
     var completed: TimerDisplay {
-        TimerDisplay(mode: mode, clock: .complete, theme: theme)
+        TimerDisplay(mode: mode, clock: .complete, theme: theme, catalogRevision: catalogRevision, soundName: nil)
     }
 
     static var sharedURL: URL? {
@@ -38,12 +40,22 @@ struct TimerDisplay: Codable, Hashable {
         return nil
     }
 
+    var sessionTitle: String {
+        if case .complete = clock, mode != .focus { return String(localized: "Time to focus") }
+        return mode.title
+    }
+
     var title: String {
         switch clock {
-        case .complete: return "\(mode.title) complete"
-        case .paused: return "\(mode.title) paused"
-        case .elapsed: return "Unlimited focus"
-        default: return mode.title
+        case .complete: return mode == .focus ? String(localized: "\(sessionTitle) complete") : sessionTitle
+        case .paused: return String(localized: "\(sessionTitle) paused")
+        case .elapsed:
+            if let soundName { return String(localized: "\(soundName) · Focusing") }
+            return String(localized: "Unlimited focus")
+        case .countdown:
+            if mode == .focus, let soundName { return String(localized: "\(soundName) · Focusing") }
+            return sessionTitle
+        default: return sessionTitle
         }
     }
 

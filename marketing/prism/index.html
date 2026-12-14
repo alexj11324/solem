@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Solem · Prism</title>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+*{margin:0;box-sizing:border-box}
+body,#root,section{width:1920px;height:1080px;overflow:hidden;background:#000;color:#fafafa}
+body{font:500 180px/1 system-ui,sans-serif;letter-spacing:-.044em;-webkit-font-smoothing:antialiased}
+section{position:absolute;inset:0;opacity:0}
+.scene-content{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0}
+.row{display:flex;align-items:center;justify-content:center;flex:none}
+#logo{opacity:1;font-size:265px}
+.glyph{display:inline-block;position:relative}
+.glyph:after{content:attr(data-letter);position:absolute;inset:0;color:#fafafa;opacity:var(--white,0)}
+#letters .glyph{background-size:cover;background-position:center;background-clip:text;color:transparent;padding:0 .09em;margin:0 -.09em}
+#letters .glyph:nth-child(1){background-image:url(assets/thumbs/00.jpg)}
+#letters .glyph:nth-child(2){background-image:url(assets/thumbs/01.jpg)}
+#letters .glyph:nth-child(3){background-image:url(assets/thumbs/12.jpg)}
+#letters .glyph:nth-child(4){background-image:url(assets/thumbs/20.jpg)}
+#letters .glyph:nth-child(5){background-image:url(assets/thumbs/21.jpg)}
+#letters .glyph:after{padding:0 .09em}
+#collection .scene-content{display:grid;grid-template:1080px/1920px;place-items:center}
+#collection .scene-content>*{grid-area:1/1}
+#wall{display:grid;grid-template-columns:repeat(8,243px);grid-template-rows:repeat(4,304px);gap:12px;z-index:1}
+.tile{width:100%;height:100%;border-radius:16px;background-position:center;background-size:cover}
+#themes{gap:44px;font-size:172px}
+#themes span:first-child{font-variant-numeric:tabular-nums}
+#palettes video,#turn video,#aperture{position:absolute;width:1920px;height:1080px;inset:0}
+#aperture{z-index:3}
+#aperture text{font:600 345px system-ui,sans-serif;letter-spacing:-15px}
+#names{z-index:2;position:absolute;inset:0;color:#09080a;font-size:170px;letter-spacing:-.046em;word-spacing:.09em}
+#names .row{position:absolute;white-space:nowrap}
+#time .row{gap:41px}
+#time .row span:last-child{font-weight:300;letter-spacing:-.045em}
+#rulerScene .scene-content{display:grid;grid-template:1080px/1920px;place-items:center}
+#handset{width:1350px;height:2760px;position:relative}
+#handset:after{content:"";position:absolute;inset:0;background:url(assets/phone.png) center/100% 100%}
+#setting{position:absolute;top:69px;left:72px;width:1206px;height:2622px;mask:url(assets/mask.png) center/cover luminance}
+#run{background:#000}
+#run .scene-content{display:grid;grid-template:1080px/1920px;place-items:center}
+#run .scene-content>*{grid-area:1/1}
+.readout{width:1950px;height:4240px;object-fit:cover}
+#bars{display:flex;gap:10px;position:relative}
+#bars i{display:block;width:15px;height:66px;border-radius:15px;background:#fafafa}
+#reward .row{gap:47px;font-size:168px}
+#medal{width:295px;height:295px;position:relative;flex:none}
+#medal img{position:absolute;width:100%;height:100%;inset:0}
+#medal img:last-child{width:80%;height:80%;inset:10%}
+#streak .row{position:relative;gap:40px}
+#streakText{z-index:2}
+#counter{width:220px;height:220px;position:relative}
+#counter img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#end .row{gap:36px;font-size:196px}
+#end img{width:173px;border-radius:39px}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="24" data-width="1920" data-height="1080">
+<audio id="score" src="assets/score.wav" data-start="0" data-duration="24" data-track-index="8"></audio>
+<section id="logo"><div class="scene-content"><div class="row" id="letters"></div></div></section>
+<section id="collection"><div class="scene-content" data-layout-allow-overflow>
+<div class="row" id="themes"><span>32</span><span>themes.</span></div><div id="wall" data-layout-ignore></div>
+</div></section>
+<section id="palettes">
+<video id="simplex" src="assets/simplex.mp4" muted playsinline data-start="3.68" data-duration="1.59" data-track-index="1"></video>
+<video id="amber" src="assets/amber.mp4" muted playsinline data-start="4.8" data-duration="1.56" data-track-index="2"></video>
+<video id="water" src="assets/water.mp4" muted playsinline data-start="5.8" data-duration="1.6" data-track-index="3"></video>
+<div id="names" class="scene-content">
+<div class="row" id="noise">Simplex Noise</div><div class="row" id="sun">Amber Sun</div><div class="row" id="waves">Water</div>
+</div>
+<svg id="aperture" viewBox="0 0 1920 1080" data-layout-ignore>
+ <defs><mask id="letterform" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080">
+ <rect width="1920" height="1080" fill="white"/><g id="cutout"><text x="950" y="655" text-anchor="middle" fill="black">Focus.</text></g>
+ </mask></defs><rect width="1920" height="1080" fill="black" mask="url(#letterform)"/>
+</svg>
+</section>
+<section id="time"><div class="scene-content"><div class="row"><span>Make</span><span>time.</span></div></div></section>
+<section id="rulerScene"><div class="scene-content" data-layout-allow-overflow>
+<div id="handset"><video id="setting" src="assets/ruler.mp4" muted playsinline data-start="7.95" data-duration="4.5" data-track-index="1"></video></div>
+</div></section>
+<section id="turn"><video id="phone" muted playsinline src="assets/phone.mp4" data-start="12" data-duration="4" data-track-index="2"></video></section>
+<section id="run"><div class="scene-content" data-layout-allow-overflow>
+<img class="readout" id="middle" src="assets/mid.png" alt="">
+<video class="readout" id="last" muted playsinline src="assets/last.mp4" data-start="16.58" data-duration="1.42" data-track-index="3"></video>
+<div id="bars" data-layout-ignore></div></div></section>
+<section id="reward"><div class="scene-content"><div class="row"><span>First</span><div id="medal"><img src="assets/FirstAward.png" alt=""><img src="assets/WaterOrb.png" alt=""></div><span>session.</span></div></div></section>
+<section id="streak"><div class="scene-content"><div id="streakText" class="row"><span>Keep</span><div id="counter"></div><span>going.</span></div></div></section>
+<section id="end"><div class="scene-content"><div class="row"><img src="assets/SolemMark.png" alt=""><span>Solem</span></div></div></section>
+</div>
+<script>
+const get=s=>document.querySelector(s);
+const tl=gsap.timeline({paused:true});
+window.__timelines=window.__timelines||{};
+window.__timelines.main=tl;
+function lettering(selector,word){
+  get(selector).innerHTML=Array.from(word,c=>'<span class="glyph" data-letter="'+c+'">'+(c===' '?'&nbsp;':c)+'</span>').join('');
+}
+lettering('#letters','Solem');
+const order=[22,0,28,4,23,11,20,13,2,19,1,29,17,3,12,26,25,5,31,9,8,16,7,30,14,18,21,10,27,15,24,6];
+get('#wall').innerHTML=order.map(n=>'<div class="tile" style="background-image:url(assets/thumbs/'+String(n).padStart(2,'0')+'.jpg)"></div>').join('');
+get('#bars').innerHTML='<i></i>'.repeat(40);
+const medals=['TenAward','StreakThree','HourOne','StreakSeven','FiftyAward','HourFive','HundredAward'];
+get('#counter').innerHTML=medals.map(m=>'<img src="assets/'+m+'.png" alt="">').join('');
+function dissolve(previous,next,t,d){
+  tl.to(next,{opacity:1,duration:d,ease:'sine.inOut'},t).set(previous,{opacity:0},t+d);
+}
+function wipe(previous,next,t,d,clip){
+  tl.fromTo(next,{opacity:1,clipPath:clip},{opacity:1,clipPath:'inset(0% 0% 0% 0%)',duration:d,ease:'expo.inOut',immediateRender:false},t)
+    .set(previous,{opacity:0},t+d);
+}
+// Surfaces assemble into one wordmark, then scatter into the entire collection.
+tl.from('#letters .glyph',{y:i=>[57,-40,38,-34,41][i],rotation:i=>[13,-16,-8,21,-12][i],scale:i=>[.78,1.14,.9,1.08,.89][i],stagger:.045,duration:.47,ease:'expo.out'},.1)
+  .to('#letters .glyph',{'--white':1,duration:.32,stagger:.07,ease:'power2.inOut'},.64)
+  .from('#letters',{scale:1.12,duration:1.42,ease:'power3.out'},.1);
+dissolve('#logo','#collection',1.54,.27);
+document.querySelectorAll('.tile').forEach((tile,i)=>{
+  const x=(i%8-3.5)*255, y=(Math.floor(i/8)-1.5)*316;
+  const delay=(order[i]%8)*.033;
+  tl.from(tile,{x:-x*.97,y:-y*.97,scale:.015,rotation:(i%5-2)*9,duration:.66,ease:'expo.out'},1.56+delay)
+    .to(tile,{x:x*.42,y:Math.sign(y)*675,rotation:(i%3-1)*6,duration:.62,ease:'power3.inOut'},2.45+Math.abs(x)*.00022);
+});
+tl.from('#themes span:first-child',{scale:.55,opacity:0,duration:.37,ease:'expo.out'},2.73)
+  .from('#themes span:last-child',{x:125,opacity:0,duration:.42,ease:'power4.out'},2.92);
+dissolve('#collection','#palettes',3.68,.19);
+tl.fromTo('#cutout',{scale:.66,svgOrigin:'960 540'},{scale:1,svgOrigin:'960 540',duration:.36,ease:'expo.out'},3.69)
+  .to('#cutout',{scale:21,svgOrigin:'960 540',duration:.45,ease:'expo.in'},4.12)
+  .to('#aperture',{opacity:0,duration:.17,ease:'sine.inOut'},4.41);
+const left='inset(0% 100% 0% 0%)',right='inset(0% 0% 0% 100%)';
+for(const [id,t,clip] of [['amber',4.8,left],['water',5.8,right]]){
+  tl.fromTo('#'+id,{clipPath:clip},{clipPath:'inset(0% 0% 0% 0%)',duration:.36,ease:'power3.inOut'},t);
+}
+lettering('#sun','Amber Sun');
+lettering('#waves','Water');
+tl.from('#noise',{opacity:0,scale:1.4,duration:.22,ease:'power4.out'},4.3)
+  .to('#noise',{clipPath:'inset(0% 0% 0% 100%)',duration:.32,ease:'power3.inOut'},4.82)
+  .from('#sun .glyph',{y:i=>i%2?80:-80,opacity:0,duration:.3,stagger:.027,ease:'expo.out'},4.94)
+  .to('#sun',{clipPath:left,duration:.32,ease:'power3.inOut'},5.8)
+  .from('#waves .glyph',{y:i=>92*Math.cos(i*1.7),rotation:i=>12*Math.sin(i),opacity:0,duration:.52,stagger:.048,ease:'power3.out'},5.93);
+wipe('#palettes','#time',6.79,.42,'inset(49.98% 0% 49.98% 0%)');
+tl.from('#time span:first-child',{x:-164,opacity:0,duration:.35,ease:'expo.out'},6.97)
+  .from('#time span:last-child',{rotationX:92,opacity:0,duration:.43,ease:'power3.out'},7.21)
+  .to('#time span:last-child',{fontWeight:650,duration:.27,ease:'sine.inOut'},7.55);
+// Open the sentence at its baseline into the native editor, then pull back to the device.
+wipe('#time','#rulerScene',7.96,.28,'inset(49.9% 0% 49.9% 0%)');
+tl.fromTo('#handset',{scale:1.09,y:-240},{scale:.804,y:-181,duration:1.63,ease:'power3.out'},7.96)
+  .to('#handset',{scale:.355,y:0,duration:.93,ease:'expo.inOut'},10.18)
+  .to('#handset',{rotationY:57,rotationZ:12,scale:.315,y:42,duration:.25,ease:'power2.in'},11.75);
+tl.set('#rulerScene',{opacity:0},12).set('#turn',{opacity:1},12);
+// Match the scale of the macro shot, then cut forward to real values from the same focus session.
+tl.to('#turn',{filter:'blur(24px)',scale:1.14,duration:.1,ease:'power2.in'},15.83)
+  .set('#turn',{opacity:0},15.93)
+  .set('#run',{opacity:1},15.93)
+  .from('#middle',{scale:1.39,filter:'blur(24px)',duration:.21,ease:'power3.out'},15.93)
+  .to('#middle',{scale:1.2,filter:'blur(20px)',duration:.09,ease:'power2.in'},16.49)
+  .set('#middle',{opacity:0},16.58)
+  .fromTo('#last',{opacity:1,immediateRender:false,filter:'blur(20px)',scale:1.2},{opacity:1,filter:'blur(0px)',scale:1,duration:.12,ease:'expo.out',immediateRender:false},16.58)
+  .to('#last',{scale:1.21,duration:.74,ease:'power2.in'},16.84)
+  .from('#bars i',{scaleY:0,scaleX:0,y:95,stagger:.002,duration:.14,ease:'power3.out'},17.41)
+  .to('#last',{clipPath:'inset(50% 0% 50% 0%)',duration:.41,ease:'power3.inOut'},17.18)
+  .to('#bars i',{x:i=>(19.5-i)*25,scaleY:.2,rotation:90,duration:.36,stagger:{each:.003,from:'edges'},ease:'expo.in'},17.64);
+dissolve('#run','#reward',17.92,.14);
+tl.from('#medal img:last-child',{scale:.07,rotation:-95,duration:.48,ease:'expo.out'},17.94)
+  .from('#medal img:first-child',{scale:.26,rotation:-66,opacity:0,duration:.56,ease:'back.out(1.4)'},18.17)
+  .from('#reward span:first-child',{x:125,opacity:0,duration:.45,ease:'power4.out'},18.36)
+  .from('#reward span:last-child',{x:-125,opacity:0,duration:.45,ease:'power3.out'},18.43)
+  .to('#medal',{rotation:19,scale:1.1,duration:1.08,ease:'sine.inOut'},18.83);
+wipe('#reward','#streak',19.8,.31,'inset(0% 49.9% 0% 49.9%)');
+tl.from('#streakText span',{y:110,opacity:0,duration:.36,stagger:.075,ease:'expo.out'},19.99);
+medals.forEach((name,i)=>{
+  const img=get('#counter').children[i], t=19.89+i*.228;
+  tl.from(img,{scale:.24,y:120,rotation:-42,opacity:0,duration:.22,ease:'power3.out'},t);
+  if(i>0)tl.set(get('#counter').children[i-1],{opacity:0},t+.09);
+});
+dissolve('#streak','#end',21.63,.22);
+tl.from('#end img',{scale:1.24,rotation:-12,opacity:0,duration:.38,ease:'expo.out'},21.72)
+  .from('#end span',{x:50,opacity:0,duration:.49,ease:'power4.out'},21.8)
+  .from('#end .row',{scale:.955,duration:1.92,ease:'sine.out'},21.8);
+</script>
+</body></html>

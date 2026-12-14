@@ -38,6 +38,7 @@ private struct TimerProvider: TimelineProvider {
               let display = try? JSONDecoder().decode(TimerDisplay.self, from: data) else {
             return TimerEntry(date: now, display: .initial)
         }
+        display.loadCatalogIfNeeded()
         if let end = display.deadline, end <= now {
             return TimerEntry(date: now, display: display.completed)
         }
@@ -58,36 +59,45 @@ private struct TimerWidget: Widget {
 }
 
 extension TimerDisplay {
-    private var artwork: (image: ImageResource, accent: UInt32) {
-        (theme ?? .dusk).artwork
+    func loadCatalogIfNeeded() {
+        if let catalogRevision, catalogRevision != ContentCatalog.current?.revision,
+           let updated = ContentCatalog.readCache() {
+            ContentCatalog.activate(updated)
+        }
     }
 
     var tint: Color {
         guard mode == .focus else { return .mint }
-        let rgb = artwork.accent
-        return Color(
-            red: Double(rgb >> 16) / 255,
-            green: Double((rgb >> 8) & 0xFF) / 255,
-            blue: Double(rgb & 0xFF) / 255
-        )
+        return SolemTheme.color(rgb: (theme ?? .dusk).artwork.accent)
     }
 
-    var orb: Image { Image(artwork.image) }
+    var orb: Image { (theme ?? .dusk).orbImage }
 }
 
 struct RemainingTicks: View {
     let interval: ClosedRange<Date>
+    private let count = 40
 
     var body: some View {
-        ProgressView(timerInterval: interval, countsDown: true)
-            .labelsHidden()
-            .scaleEffect(x: 1, y: 2.5)
-            .frame(height: 12)
-            .mask {
-                HStack(spacing: 3) {
-                    ForEach(0..<40) { _ in Capsule() }
-                }
+        let step = interval.upperBound.timeIntervalSince(interval.lowerBound) / Double(count)
+        HStack(spacing: 3) {
+            ForEach(0..<count, id: \.self) { index in
+                // Let the system clock retire each mark at its own boundary, even
+                // when the app is suspended. Clip away the native bar's round caps.
+                let end = interval.upperBound.addingTimeInterval(-Double(index) * step)
+                let start = end.addingTimeInterval(-0.01)
+                Color.primary.opacity(0.16)
+                    .overlay {
+                        ProgressView(timerInterval: start...end, countsDown: true)
+                            .labelsHidden()
+                            .scaleEffect(x: 3, y: 4)
+                    }
+                    .clipShape(.rect(cornerRadius: 1.4))
             }
+        }
+        .frame(height: 10)
+        .padding(.vertical, 1)
+        .accessibilityHidden(true)
     }
 }
 
@@ -261,7 +271,7 @@ private struct TimerWidgetView: View {
                 if let url = URL(string: "solem://focus/\(minutes)") {
                     Link(destination: url) {
                         Group {
-                            if minutes == PomodoroSettings.unlimited {
+                            if minutes == FocusSettings.unlimited {
                                 Image(systemName: "infinity")
                             } else {
                                 Text(verbatim: "\(minutes)m")
