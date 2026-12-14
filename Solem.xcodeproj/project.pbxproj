@@ -497,8 +497,12 @@
 				Base,
 				de,
 				en,
+				es,
 				fr,
+				it,
 				ja,
+				ko,
+				"pt-BR",
 				"zh-Hans",
 				"zh-Hant",
 			);
