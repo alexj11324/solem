@@ -7,6 +7,8 @@ struct SolemApp: App {
     @StateObject private var sync: FocusSync
     @StateObject private var health: FocusHealth
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("solem.onboarding.completed.v10") private var hasCompletedOnboarding = false
 
     init() {
         let pro = ProStore()
@@ -20,8 +22,21 @@ struct SolemApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TimerHomeView()
-                .environmentObject(store)
+            ZStack {
+                if hasCompletedOnboarding {
+                    TimerHomeView()
+                        .transition(.opacity)
+                } else {
+                    OnboardingView {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.85)) {
+                            hasCompletedOnboarding = true
+                        }
+                    }
+                    .transition(.opacity)
+                }
+            }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.85), value: hasCompletedOnboarding)
+            .environmentObject(store)
                 .environmentObject(pro)
                 .environmentObject(sync)
                 .environmentObject(health)

@@ -119,7 +119,7 @@ final class ProStore: ObservableObject {
             guard !isPro, ContentCatalog.hasProContent(in: ContentCatalog.current) else { return }
             if eligible != (freeTrial(for: package) != nil) {
                 eligibleAnnualPackage = eligible ? package : nil
-                message = "Your trial eligibility changed. Please review the updated plan before continuing."
+                message = String(localized: "Your trial eligibility changed. Please review the updated plan before continuing.")
                 return
             }
         }
@@ -128,12 +128,12 @@ final class ProStore: ObservableObject {
             guard !result.userCancelled else { return }
             await update(result.customerInfo, requestPermission: true)
             if !isPro {
-                message = "Your purchase is processing. Try Restore Purchases if Pro doesn’t appear."
+                message = String(localized: "Your purchase is processing. Try Restore Purchases if Pro doesn’t appear.")
             }
         } catch ErrorCode.purchaseCancelledError {
             return
         } catch ErrorCode.paymentPendingError {
-            message = "Payment is pending approval. Pro will activate once approved."
+            message = String(localized: "Payment is pending approval. Pro will activate once approved.")
         } catch {
             message = error.localizedDescription
         }
@@ -145,7 +145,7 @@ final class ProStore: ObservableObject {
         defer { transaction = nil }
         do {
             await update(try await purchases.restorePurchases(), requestPermission: true)
-            message = isPro ? "Solem Pro has been restored." : "No active Solem Pro purchase was found."
+            message = isPro ? String(localized: "Solem Pro has been restored.") : String(localized: "No active Solem Pro purchase was found.")
         } catch {
             message = error.localizedDescription
         }
@@ -155,7 +155,7 @@ final class ProStore: ObservableObject {
 extension ContentCatalog {
     static func proThemes(in catalog: Self?) -> [SolemTheme] {
         SolemTheme.allCases.filter { theme in
-            theme.catalogEntry(in: catalog)?.isProOnly ?? CatalogTheme.defaultRequiresPro(theme.id)
+            CatalogTheme.defaultRequiresPro(theme.id)
         }
     }
 

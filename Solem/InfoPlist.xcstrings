@@ -1,0 +1,86 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSAppleMusicUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem verbindet sich mit Apple Music, damit du während deiner Sitzungen Fokus-Playlists abspielen kannst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem connects to Apple Music so you can play focus playlists during your sessions."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem se connecte à Apple Music pour vous permettre d’écouter des playlists pendant vos sessions."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セッション中に集中用プレイリストを再生するため、SolemがApple Musicに接続します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem 会连接 Apple Music，以便你在专注期间播放专注播放列表。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem 會連接 Apple Music，以便你在專注期間播放專注播放清單。"
+          }
+        }
+      }
+    },
+    "NSHealthUpdateUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem speichert abgeschlossene Fokuszeit als Achtsamkeitsminuten in Apple Health, ohne Pausen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem saves completed focus time as Mindful Minutes in Apple Health, excluding pauses and breaks."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem enregistre votre temps de concentration terminé en minutes de pleine conscience dans Apple Santé, hors pauses."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solemは一時停止や休憩を除いた完了済みの集中時間を、Appleヘルスケアの「マインドフル時間」として保存します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem 会将已完成的专注时长作为“正念分钟”保存到 Apple 健康中，不含暂停和休息时间。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem 會將已完成的專注時長作為「正念分鐘」儲存到 Apple 健康中，不含暫停和休息時間。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

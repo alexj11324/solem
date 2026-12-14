@@ -160,6 +160,7 @@ final class TimerStore: ObservableObject {
 
     func setRepeating(_ enabled: Bool) {
         refreshFromClock()
+        guard !enabled || canUse(.intervals) else { return }
         guard repeats != enabled, !enabled || (countUpStart == nil && (mode != .focus || remaining > 0)) else { return }
         if enabled && mode != .focus && repeatFocusDuration == nil {
             let duration = TimerMode.focus.duration(using: settings)
@@ -272,6 +273,11 @@ final class TimerStore: ObservableObject {
     func updateProAccess(_ hasProAccess: Bool) {
         guard self.hasProAccess != hasProAccess else { return }
         self.hasProAccess = hasProAccess
+        if !canUse(.intervals) && repeats {
+            repeats = false
+            updateNotifications()
+            persistNow()
+        }
         surfaces.publish(display)
     }
 
@@ -280,9 +286,7 @@ final class TimerStore: ObservableObject {
     }
 
     func canUse(_ theme: SolemTheme) -> Bool {
-        let requiresPro = theme.catalogEntry(in: ContentCatalog.current)?.isProOnly
-            ?? CatalogTheme.defaultRequiresPro(theme.id)
-        return hasProAccess || !requiresPro
+        hasProAccess || !CatalogTheme.defaultRequiresPro(theme.id)
     }
 
     var tags: [FocusTag] { FocusTag.builtIns + projects }
@@ -324,7 +328,11 @@ final class TimerStore: ObservableObject {
         guard archiveLoaded, canUse(.projectInsights), (1...40).contains(name.count),
               name.rangeOfCharacter(from: .newlines) == nil,
               name.caseInsensitiveCompare("Untagged") != .orderedSame,
-              !tags.contains(where: { $0.id != id && $0.name.caseInsensitiveCompare(name) == .orderedSame })
+              name.localizedCaseInsensitiveCompare(String(localized: "Untagged")) != .orderedSame,
+              !tags.contains(where: {
+                  $0.id != id && ($0.name.caseInsensitiveCompare(name) == .orderedSame ||
+                      $0.displayName.localizedCaseInsensitiveCompare(name) == .orderedSame)
+              })
         else { return nil }
         return name
     }
@@ -370,8 +378,10 @@ final class TimerStore: ObservableObject {
     }
 
     var effectiveTheme: SolemTheme {
-        // The catalog reserves the default theme as a free fallback.
-        canUse(settings.theme) ? settings.theme : FocusSettings.defaults.theme
+        // The catalog reserves the default theme as a free fallback, and retired themes fall back cleanly.
+        (settings.theme.engine.isFocusCurated && canUse(settings.theme))
+            ? settings.theme
+            : FocusSettings.defaults.theme
     }
 
     private var countdownDuration: TimeInterval {
@@ -398,8 +408,18 @@ final class TimerStore: ObservableObject {
             let seconds = max(0, Int(remaining.rounded(.up)))
             clock = hasStarted ? .paused(seconds: seconds) : .ready(seconds: seconds)
         }
+        let activeSound: String? = (mode == .focus && isRunning)
+            ? (settings.soundscape != .off
+                ? settings.soundscape.displayName
+                : UserDefaults.standard.string(forKey: "solem.appleMusic.playlistName"))
+            : nil
         return TimerDisplay(mode: mode, clock: clock, theme: effectiveTheme,
-                            catalogRevision: ContentCatalog.current?.revision)
+                            catalogRevision: ContentCatalog.current?.revision,
+                            soundName: activeSound)
+    }
+
+    func refreshLiveActivity() {
+        surfaces.publish(display)
     }
 
     private var timerSnapshot: TimerSnapshot {
@@ -426,7 +446,7 @@ final class TimerStore: ObservableObject {
             try archive.save()
             historyError = nil
         } catch {
-            historyError = "Couldn’t save your timer and focus history. Check your device storage."
+            historyError = String(localized: "Couldn’t save your timer and focus history. Check your device storage.")
         }
     }
 
@@ -507,12 +527,12 @@ final class TimerStore: ObservableObject {
                 for id in Self.notificationIDs {
                     let content = UNMutableNotificationContent()
                     if nextMode == .focus {
-                        content.title = "Focus complete"
+                        content.title = String(localized: "Focus complete")
                         let minutes = Int(focus / 60)
-                        content.body = "You stayed focused for \(minutes) minutes. Nice work."
+                        content.body = String(localized: "You stayed focused for \(minutes) minutes. Nice work.")
                         count += 1
                     } else {
-                        content.title = self.repeats ? "Time to focus" : "Ready to focus?"
+                        content.title = self.repeats ? String(localized: "Time to focus") : String(localized: "Ready to focus?")
                     }
                     if self.settings.soundAndHaptics { content.sound = .default }
                     let delay = deadline.timeIntervalSinceNow
@@ -623,7 +643,6 @@ final class TimerStore: ObservableObject {
 
     private func completionFeedback() {
         guard settings.soundAndHaptics else { return }
-        AudioServicesPlaySystemSound(1057)
         let generator = UINotificationFeedbackGenerator()
         generator.notificationOccurred(.success)
     }
@@ -641,7 +660,7 @@ final class TimerStore: ObservableObject {
             guard archive?.preferences?.isValid != false else { throw CocoaError(.fileReadCorruptFile) }
             archiveLoaded = true
         } catch {
-            historyError = "Couldn’t load your focus history. Reopen Solem before starting another session."
+            historyError = String(localized: "Couldn’t load your focus history. Reopen Solem before starting another session.")
             return
         }
         guard let archive else { return }

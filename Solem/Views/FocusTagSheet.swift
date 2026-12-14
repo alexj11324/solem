@@ -138,7 +138,7 @@ struct FocusTagSheet: View {
             .alert("Couldn’t save this change", isPresented: $saveFailed) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(store.historyError ?? "Close the tag list and try again.")
+                Text(store.historyError ?? String(localized: "Close the tag list and try again."))
             }
         }
         .tint(.primary)
@@ -158,7 +158,7 @@ struct FocusTagSheet: View {
                 .opacity(selected ? 1 : 0)
                 .accessibilityHidden(true)
             FocusTagDot(color: store.tagColor(for: tag?.id))
-            Text(tag?.name ?? "Untagged")
+            Text(tag?.displayName ?? String(localized: "Untagged"))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .multilineTextAlignment(.leading)
         }
@@ -202,7 +202,7 @@ struct FocusTagSheet: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel("Manage \(tag.name)")
+                .accessibilityLabel("Manage \(tag.displayName)")
             }
         }
         .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))

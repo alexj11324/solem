@@ -38,7 +38,7 @@ struct FocusChart: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Picker("Time range", selection: periodSelection) {
                         ForEach(FocusPeriod.allCases.filter { allowsAdvancedStats || !$0.isAdvanced }, id: \.self) { period in
-                            Text(period.rawValue).tag(period)
+                            Text(period.title).tag(period)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -65,7 +65,7 @@ struct FocusChart: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(formattedFocusTime(summary.duration))
                         .font(.title.bold()).monospacedDigit()
-                    Text(summary.count == 1 ? "1 session" : "\(summary.count) sessions")
+                    Text("\(summary.count) sessions")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .combine)
@@ -95,7 +95,7 @@ struct FocusChart: View {
 
     private func navigation(_ interval: DateInterval, now: Date) -> some View {
         HStack(spacing: 4) {
-            Button("Previous \(period.rawValue)", systemImage: "chevron.left") {
+            Button("Previous \(period.title)", systemImage: "chevron.left") {
                 store.selectionFeedback()
                 anchor = interval.start.addingTimeInterval(-1)
                 selectedInterval = nil
@@ -118,7 +118,7 @@ struct FocusChart: View {
                 .contentShape(Rectangle())
             }
             .accessibilityHint(selectedInterval == nil ? "Return to the current period" : "Clear selection")
-            Button("Next \(period.rawValue)", systemImage: "chevron.right") {
+            Button("Next \(period.title)", systemImage: "chevron.right") {
                 store.selectionFeedback()
                 anchor = calendar.isDate(interval.end, equalTo: now, toGranularity: period.component)
                     ? nil : interval.end
@@ -172,7 +172,7 @@ struct FocusChart: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     FocusTagDot(color: store.tagColor(for: tag?.id))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(tag?.name ?? "Untagged")
+                        Text(tag?.displayName ?? String(localized: "Untagged"))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -214,7 +214,7 @@ struct FocusChart: View {
                                 width: .ratio(0.62), stacking: .standard)
                             .foregroundStyle(by: .value("Tag", tag?.id ?? "untagged"))
                             .opacity(selected == nil || selected?.id == bucket.id ? 1 : 0.32)
-                            .accessibilityLabel("\(bucketLabel(bucket.interval)), \(tag?.name ?? "Untagged")")
+                            .accessibilityLabel("\(bucketLabel(bucket.interval)), \(tag?.displayName ?? String(localized: "Untagged"))")
                             .accessibilityValue(formattedFocusTime(seconds))
                     }
                 }
@@ -237,7 +237,7 @@ struct FocusChart: View {
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { value in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.6, dash: [3, 4]))
                 if let number = value.as(Double.self) {
-                    AxisValueLabel { Text(number.formatted() + (hours ? "h" : "m")) }
+                    AxisValueLabel { Text(number.formatted() + (hours ? String(localized: "h") : String(localized: "m"))) }
                 }
             }
         }

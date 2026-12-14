@@ -34,11 +34,8 @@ struct PricingView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
                             if pro.isPro {
-                                Label(restoring ? "Solem Pro has been restored." : "Solem Pro is active",
-                                      systemImage: "checkmark.seal.fill")
-                                    .font(.title2.weight(.medium))
-                                    .padding(.vertical, 24)
-                                ProBenefitsView()
+                                ProBenefitsView(justRestored: restoring)
+                                    .padding(.top, 4)
                             } else if !available {
                                 Text("Pro plans are currently unavailable.")
                             } else if loading {
@@ -84,11 +81,12 @@ struct PricingView: View {
                                 legalLinks.frame(maxWidth: .infinity).padding(.bottom, 12)
                             }
                         }
-                        .padding(.top, checkout == nil ? 16 : 8)
-                        .padding(.horizontal, 20)
+                        .padding(.top, pro.isPro ? 8 : (checkout == nil ? 16 : 8))
+                        .padding(.horizontal, pro.isPro ? 0 : 20)
                         .frame(maxWidth: 540)
                         .frame(maxWidth: .infinity)
                     }
+                    .background(pro.isPro ? Color(uiColor: .systemGroupedBackground) : Color.clear)
                     .scrollBounceBehavior(.basedOnSize)
                     .scrollIndicatorsFlash(trigger: loading)
                     .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -190,7 +188,7 @@ struct PricingView: View {
         return VStack(spacing: 0) {
             Group {
                 if let duration {
-                    Text("\(duration) free, then \(priceLabel(for: package).bold()).")
+                    Text("\(duration) free, then \(priceLabel(for: package).bold()). Renews automatically.")
                 } else if package.packageType == .lifetime {
                     Text("One payment of \(Text(package.storeProduct.localizedPriceString).bold()).")
                 } else {
@@ -417,42 +415,254 @@ struct PricingView: View {
 
 struct ProBenefitsView: View {
     @EnvironmentObject private var pro: ProStore
+    @EnvironmentObject private var store: TimerStore
+    @Environment(\.colorScheme) private var colorScheme
+    var justRestored = false
+
+    private struct BenefitItem: Identifiable {
+        let id: String
+        let symbol: String
+        let title: String
+        let subtitle: String
+    }
+
+    private var cardBackground: Color {
+        Color(uiColor: colorScheme == .dark ? .secondarySystemBackground : .secondarySystemGroupedBackground)
+    }
+
+    private var cardStroke: Color {
+        Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.05)
+    }
+
+    private var benefitItems: [BenefitItem] {
+        let catalog = ContentCatalog.current
+        let total = SolemTheme.allCases.count
+        let free = total - ContentCatalog.proThemes(in: catalog).count
+        var items: [BenefitItem] = []
+
+        if free < total {
+            items.append(BenefitItem(
+                id: "themes",
+                symbol: "paintpalette.fill",
+                title: String(localized: "All \(total) Metal themes"),
+                subtitle: String(localized: "Ambient live shaders crafted for calm focus.")
+            ))
+        }
+        if ContentCatalog.requiresPro(.projectInsights, in: catalog) {
+            items.append(BenefitItem(
+                id: "tags",
+                symbol: "tag.fill",
+                title: String(localized: "Custom tags"),
+                subtitle: String(localized: "Organize sessions by project and track your focus.")
+            ))
+            items.append(BenefitItem(
+                id: "peak",
+                symbol: "clock.fill",
+                title: String(localized: "Peak focus hours"),
+                subtitle: String(localized: "Discover when your concentration is strongest.")
+            ))
+        }
+        if ContentCatalog.requiresPro(.intervals, in: catalog) {
+            items.append(BenefitItem(
+                id: "autoRepeat",
+                symbol: "repeat",
+                title: String(localized: "Auto-repeat"),
+                subtitle: String(localized: "Alternate focus and breaks until you stop.")
+            ))
+        }
+        if ContentCatalog.requiresPro(.advancedStats, in: catalog) {
+            items.append(BenefitItem(
+                id: "stats",
+                symbol: "calendar",
+                title: String(localized: "Monthly & yearly stats"),
+                subtitle: String(localized: "Long-term focus trends across months and years.")
+            ))
+        }
+        return items
+    }
 
     var body: some View {
         if let entitlement = pro.entitlement {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(spacing: 22) {
+                heroHeader
+                planCard(entitlement: entitlement)
+                if !benefitItems.isEmpty {
+                    benefitsCard
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .task { await pro.refresh() }
+        }
+    }
+
+    private var heroHeader: some View {
+        VStack(spacing: 12) {
+            ThemeOrb(theme: store.effectiveTheme, size: 62)
+                .shadow(color: store.effectiveTheme.accent.opacity(colorScheme == .dark ? 0.35 : 0.22),
+                        radius: 16, y: 6)
+                .accessibilityHidden(true)
+
+            Text(justRestored ? "Solem Pro Restored" : "Thanks for being Pro")
+                .font(.title2.weight(.bold))
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+
+            Text("Your support keeps Solem calm, independent, and thoughtfully crafted.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 300)
+        }
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+    }
+
+    private func planCard(entitlement: EntitlementInfo) -> some View {
+        let isTrial = entitlement.periodType == .trial
+        let isLifetime = entitlement.expirationDate == nil
+        let planName: LocalizedStringKey = isLifetime ? "Lifetime Access" : (isTrial ? "Free Trial" : "Solem Pro")
+        let badgeText: LocalizedStringKey = isLifetime ? "Lifetime" : (isTrial ? "Trial" : (entitlement.willRenew ? "Active" : "Ending"))
+        let badgeTint: Color = isTrial ? .orange : (entitlement.willRenew || isLifetime ? .green : .secondary)
+
+        return VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Current plan")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                    HStack(spacing: 8) {
+                        Text(planName)
+                            .font(.title3.weight(.semibold))
+                        Text(badgeText)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(badgeTint)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(badgeTint.opacity(colorScheme == .dark ? 0.2 : 0.12), in: Capsule())
+                    }
+                }
+                Spacer(minLength: 8)
+                if entitlement.expirationDate != nil, let url = pro.customer?.managementURL {
+                    Link(destination: url) {
+                        HStack(spacing: 4) {
+                            Text("Manage")
+                            Image(systemName: "arrow.up.right")
+                                .font(.caption2.weight(.bold))
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+                    }
+                }
+            }
+
+            Divider()
+
+            VStack(spacing: 12) {
                 if let start = entitlement.originalPurchaseDate {
-                    let date = start.formatted(date: .abbreviated, time: .omitted)
-                    Label("Pro since \(date)", systemImage: "checkmark.seal")
+                    metadataRow(
+                        label: "Member since",
+                        value: start.formatted(date: .abbreviated, time: .omitted),
+                        symbol: "checkmark.seal"
+                    )
                 }
                 if let expiration = entitlement.expirationDate {
                     let date = expiration.formatted(date: .abbreviated, time: .omitted)
-                    if entitlement.periodType == .trial {
-                        Label(entitlement.willRenew ? "Paid plan starts on \(date)" : "Trial expires on \(date)",
-                              systemImage: "calendar")
-                    } else {
-                        Label(entitlement.willRenew ? "Renews on \(date)" : "Expires on \(date)",
-                              systemImage: "calendar")
-                    }
-                    if let end = pro.renewingTrialEnd, end.timeIntervalSinceNow > TrialReminder.leadTime {
-                        ReminderStatus(reminder: pro.trialReminder, confirmedEnd: end)
-                    }
-                    if let url = pro.customer?.managementURL {
-                        Link(destination: url) {
-                            Label("Manage Subscription", systemImage: "arrow.up.right")
-                                .frame(minHeight: 44)
-                        }
-                    }
+                    let label: LocalizedStringKey = isTrial
+                        ? (entitlement.willRenew ? "Paid plan starts" : "Trial expires")
+                        : (entitlement.willRenew ? "Renews on" : "Expires on")
+                    metadataRow(label: label, value: date, symbol: "calendar")
                 } else {
-                    Label("Lifetime access", systemImage: "infinity")
+                    metadataRow(label: "Access", value: String(localized: "Never expires"), symbol: "infinity")
                 }
-                Divider()
-                Text("Your Pro benefits").font(.headline).accessibilityAddTraits(.isHeader)
-                FeatureComparison(catalog: ContentCatalog.current, benefitsOnly: true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .task { await pro.refresh() }
+
+            if let end = pro.renewingTrialEnd, end.timeIntervalSinceNow > TrialReminder.leadTime {
+                Divider()
+                ReminderStatus(reminder: pro.trialReminder, confirmedEnd: end)
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(cardStroke, lineWidth: 1)
+        }
+    }
+
+    private func metadataRow(label: LocalizedStringKey, value: String, symbol: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .frame(width: 20)
+            Text(label)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            Text(value)
+                .font(.subheadline.weight(.medium).monospacedDigit())
+                .foregroundStyle(.primary)
+        }
+    }
+
+    private var benefitsCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Included in Pro")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .textCase(.uppercase)
+                .padding(.horizontal, 6)
+                .accessibilityAddTraits(.isHeader)
+
+            VStack(spacing: 0) {
+                ForEach(Array(benefitItems.enumerated()), id: \.element.id) { index, item in
+                    HStack(spacing: 14) {
+                        Image(systemName: item.symbol)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .frame(width: 38, height: 38)
+                            .background(Color(uiColor: .tertiarySystemFill),
+                                        in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                            .accessibilityHidden(true)
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.title)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            Text(item.subtitle)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+
+                        Spacer(minLength: 8)
+
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.body)
+                            .foregroundStyle(.secondary.opacity(0.65))
+                            .accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+
+                    if index < benefitItems.count - 1 {
+                        Divider()
+                            .padding(.leading, 68)
+                    }
+                }
+            }
+            .background(cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(cardStroke, lineWidth: 1)
+            }
         }
     }
 }
@@ -502,7 +712,7 @@ private struct FeatureComparison: View {
             featureRow("Badges", symbol: "medal", isProOnly: false)
             featureRow("iCloud sync", symbol: "icloud", isProOnly: false)
             featureRow("Apple Health", symbol: "heart", isProOnly: false)
-            featureRow("Auto-repeat", symbol: "repeat", isProOnly: false)
+            featureRow("Auto-repeat", symbol: "repeat", isProOnly: ContentCatalog.requiresPro(.intervals, in: catalog))
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -739,7 +949,7 @@ private struct ProFeaturePreview: View {
         .accessibilityLabel("Sample tags: Design, Writing, Guitar, Spanish")
     }
 
-    private func tag(_ name: String, color: Color) -> some View {
+    private func tag(_ name: LocalizedStringKey, color: Color) -> some View {
         HStack(spacing: 8) {
             FocusTagDot(color: color)
             Text(name).font(.body.weight(.medium))

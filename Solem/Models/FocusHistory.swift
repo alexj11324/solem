@@ -14,6 +14,15 @@ struct FocusTag: Codable, Identifiable, Hashable {
     var renamedAt: Date?
     var archiveChangedAt: Date?
     var isBuiltIn: Bool { Self.builtIns.contains { $0.id == id } }
+
+    var displayName: String {
+        switch id {
+        case "work": return String(localized: "Work")
+        case "study": return String(localized: "Study")
+        case "reading": return String(localized: "Reading")
+        default: return name
+        }
+    }
 }
 
 extension Array where Element == FocusTag {
@@ -281,6 +290,15 @@ struct FocusAwards {
 
 enum FocusPeriod: String, CaseIterable {
     case day = "Day", week = "Week", month = "Month", year = "Year"
+
+    var title: String {
+        switch self {
+        case .day: return String(localized: "Day")
+        case .week: return String(localized: "Week")
+        case .month: return String(localized: "Month")
+        case .year: return String(localized: "Year")
+        }
+    }
 
     var component: Calendar.Component {
         switch self {

@@ -46,13 +46,7 @@ struct TimerLiveActivity: Widget {
                             .fixedSize()
                     }
                     .padding(.horizontal, 12)
-                    .padding(.bottom, 4)
-                    if case .countdown(let start, let end) = display.clock {
-                        RemainingTicks(interval: start...end)
-                            .tint(display.tint)
-                            .padding(.horizontal, 12)
-                            .padding(.bottom, 4)
-                    }
+                    .padding(.bottom, 6)
                 }
             } compactLeading: {
                 IslandSymbol(display: display, size: 24)
@@ -95,13 +89,6 @@ private struct LockScreenTimer: View {
                 ClockText(display: display)
                     .font(.system(size: 42, weight: .medium, design: .rounded))
                     .foregroundStyle(ink)
-                if case .countdown(let start, let end) = display.clock {
-                    ProgressView(timerInterval: start...end, countsDown: false)
-                        .labelsHidden()
-                        .tint(isFocus ? Color(red: 0.91, green: 0.39, blue: 0.03) : Color.teal)
-                        .environment(\.colorScheme, .light)
-                        .padding(.top, 9)
-                }
             }
             .padding(.leading, 21)
             Spacer(minLength: 0)

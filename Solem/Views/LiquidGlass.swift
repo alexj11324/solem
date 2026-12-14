@@ -39,8 +39,8 @@ struct GlassCountdown: View {
             }
             .solemGlassEffect(in: shape, theme: theme)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(isElapsed ? "Elapsed time" : "Time remaining")
-            .accessibilityValue(isUnlimited ? "Unlimited" : Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds])))
+            .accessibilityLabel(isElapsed ? LocalizedStringKey("Elapsed time") : LocalizedStringKey("Time remaining"))
+            .accessibilityValue(isUnlimited ? String(localized: "Unlimited") : Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds])))
     }
 
     private func remainingTicks(fraction: Double) -> some View {

@@ -3,68 +3,108 @@ import UIKit
 
 struct TimerHomeView: View {
     @EnvironmentObject private var store: TimerStore
+    @ObservedObject private var appleMusic = AppleMusicService.shared
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isShowingSettings = false
+    @State private var isShowingSounds = false
+    @State private var isShowingPricing = false
     @State private var tagSheet: FocusTagSheet.Target?
     @State private var sharedSession: FocusSession?
     @State private var preferredBadge: FocusBadge?
-    @Namespace private var focusActions
     @State private var exitPrompt: FocusExitPrompt?
     @State private var isEditingFocus = false
+    @State private var showImmersiveControls = false
+    @State private var autoHideControlsTask: Task<Void, Never>?
+    @State private var scrolledThemeID: SolemTheme.ID?
+    @State private var themeToastText: String?
+    @State private var themeToastTask: Task<Void, Never>?
     @State private var rulerPosition: CGFloat = 25
     @State private var dragOrigin: Int?
     @GestureState private var isDraggingCountdown = false
 
     private var theme: SolemTheme { store.effectiveTheme }
+    private var availableThemes: [SolemTheme] {
+        let unlocked = SolemTheme.allCases.filter { store.canUse($0) }
+        return unlocked.isEmpty ? [theme] : unlocked
+    }
     private var focusMinutes: Int { FocusRulerScrollView.minutes(at: rulerPosition) }
+    private var hideFocusChrome: Bool {
+        store.mode == .focus && store.isRunning && !isEditingFocus && !showImmersiveControls
+    }
     var body: some View {
         ZStack {
-            // Keep the last rendered frame available when a break ends.
-            MetalThemeBackground(
-                theme: theme,
-                reduceMotion: reduceMotion,
-                isAnimating: store.mode == .focus && scenePhase == .active
-                    && !isShowingSettings && sharedSession == nil && tagSheet == nil
-            )
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
+            // Native iOS horizontal paging between curated Metal themes with 1:1 finger tracking.
+            backgroundPager
 
-            if store.mode != .focus && store.completedSession == nil {
-                let last = store.breakSession
-                BreakTimerView(
-                    title: status ?? store.mode.title,
-                    secondsRemaining: max(0, Int(store.remaining.rounded(.up))),
-                    isRunning: store.isRunning,
-                    hasStarted: store.hasStarted,
-                    onToggle: store.toggleRunning,
-                    onSkip: {
-                        store.tapFeedback()
-                        store.finishBreak()
-                    },
-                    onShare: last.map { session in
-                        {
+            Group {
+                if store.mode != .focus && store.completedSession == nil {
+                    let last = store.breakSession
+                    BreakTimerView(
+                        title: status ?? store.mode.title,
+                        secondsRemaining: max(0, Int(store.remaining.rounded(.up))),
+                        isRunning: store.isRunning,
+                        hasStarted: store.hasStarted,
+                        onToggle: store.toggleRunning,
+                        onSkip: {
                             store.tapFeedback()
-                            preferredBadge = nil
-                            sharedSession = session
+                            store.finishBreak()
+                        },
+                        onShare: last.map { session in
+                            {
+                                store.tapFeedback()
+                                preferredBadge = nil
+                                sharedSession = session
+                            }
+                        },
+                        onSettings: openSettings
+                    )
+                    .transition(.opacity)
+                } else if store.completedSession == nil {
+                    Group {
+                        if #available(iOS 26.0, *) {
+                            GlassEffectContainer(spacing: 0) { timerFace }
+                        } else {
+                            timerFace
                         }
-                    },
-                    onSettings: openSettings
-                )
-            } else if store.completedSession == nil {
-                if #available(iOS 26.0, *) {
-                    GlassEffectContainer(spacing: 0) { timerFace }
-                } else {
-                    timerFace
+                    }
+                    .transition(.opacity)
                 }
             }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.72), value: store.mode)
         }
         .overlay(alignment: .top) {
             if store.mode == .focus && !isEditingFocus && store.completedSession == nil {
-                focusToolbar
+                VStack(spacing: 12) {
+                    if !hideFocusChrome {
+                        focusToolbar
+                            .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    }
+                    if let themeToastText {
+                        Text(themeToastText)
+                            .font(.subheadline.weight(.medium))
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                            .solemGlassEffect(in: Capsule(), theme: theme)
+                            .transition(.opacity.combined(with: .scale(scale: 0.94)))
+                    }
+                }
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.95), value: hideFocusChrome)
             }
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isEditingFocus)
+        .overlay(alignment: .bottom) {
+            if store.mode == .focus && !isEditingFocus && store.completedSession == nil {
+                ZStack {
+                    if !hideFocusChrome {
+                        soundscapePill
+                            .padding(.bottom, 18)
+                            .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    }
+                }
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.95), value: hideFocusChrome)
+            }
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.48), value: isEditingFocus)
         .foregroundStyle(theme.timerForeground)
         .overlay {
             if let session = store.completedSession {
@@ -79,14 +119,53 @@ struct TimerHomeView: View {
             }
         }
         // Remove the result before the break's dark appearance can recolor it.
-        .animation(reduceMotion || store.mode != .focus ? nil : .easeInOut(duration: 0.28),
+        .animation(reduceMotion || store.mode != .focus ? nil : .easeInOut(duration: 0.68),
                    value: store.completedSession?.id)
+        .overlay {
+            FocusExitSheet(prompt: exitPrompt) {
+                exitPrompt = nil
+            }
+        }
+        .onAppear {
+            if scrolledThemeID == nil {
+                scrolledThemeID = store.effectiveTheme.id
+            }
+            if isActivelyFocusing {
+                syncFocusSound()
+            }
+        }
+        .onChange(of: scrolledThemeID) { _, newID in
+            guard let newID, newID != store.effectiveTheme.id,
+                  let nextTheme = availableThemes.first(where: { $0.id == newID }) else { return }
+            store.selectionFeedback()
+            store.settings.theme = nextTheme
+            showThemeToast(nextTheme.displayName)
+        }
+        .onChange(of: store.effectiveTheme.id) { _, newID in
+            if scrolledThemeID != newID {
+                scrolledThemeID = newID
+            }
+        }
         .onChange(of: store.mode) {
             exitPrompt = nil
+            showImmersiveControls = false
+            syncFocusSound()
+        }
+        .onChange(of: store.isRunning) {
+            autoHideControlsTask?.cancel()
+            showImmersiveControls = false
+            syncFocusSound()
         }
         .onChange(of: store.completedSession?.id) {
             if store.completedSession != nil {
                 exitPrompt = nil
+                isShowingSounds = false
+            }
+            syncFocusSound()
+        }
+        .onChange(of: store.settings.soundscape) {
+            if !isShowingSounds {
+                syncFocusSound()
             }
         }
         .onChange(of: isDraggingCountdown) { _, isDragging in
@@ -96,6 +175,12 @@ struct TimerHomeView: View {
             NavigationStack {
                 SettingsView()
             }
+        }
+        .sheet(isPresented: $isShowingSounds) {
+            FocusSoundSheet(isFocusing: isActivelyFocusing)
+        }
+        .fullScreenCover(isPresented: $isShowingPricing) {
+            PricingView(catalogRevision: ContentCatalog.current?.revision)
         }
         .sheet(item: $tagSheet) { target in
             FocusTagSheet(target: target)
@@ -108,6 +193,8 @@ struct TimerHomeView: View {
             sharedSession = nil
             tagSheet = nil
             isShowingSettings = false
+            isShowingSounds = false
+            exitPrompt = nil
             isEditingFocus = false
             store.openTimerURL(url)
         }
@@ -125,10 +212,133 @@ struct TimerHomeView: View {
         isShowingSettings = true
     }
 
+    private var isActivelyFocusing: Bool {
+        store.mode == .focus && store.isRunning && store.completedSession == nil
+    }
+
+    private func syncFocusSound() {
+        FocusSoundPlayer.shared.sync(soundscape: store.settings.soundscape, isFocusing: isActivelyFocusing)
+        appleMusic.sync(isFocusing: isActivelyFocusing)
+    }
+
+    private var backgroundPager: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(spacing: 0) {
+                ForEach(availableThemes) { candidate in
+                    MetalThemeBackground(
+                        theme: candidate,
+                        reduceMotion: reduceMotion,
+                        isAnimating: store.mode == .focus && scenePhase == .active
+                            && !isShowingSettings && !isShowingSounds && sharedSession == nil && tagSheet == nil
+                            && store.completedSession == nil
+                            && (scrolledThemeID == nil || scrolledThemeID == candidate.id)
+                    )
+                    .containerRelativeFrame([.horizontal, .vertical])
+                    .scrollTransition(.interactive, axis: .horizontal) { content, phase in
+                        content
+                            .opacity(phase.isIdentity ? 1.0 : 0.88)
+                    }
+                    .id(candidate.id)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: $scrolledThemeID)
+        .scrollDisabled(store.mode != .focus || store.isRunning || isEditingFocus || store.completedSession != nil)
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if isEditingFocus {
+                store.tapFeedback()
+                isEditingFocus = false
+                return
+            }
+            guard store.mode == .focus && store.isRunning else { return }
+            toggleImmersiveControls()
+        }
+    }
+
+    private func toggleImmersiveControls() {
+        autoHideControlsTask?.cancel()
+        let nextVisible = !showImmersiveControls
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: nextVisible ? 0.85 : 1.05)) {
+            showImmersiveControls = nextVisible
+        }
+        if nextVisible {
+            autoHideControlsTask = Task {
+                try? await Task.sleep(for: .seconds(5))
+                guard !Task.isCancelled else { return }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.15)) {
+                    showImmersiveControls = false
+                }
+            }
+        }
+    }
+
+    private func showThemeToast(_ title: String) {
+        themeToastTask?.cancel()
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.55)) {
+            themeToastText = title
+        }
+        themeToastTask = Task {
+            try? await Task.sleep(for: .milliseconds(1600))
+            guard !Task.isCancelled else { return }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.75)) {
+                themeToastText = nil
+            }
+        }
+    }
+
+    private var soundscapePill: some View {
+        let current = store.settings.soundscape
+        let musicName = appleMusic.selectedPlaylistName
+        let symbol = musicName != nil ? "music.note" : current.symbolName
+        let label = musicName ?? (current == .off ? String(localized: "Sound") : current.displayName)
+        return Button {
+            store.tapFeedback()
+            isShowingSounds = true
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: symbol)
+                    .font(.subheadline.weight(.medium))
+                Text(label)
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(1)
+                    .frame(maxWidth: 190)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption2.weight(.semibold))
+                    .opacity(0.55)
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 11)
+            .solemGlassEffect(in: Capsule(), theme: theme)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Focus soundscape")
+        .accessibilityValue(label)
+        .accessibilityHint("Opens soundscape and Apple Music picker.")
+    }
+
     private var focusToolbar: some View {
         HStack(spacing: 12) {
             if !store.hasStarted {
                 tagButton.frame(maxWidth: 200, alignment: .leading)
+            } else if let tag = store.tag(for: store.selectedTagID) {
+                HStack(spacing: 7) {
+                    Image(systemName: "tag")
+                    Text(tag.displayName).lineLimit(1)
+                }
+                .font(.body.weight(.medium))
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .solemGlassEffect(in: Capsule(), theme: theme)
+                .frame(maxWidth: 200, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Focus tag")
+                .accessibilityValue(tag.displayName)
             }
             Spacer(minLength: 0)
             if store.countUpStart == nil && store.remaining > 0 {
@@ -156,7 +366,12 @@ struct TimerHomeView: View {
             if store.repeats != previous { store.selectionFeedback() }
         })
         let button = Button {
-            repeating.wrappedValue.toggle()
+            if !store.repeats && !store.canUse(.intervals) {
+                store.tapFeedback()
+                isShowingPricing = true
+            } else {
+                repeating.wrappedValue.toggle()
+            }
         } label: {
             Image(systemName: "repeat")
                 .font(.title3.weight(.medium))
@@ -205,11 +420,6 @@ struct TimerHomeView: View {
             }
             countdown(width: width)
                 .position(x: geometry.size.width / 2, y: center)
-                .sheet(item: $exitPrompt) { prompt in
-                    let available = geometry.size.height - center - width * 0.20
-                    FocusExitSheet(prompt: prompt, availableHeight: available)
-                        .focusZoom(from: prompt.id, in: focusActions, enabled: !reduceMotion)
-                }
             let controlTop = center + width * 0.20
             if isEditingFocus {
                 durationEditor
@@ -225,10 +435,12 @@ struct TimerHomeView: View {
 
     private var status: String? {
         if isEditingFocus {
-            return focusMinutes == FocusSettings.unlimited ? "Unlimited focus" : "Focus duration"
+            return focusMinutes == FocusSettings.unlimited
+                ? String(localized: "Unlimited focus")
+                : String(localized: "Focus duration")
         }
-        if store.countUpStart != nil { return "Unlimited focus" }
-        if store.hasStarted && !store.isRunning { return "\(store.mode.title) paused" }
+        if store.countUpStart != nil { return String(localized: "Unlimited focus") }
+        if store.hasStarted && !store.isRunning { return String(localized: "\(store.mode.title) paused") }
         if store.mode == .focus && !store.hasStarted { return nil }
         return store.mode.title
     }
@@ -242,7 +454,7 @@ struct TimerHomeView: View {
             if let tag {
                 HStack(spacing: 7) {
                     Image(systemName: "tag")
-                    Text(tag.name).lineLimit(1)
+                    Text(tag.displayName).lineLimit(1)
                 }
                 .font(.body.weight(.medium))
                 .frame(minHeight: 30)
@@ -256,7 +468,7 @@ struct TimerHomeView: View {
         }
         .timerButtonStyle(shape: tag == nil ? .circle : .capsule, theme: theme)
         .accessibilityLabel("Focus tag")
-        .accessibilityValue(tag?.name ?? "Untagged")
+        .accessibilityValue(tag?.displayName ?? String(localized: "Untagged"))
         .accessibilityIdentifier("focusTag")
     }
 
@@ -307,7 +519,7 @@ struct TimerHomeView: View {
     }
 
     private func durationLabel(_ minutes: Int) -> String {
-        minutes == FocusSettings.unlimited ? "Unlimited" : "\(minutes) minutes"
+        minutes == FocusSettings.unlimited ? String(localized: "Unlimited") : String(localized: "\(minutes) minutes")
     }
 
     private func scrub(_ translation: CGFloat) {
@@ -441,53 +653,96 @@ struct TimerHomeView: View {
 
     @ViewBuilder
     private var controls: some View {
-        if store.countUpStart != nil {
-            HStack(spacing: 18) {
-                giveUpButton
-                Button {
-                    if !store.finishCountUp() {
-                        store.tapFeedback()
-                        exitPrompt = .minimum
+        ZStack {
+            if store.countUpStart != nil {
+                if !hideFocusChrome {
+                    HStack(spacing: 18) {
+                        stopButton
+                        Button {
+                            if !store.finishCountUp() {
+                                store.tapFeedback()
+                                exitPrompt = .minimum
+                            }
+                        } label: {
+                            Image(systemName: "checkmark")
+                                .frame(width: 44, height: 44)
+                                .contentShape(Circle())
+                        }
+                        .accessibilityLabel("Complete focus")
                     }
-                } label: {
-                    Image(systemName: "checkmark")
-                        .frame(width: 54, height: 44)
-                        .contentShape(Rectangle())
+                    .timerButtonStyle(shape: .circle, theme: theme)
+                    .transition(.opacity.combined(with: .scale(scale: 0.92)))
                 }
-                .accessibilityLabel("Complete focus")
-                .focusSource(.minimum, in: focusActions)
-            }
-            .timerButtonStyle(theme: theme)
-        } else if store.mode == .focus && store.isRunning {
-            giveUpButton
-                .timerButtonStyle(theme: theme)
-        } else {
-            HStack(spacing: 18) {
-                Button(action: store.toggleRunning) {
-                    Image(systemName: store.isRunning ? "pause.fill" : "play.fill")
-                        .frame(width: 44, height: 44)
-                        .contentShape(Circle())
+            } else if store.mode == .focus && store.isRunning {
+                // During active focus: hidden until screen tap, then reveals a clean Pause button.
+                if !hideFocusChrome {
+                    Button {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.65)) {
+                            store.toggleRunning()
+                        }
+                    } label: {
+                        Image(systemName: "pause.fill")
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
+                    }
+                    .timerButtonStyle(shape: .circle, theme: theme)
+                    .accessibilityLabel("Pause focus")
+                    .transition(.opacity.combined(with: .scale(scale: 0.92)))
                 }
-                .accessibilityLabel(store.isRunning ? "Pause timer" : store.hasStarted ? "Resume timer" : "Start timer")
+            } else if store.mode == .focus && store.hasStarted && !store.isRunning {
+                // Once paused: reveal Resume (Play) and Stop (square) side by side.
+                HStack(spacing: 18) {
+                    Button {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.72)) {
+                            store.toggleRunning()
+                        }
+                    } label: {
+                        Image(systemName: "play.fill")
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
+                    }
+                    .accessibilityLabel("Resume focus")
+
+                    stopButton
+                }
+                .timerButtonStyle(shape: .circle, theme: theme)
+                .transition(.opacity.combined(with: .scale(scale: 0.92)))
+            } else {
+                HStack(spacing: 18) {
+                    Button {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.72)) {
+                            store.toggleRunning()
+                        }
+                    } label: {
+                        Image(systemName: store.isRunning ? "pause.fill" : "play.fill")
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
+                    }
+                    .accessibilityLabel(store.isRunning ? "Pause timer" : store.hasStarted ? "Resume timer" : "Start timer")
+                }
+                .timerButtonStyle(shape: .circle, theme: theme)
+                .transition(.opacity.combined(with: .scale(scale: 0.92)))
             }
-            .timerButtonStyle(shape: .circle, theme: theme)
         }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.95), value: hideFocusChrome)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.72), value: store.isRunning)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.72), value: store.hasStarted)
     }
 
-    private var giveUpButton: some View {
+    private var stopButton: some View {
         Button {
             store.refreshFromClock()
-            if store.mode == .focus && store.isRunning {
+            if store.mode == .focus && store.hasStarted {
                 store.tapFeedback()
                 exitPrompt = .giveUp(for: store)
             }
         } label: {
-            Text("Give Up")
-                .font(.body.weight(.semibold))
-                .frame(minWidth: 96, minHeight: 44)
-                .contentShape(Rectangle())
+            Image(systemName: "stop.fill")
+                .font(.title3.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
         }
-        .focusSource(.giveUp, in: focusActions)
+        .accessibilityLabel("Stop focus")
     }
 }
 

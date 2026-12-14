@@ -7,7 +7,7 @@ final class FocusHealth: ObservableObject {
     @Published private(set) var isEnabled = false
     @Published private(set) var isAvailable = HKHealthStore.isHealthDataAvailable()
     @Published private(set) var isRequesting = false
-    @Published private(set) var status = "Off"
+    @Published private(set) var status = String(localized: "Off")
 
     private let store = HKHealthStore()
     private let mindful = HKCategoryType(.mindfulSession)
@@ -24,19 +24,49 @@ final class FocusHealth: ObservableObject {
         drain()
     }
 
+    // Called by Settings or Onboarding. Awaits the permission sheet cleanly without deadlocking.
+    func enableForOnboarding() async {
+        guard !isRequesting else { return }
+        refresh()
+        guard loaded, !isEnabled, isAvailable, !needsSave else { return }
+        let account = ICloudFiles.currentAccount
+        isRequesting = true
+        status = String(localized: "Checking access…")
+        defer { isRequesting = false }
+        do {
+            if store.authorizationStatus(for: mindful) == .notDetermined {
+                try await store.requestAuthorization(toShare: [mindful], read: [])
+            }
+            guard store.authorizationStatus(for: mindful) == .sharingAuthorized else {
+                status = String(localized: "Allow Mindful Minutes in Health.")
+                return
+            }
+            guard Self.matchesCurrentAccount(account) else {
+                status = String(localized: "Apple Account changed. Turn on again.")
+                return
+            }
+            state = LocalState(enabledAt: .now, account: account)
+            guard persist() else { return }
+            isEnabled = true
+            status = String(localized: "On")
+        } catch {
+            status = String(localized: "Couldn’t request Health access.")
+        }
+    }
+
     // Called only by the Settings switch. Returning from the permission sheet
     // means the request finished, not that Health authorized a write.
     func setEnabled(_ enabled: Bool) {
         guard !isRequesting else { return }
         if !enabled {
-            disable("Off")
+            disable(String(localized: "Off"))
             return
         }
         refresh()
         guard loaded, !isEnabled, isAvailable, !needsSave else { return }
         let account = ICloudFiles.currentAccount
         isRequesting = true
-        status = "Checking access…"
+        status = String(localized: "Checking access…")
         Task {
             defer { isRequesting = false }
             do {
@@ -44,19 +74,19 @@ final class FocusHealth: ObservableObject {
                     try await store.requestAuthorization(toShare: [mindful], read: [])
                 }
                 guard store.authorizationStatus(for: mindful) == .sharingAuthorized else {
-                    status = "Allow Mindful Minutes in Health."
+                    status = String(localized: "Allow Mindful Minutes in Health.")
                     return
                 }
                 guard Self.matchesCurrentAccount(account) else {
-                    status = "Apple Account changed. Turn on again."
+                    status = String(localized: "Apple Account changed. Turn on again.")
                     return
                 }
                 state = LocalState(enabledAt: .now, account: account)
                 guard persist() else { return }
                 isEnabled = true
-                status = "On"
+                status = String(localized: "On")
             } catch {
-                status = "Couldn’t request Health access."
+                status = String(localized: "Couldn’t request Health access.")
             }
         }
     }
@@ -76,7 +106,7 @@ final class FocusHealth: ObservableObject {
         isAvailable = HKHealthStore.isHealthDataAvailable()
         guard isAvailable else {
             isEnabled = false
-            status = "Health is unavailable on this device."
+            status = String(localized: "Health is unavailable on this device.")
             return
         }
         if !loaded {
@@ -84,27 +114,29 @@ final class FocusHealth: ObservableObject {
                 state = try LocalState.load()
                 loaded = true
             } catch {
-                status = "Couldn’t open local Health settings."
+                status = String(localized: "Couldn’t open local Health settings.")
                 return
             }
         }
         if needsSave && !persist() { return }
         guard state.enabledAt != nil else {
             isEnabled = false
-            status = store.authorizationStatus(for: mindful) == .sharingDenied ? "Allow Mindful Minutes in Health." : "Off"
+            status = store.authorizationStatus(for: mindful) == .sharingDenied
+                ? String(localized: "Allow Mindful Minutes in Health.")
+                : String(localized: "Off")
             return
         }
         guard Self.matchesCurrentAccount(state.account) else {
             isEnabled = false
-            status = "Apple Account changed. Turn on again."
+            status = String(localized: "Apple Account changed. Turn on again.")
             return
         }
         guard store.authorizationStatus(for: mindful) == .sharingAuthorized else {
-            disable("Allow Mindful Minutes in Health.")
+            disable(String(localized: "Allow Mindful Minutes in Health."))
             return
         }
         isEnabled = true
-        status = state.pending.isEmpty ? "On" : "Saving…"
+        status = state.pending.isEmpty ? String(localized: "On") : String(localized: "Saving…")
     }
 
     private static func matchesCurrentAccount(_ account: Data?) -> Bool {
@@ -127,7 +159,7 @@ final class FocusHealth: ObservableObject {
         } catch {
             needsSave = true
             isEnabled = false
-            status = "Couldn’t save on this device."
+            status = String(localized: "Couldn’t save on this device.")
             return false
         }
     }
@@ -152,7 +184,7 @@ final class FocusHealth: ObservableObject {
                 } catch {
                     guard state.pending.first?.key == entry.key else { continue }
                     refresh()
-                    if isEnabled { status = "Will retry when you reopen Solem." }
+                    if isEnabled { status = String(localized: "Will retry when you reopen Solem.") }
                     return
                 }
                 // Turning the switch off while Health is saving clears the queue.
@@ -160,7 +192,7 @@ final class FocusHealth: ObservableObject {
                 state.pending.removeFirst()
                 guard persist() else { return }
             }
-            if isEnabled { status = "On" }
+            if isEnabled { status = String(localized: "On") }
         }
     }
 

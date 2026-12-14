@@ -9,9 +9,9 @@ enum TimerMode: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .focus: return "Focus"
-        case .shortBreak: return "Short Break"
-        case .longBreak: return "Long Break"
+        case .focus: return String(localized: "Focus")
+        case .shortBreak: return String(localized: "Short Break")
+        case .longBreak: return String(localized: "Long Break")
         }
     }
 
@@ -27,7 +27,36 @@ enum TimerMode: String, Codable, CaseIterable, Identifiable {
 struct SolemTheme: RawRepresentable, Codable, CaseIterable, Identifiable, Hashable {
     let rawValue: String
 
+    static let tidalDots = Self(engine: .tidalDots)
+    static let eclipseMist = Self(engine: .eclipseMist)
+    static let nocturneGrain = Self(engine: .nocturneGrain)
+    static let architecturalGlass = Self(engine: .architecturalGlass)
+    static let celadonArc = Self(engine: .celadonArc)
+    static let brushedTitanium = Self(engine: .brushedTitanium)
+    static let tideOcean = Self(engine: .tideOcean)
+    static let rainWindow = Self(engine: .rainWindow)
+    static let silentSnow = Self(engine: .silentSnow)
+    static let mountainMist = Self(engine: .mountainMist)
+    static let obsidian = Self(engine: .obsidian)
+    static let alabaster = Self(engine: .alabaster)
+    static let sageMist = Self(engine: .sageMist)
+    static let midnightSlate = Self(engine: .midnightSlate)
+    static let warmEspresso = Self(engine: .warmEspresso)
+    static let windowLight = Self(engine: .windowLight)
+    static let solarHorizon = Self(engine: .solarHorizon)
+    static let silkRibbon = Self(engine: .silkRibbon)
+    static let zenRipple = Self(engine: .zenRipple)
+    static let breatheHalo = Self(engine: .breatheHalo)
+    static let warmPrism = Self(engine: .warmPrism)
     static let simplexNoise = Self(engine: .simplexNoise)
+    static let auroraSilk = Self(engine: .auroraSilk)
+    static let bokehDrift = Self(engine: .bokehDrift)
+    static let curlInk = Self(engine: .curlInk)
+    static let solarCaustics = Self(engine: .solarCaustics)
+    static let moltenGlass = Self(engine: .moltenGlass)
+    static let velvetContour = Self(engine: .velvetContour)
+    static let prismMist = Self(engine: .prismMist)
+    static let nebulaDrift = Self(engine: .nebulaDrift)
     static let amberSun = Self(engine: .amberSun)
     static let paperTexture = Self(engine: .paperTexture)
     static let flutedGlass = Self(engine: .flutedGlass)
@@ -60,15 +89,20 @@ struct SolemTheme: RawRepresentable, Codable, CaseIterable, Identifiable, Hashab
     static let godRays = Self(engine: .godRays)
     static let dusk = Self(engine: .dusk)
 
-    private static let bundledThemes = SolemThemeEngine.allCases.map(Self.init(engine:))
+    private static let bundledThemes = SolemThemeEngine.allCases
+        .filter(\.isFocusCurated)
+        .map(Self.init(engine:))
 
     static var allCases: [Self] {
         guard let catalog = ContentCatalog.current else { return bundledThemes }
-        let themes = catalog.themes.compactMap { entry -> Self? in
-            guard SolemThemeEngine(rawValue: entry.engine) != nil else { return nil }
+        let remoteThemes = catalog.themes.compactMap { entry -> Self? in
+            guard let engine = SolemThemeEngine(rawValue: entry.engine), engine.isFocusCurated else { return nil }
             return Self(id: entry.id)
         }
-        return themes.isEmpty ? bundledThemes : themes
+        guard !remoteThemes.isEmpty else { return bundledThemes }
+        let remoteIDs = Set(remoteThemes.map(\.id))
+        let localOnly = bundledThemes.filter { !remoteIDs.contains($0.id) }
+        return localOnly + remoteThemes
     }
 
     var id: String { rawValue }
@@ -141,38 +175,67 @@ struct SolemTheme: RawRepresentable, Codable, CaseIterable, Identifiable, Hashab
 extension SolemThemeEngine {
     var displayName: String {
         switch self {
-        case .dusk: return "Dusk"
-        case .amberSun: return "Amber Sun"
-        case .paperTexture: return "Paper Texture"
-        case .flutedGlass: return "Fluted Glass"
-        case .water: return "Water"
-        case .imageDithering: return "Image Dithering"
-        case .halftoneDots: return "Halftone Dots"
-        case .halftoneCmyk: return "Halftone CMYK"
-        case .lensDistortion: return "Lens Distortion"
-        case .heatmap: return "Heatmap"
-        case .liquidMetal: return "Liquid Metal"
-        case .gemSmoke: return "Gem Smoke"
-        case .meshGradient: return "Mesh Gradient"
-        case .staticMeshGradient: return "Flowing Mesh"
-        case .staticRadialGradient: return "Radial Gradient"
-        case .dithering: return "Dithering"
-        case .grainGradient: return "Grain Gradient"
-        case .dotOrbit: return "Dot Orbit"
-        case .dotGrid: return "Dot Grid"
-        case .warp: return "Warp"
-        case .spiral: return "Spiral"
-        case .swirl: return "Swirl"
-        case .waves: return "Waves"
-        case .neuroNoise: return "Neuro Noise"
-        case .perlinNoise: return "Perlin Noise"
-        case .simplexNoise: return "Simplex Noise"
-        case .voronoi: return "Voronoi"
-        case .pulsingBorder: return "Pulsing Border"
-        case .metaballs: return "Metaballs"
-        case .colorPanels: return "Color Panels"
-        case .smokeRing: return "Smoke Ring"
-        case .godRays: return "God Rays"
+        case .tidalDots: return String(localized: "Tidal Dots")
+        case .eclipseMist: return String(localized: "Eclipse Mist")
+        case .nocturneGrain: return String(localized: "Nocturne Grain")
+        case .architecturalGlass: return String(localized: "Architectural Glass")
+        case .celadonArc: return String(localized: "Celadon Arc")
+        case .brushedTitanium: return String(localized: "Brushed Titanium")
+        case .tideOcean: return String(localized: "Dusk Ocean")
+        case .rainWindow: return String(localized: "Rainy Window")
+        case .silentSnow: return String(localized: "Silent Forest")
+        case .mountainMist: return String(localized: "Morning Mist")
+        case .obsidian: return String(localized: "Obsidian")
+        case .alabaster: return String(localized: "Alabaster")
+        case .sageMist: return String(localized: "Sage")
+        case .midnightSlate: return String(localized: "Midnight Slate")
+        case .warmEspresso: return String(localized: "Warm Espresso")
+        case .windowLight: return String(localized: "Window Light")
+        case .solarHorizon: return String(localized: "Solar Horizon")
+        case .silkRibbon: return String(localized: "Silk Ribbon")
+        case .zenRipple: return String(localized: "Zen Ripple")
+        case .breatheHalo: return String(localized: "Breathe Halo")
+        case .warmPrism: return String(localized: "Warm Prism")
+        case .dusk: return String(localized: "Dusk")
+        case .auroraSilk: return String(localized: "Aurora Silk")
+        case .bokehDrift: return String(localized: "Bokeh Drift")
+        case .curlInk: return String(localized: "Curl Ink")
+        case .solarCaustics: return String(localized: "Solar Caustics")
+        case .moltenGlass: return String(localized: "Molten Glass")
+        case .velvetContour: return String(localized: "Velvet Contour")
+        case .prismMist: return String(localized: "Prism Mist")
+        case .nebulaDrift: return String(localized: "Nebula Drift")
+        case .amberSun: return String(localized: "Amber Sun")
+        case .paperTexture: return String(localized: "Paper Texture")
+        case .flutedGlass: return String(localized: "Fluted Glass")
+        case .water: return String(localized: "Water")
+        case .imageDithering: return String(localized: "Image Dithering")
+        case .halftoneDots: return String(localized: "Halftone Dots")
+        case .halftoneCmyk: return String(localized: "Halftone CMYK")
+        case .lensDistortion: return String(localized: "Lens Distortion")
+        case .heatmap: return String(localized: "Heatmap")
+        case .liquidMetal: return String(localized: "Liquid Metal")
+        case .gemSmoke: return String(localized: "Gem Smoke")
+        case .meshGradient: return String(localized: "Mesh Gradient")
+        case .staticMeshGradient: return String(localized: "Flowing Mesh")
+        case .staticRadialGradient: return String(localized: "Radial Gradient")
+        case .dithering: return String(localized: "Dithering")
+        case .grainGradient: return String(localized: "Grain Gradient")
+        case .dotOrbit: return String(localized: "Dot Orbit")
+        case .dotGrid: return String(localized: "Dot Grid")
+        case .warp: return String(localized: "Warp")
+        case .spiral: return String(localized: "Spiral")
+        case .swirl: return String(localized: "Swirl")
+        case .waves: return String(localized: "Waves")
+        case .neuroNoise: return String(localized: "Neuro Noise")
+        case .perlinNoise: return String(localized: "Perlin Noise")
+        case .simplexNoise: return String(localized: "Simplex Noise")
+        case .voronoi: return String(localized: "Voronoi")
+        case .pulsingBorder: return String(localized: "Pulsing Border")
+        case .metaballs: return String(localized: "Metaballs")
+        case .colorPanels: return String(localized: "Color Panels")
+        case .smokeRing: return String(localized: "Smoke Ring")
+        case .godRays: return String(localized: "God Rays")
         }
     }
 
@@ -182,8 +245,9 @@ extension SolemThemeEngine {
 
     var isDark: Bool {
         switch self {
-        case .amberSun, .paperTexture, .flutedGlass, .water, .halftoneCmyk,
-             .liquidMetal, .gemSmoke, .meshGradient, .staticMeshGradient, .simplexNoise, .voronoi:
+        case .celadonArc, .alabaster, .sageMist, .windowLight, .amberSun, .paperTexture, .flutedGlass, .water, .halftoneCmyk,
+             .liquidMetal, .gemSmoke, .meshGradient, .staticMeshGradient, .simplexNoise, .voronoi,
+             .curlInk, .prismMist:
             return false
         default: return true
         }
@@ -191,24 +255,178 @@ extension SolemThemeEngine {
 
     var accent: Color {
         switch self {
-        case .dusk: return Color(red: 1.0, green: 0.57, blue: 0.41)
-        case .meshGradient, .staticMeshGradient, .swirl, .simplexNoise: return .pink
-        case .water, .dithering, .neuroNoise, .spiral, .staticRadialGradient: return .blue
-        case .amberSun, .dotOrbit, .waves, .voronoi, .metaballs: return .orange
-        case .smokeRing, .dotGrid, .liquidMetal, .halftoneDots, .gemSmoke: return .gray
-        default: return .purple
+        case .dusk, .solarHorizon, .warmPrism, .warmEspresso, .tideOcean, .nocturneGrain: return Color(red: 0.88, green: 0.66, blue: 0.46)
+        case .auroraSilk, .solarCaustics, .warp, .simplexNoise, .meshGradient, .imageDithering,
+             .silkRibbon, .zenRipple, .breatheHalo, .sageMist, .rainWindow, .mountainMist,
+             .tidalDots, .celadonArc, .architecturalGlass: return .teal
+        case .bokehDrift, .moltenGlass, .velvetContour, .amberSun: return .orange
+        case .water, .dithering, .neuroNoise, .staticRadialGradient, .nebulaDrift, .midnightSlate, .silentSnow: return .blue
+        case .eclipseMist, .brushedTitanium, .obsidian, .alabaster, .windowLight, .curlInk, .prismMist, .smokeRing, .dotGrid, .liquidMetal, .halftoneDots, .gemSmoke: return .gray
+        default: return .teal
         }
     }
 
     var base: Color {
         switch self {
+        case .celadonArc: return Color(red: 0.94, green: 0.93, blue: 0.90)
+        case .obsidian: return Color(red: 0.03, green: 0.03, blue: 0.04)
+        case .alabaster: return Color(red: 0.94, green: 0.93, blue: 0.90)
+        case .sageMist: return Color(red: 0.84, green: 0.87, blue: 0.84)
+        case .midnightSlate: return Color(red: 0.07, green: 0.10, blue: 0.14)
+        case .warmEspresso: return Color(red: 0.09, green: 0.07, blue: 0.06)
+        case .windowLight: return Color(red: 0.89, green: 0.86, blue: 0.81)
         case .dusk: return Color(red: 0.46, green: 0.32, blue: 0.37)
         case .amberSun: return Color(red: 0.98, green: 0.95, blue: 0.92)
-        case .meshGradient, .staticMeshGradient: return Color(red: 0.88, green: 0.76, blue: 1)
-        case .simplexNoise: return Color(red: 1, green: 0.82, blue: 0.88)
-        case .voronoi: return Color(red: 1, green: 0.90, blue: 0.24)
+        case .meshGradient: return Color(red: 0.85, green: 0.90, blue: 0.89)
+        case .simplexNoise: return Color(red: 0.88, green: 0.91, blue: 0.89)
+        case .curlInk: return Color(red: 0.95, green: 0.94, blue: 0.91)
+        case .prismMist: return Color(red: 0.95, green: 0.95, blue: 0.97)
         default: return isDark ? .black : .white
         }
+    }
+}
+
+enum FocusSoundscapeCategory: String, CaseIterable, Identifiable {
+    case music
+    case nature
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .music: return String(localized: "Piano & Music")
+        case .nature: return String(localized: "Nature & Ambience")
+        }
+    }
+}
+
+enum FocusSoundscape: String, Codable, CaseIterable, Identifiable, Hashable {
+    case off
+    // Piano & Music
+    case pianoSatie
+    case pianoClair
+    case pianoNocturne
+    case pianoReverie
+    case pianoChopin18
+    case pianoChopin16
+    case acousticSatie
+    // Nature & Ambience
+    case lightRain
+    case rainWindow
+    case oceanWaves
+    case windTrees
+    case riverStream
+    case campfire
+    case quietLibrary
+    case brownNoise
+
+    var id: String { rawValue }
+
+    var category: FocusSoundscapeCategory? {
+        switch self {
+        case .off:
+            return nil
+        case .pianoSatie, .pianoClair, .pianoNocturne, .pianoReverie,
+             .pianoChopin18, .pianoChopin16, .acousticSatie:
+            return .music
+        case .lightRain, .rainWindow, .oceanWaves, .windTrees,
+             .riverStream, .campfire, .quietLibrary, .brownNoise:
+            return .nature
+        }
+    }
+
+    var displayName: String {
+        switch self {
+        case .off: return String(localized: "Silent")
+        case .pianoSatie: return String(localized: "Still Piano")
+        case .pianoClair: return String(localized: "Clair de Lune")
+        case .pianoNocturne: return String(localized: "Dusk Piano")
+        case .pianoReverie: return String(localized: "Rêverie")
+        case .pianoChopin18: return String(localized: "Evening Nocturne")
+        case .pianoChopin16: return String(localized: "Velvet Nocturne")
+        case .acousticSatie: return String(localized: "Acoustic Gymnopédie")
+        case .lightRain: return String(localized: "Light Rain")
+        case .rainWindow: return String(localized: "Rain on Glass")
+        case .oceanWaves: return String(localized: "Ocean Waves")
+        case .windTrees: return String(localized: "Forest Wind")
+        case .riverStream: return String(localized: "River Stream")
+        case .campfire: return String(localized: "Fireplace")
+        case .quietLibrary: return String(localized: "Quiet Library")
+        case .brownNoise: return String(localized: "Brown Noise")
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .off: return String(localized: "Pure quiet focus")
+        case .pianoSatie: return String(localized: "Erik Satie · Gymnopédie No. 3")
+        case .pianoClair: return String(localized: "Claude Debussy · Solo Piano")
+        case .pianoNocturne: return String(localized: "Erik Satie · Gnossienne No. 1")
+        case .pianoReverie: return String(localized: "Claude Debussy · Solo Piano")
+        case .pianoChopin18: return String(localized: "Frédéric Chopin · Op. 62 No. 2")
+        case .pianoChopin16: return String(localized: "Frédéric Chopin · Op. 55 No. 2")
+        case .acousticSatie: return String(localized: "Erik Satie · Classical Guitar")
+        case .lightRain: return String(localized: "Soft steady rainfall")
+        case .rainWindow: return String(localized: "Cozy indoor rain")
+        case .oceanWaves: return String(localized: "Slow coastal swells")
+        case .windTrees: return String(localized: "Breeze through pines")
+        case .riverStream: return String(localized: "Gentle flowing water")
+        case .campfire: return String(localized: "Warm crackling hearth")
+        case .quietLibrary: return String(localized: "Soft study room ambience")
+        case .brownNoise: return String(localized: "Warm low-frequency focus noise")
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .off: return "speaker.slash"
+        case .pianoSatie, .pianoClair, .pianoNocturne, .pianoReverie,
+             .pianoChopin18, .pianoChopin16: return "pianokeys"
+        case .acousticSatie: return "guitars"
+        case .lightRain: return "cloud.drizzle"
+        case .rainWindow: return "cloud.rain"
+        case .oceanWaves: return "water.waves"
+        case .windTrees: return "wind"
+        case .riverStream: return "drop"
+        case .campfire: return "flame"
+        case .quietLibrary: return "books.vertical"
+        case .brownNoise: return "waveform"
+        }
+    }
+
+    var resourceName: String? {
+        switch self {
+        case .off: return nil
+        case .pianoSatie: return "sound-pianoSatie"
+        case .pianoClair: return "sound-pianoClair"
+        case .pianoNocturne: return "sound-pianoNocturne"
+        case .pianoReverie: return "sound-pianoReverie"
+        case .pianoChopin18: return "sound-pianoChopin18"
+        case .pianoChopin16: return "sound-pianoChopin16"
+        case .acousticSatie: return "sound-acousticSatie"
+        case .lightRain: return "sound-lightRain"
+        case .rainWindow: return "sound-rainWindow"
+        case .oceanWaves: return "sound-oceanWaves"
+        case .windTrees: return "sound-windTrees"
+        case .riverStream: return "sound-riverStream"
+        case .campfire: return "sound-campfire"
+        case .quietLibrary: return "sound-quietLibrary"
+        case .brownNoise: return "sound-brownNoise"
+        }
+    }
+
+    var defaultVolume: Float {
+        switch self {
+        case .off: return 0
+        case .brownNoise: return 0.42
+        case .pianoSatie, .pianoClair, .pianoNocturne, .pianoReverie,
+             .pianoChopin18, .pianoChopin16, .acousticSatie: return 0.58
+        case .campfire: return 0.65
+        default: return 0.58
+        }
+    }
+
+    static func tracks(in category: FocusSoundscapeCategory) -> [Self] {
+        allCases.filter { $0.category == category }
     }
 }
 
@@ -227,9 +445,9 @@ struct FocusSettings: Codable, Equatable {
 
     var breakSummary: String {
         if sessionsBeforeLongBreak == 1 {
-            return "Solem offers a \(longBreakMinutes)-minute break after each focus session."
+            return String(localized: "Solem offers a \(longBreakMinutes)-minute break after each focus session.")
         }
-        return "Breaks last \(shortBreakMinutes) min. Every \(sessionsBeforeLongBreak) sessions, your break lasts \(longBreakMinutes) min."
+        return String(localized: "Breaks last \(shortBreakMinutes) min. Every \(sessionsBeforeLongBreak) sessions, your break lasts \(longBreakMinutes) min.")
     }
 
     var focusMinutes = 25
@@ -237,7 +455,8 @@ struct FocusSettings: Codable, Equatable {
     var longBreakMinutes = 15
     var sessionsBeforeLongBreak = 4
     var soundAndHaptics = true
-    var theme = SolemTheme.simplexNoise
+    var soundscape = FocusSoundscape.off
+    var theme = SolemTheme.nocturneGrain
     var keepScreenOnDuringFocus = true
 
     static let defaults = FocusSettings()
@@ -251,6 +470,8 @@ struct FocusSettings: Codable, Equatable {
         longBreakMinutes = try values.decode(Int.self, forKey: .longBreakMinutes)
         sessionsBeforeLongBreak = try values.decode(Int.self, forKey: .sessionsBeforeLongBreak)
         soundAndHaptics = try values.decode(Bool.self, forKey: .soundAndHaptics)
+        soundscape = try values.decodeIfPresent(FocusSoundscape.self, forKey: .soundscape)
+            ?? Self.defaults.soundscape
         theme = try values.decode(SolemTheme.self, forKey: .theme)
         keepScreenOnDuringFocus = try values.decodeIfPresent(Bool.self, forKey: .keepScreenOnDuringFocus)
             ?? Self.defaults.keepScreenOnDuringFocus

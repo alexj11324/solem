@@ -21,12 +21,16 @@ struct FocusCompletionView: View {
     }
 
     private var heading: String {
-        guard let featured else { return "Focus complete" }
+        guard let featured else { return String(localized: "Focus complete") }
         if featured.title != featured.defaultTitle { return featured.title }
         if case .sessions(let award) = featured {
-            return award == .first ? "Your first session" : "\(award.rawValue) sessions complete"
+            return award == .first
+                ? String(localized: "Your first session")
+                : String(localized: "\(award.rawValue) sessions complete")
         }
-        if case .hours(let hours) = featured { return hours == 1 ? "1 hour in total" : "\(hours) hours in total" }
+        if case .hours(let hours) = featured {
+            return String(localized: "\(hours) hours in total")
+        }
         return featured.title
     }
 
@@ -50,7 +54,7 @@ struct FocusCompletionView: View {
                         store.tapFeedback()
                         editTag()
                     } label: {
-                        Label(tag?.name ?? "Add tag", systemImage: "tag")
+                        Label(tag?.displayName ?? String(localized: "Add tag"), systemImage: "tag")
                             .font(.body)
                             .lineLimit(1)
                             .frame(minWidth: 44, minHeight: 44)
@@ -58,7 +62,7 @@ struct FocusCompletionView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Edit focus tag")
-                    .accessibilityValue(tag?.name ?? "Untagged")
+                    .accessibilityValue(tag?.displayName ?? String(localized: "Untagged"))
                     .accessibilityIdentifier("completedFocusTag")
                     Spacer(minLength: 4)
                     Button {
@@ -231,19 +235,20 @@ private struct DailyFocusSummary: View {
 
     var body: some View {
         let total = dailyTotal
-        let today = Calendar.current.isDateInToday(date) ? "Today" : date.formatted(.dateTime.month().day())
+        let today = Calendar.current.isDateInToday(date) ? String(localized: "Today") : date.formatted(.dateTime.month().day())
+        let countText = String(localized: "\(total.count) sessions")
         VStack(spacing: 10) {
             HStack(spacing: 5) {
                 let recent = total.sessions.suffix(total.count > 10 ? 9 : 10)
                 if total.count > recent.count {
-                    Text("+\(total.count - recent.count)").font(.caption.weight(.medium))
+                    Text(verbatim: "+\(total.count - recent.count)").font(.caption.weight(.medium))
                 }
                 ForEach(recent) { item in
                     ThemeOrb(theme: item.theme, size: total.count > 7 ? 20 : 24)
                 }
             }
             .accessibilityHidden(true)
-            Text("\(today) · \(total.count) \(total.count == 1 ? "session" : "sessions") · \(formattedFocusTime(total.duration))")
+            Text(verbatim: "\(today) · \(countText) · \(formattedFocusTime(total.duration))")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.primary.opacity(0.68))
         }

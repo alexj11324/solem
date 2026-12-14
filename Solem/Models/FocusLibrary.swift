@@ -132,5 +132,6 @@ struct FocusPreferences: Codable, Equatable {
         field("sounds", \.soundAndHaptics)
         field("theme", \.theme)
         field("screen", \.keepScreenOnDuringFocus)
+        field("soundscape", \.soundscape)
     }
 }

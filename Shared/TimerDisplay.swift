@@ -16,6 +16,7 @@ struct TimerDisplay: Codable, Hashable {
     // Snapshots and Live Activities created before theme sync omit this field.
     let theme: SolemTheme?
     var catalogRevision: String?
+    var soundName: String? = nil
 
     static let kind = "SolemTimer"
     static let presets = [15, 25, 50, FocusSettings.unlimited]
@@ -26,7 +27,7 @@ struct TimerDisplay: Codable, Hashable {
     )
 
     var completed: TimerDisplay {
-        TimerDisplay(mode: mode, clock: .complete, theme: theme, catalogRevision: catalogRevision)
+        TimerDisplay(mode: mode, clock: .complete, theme: theme, catalogRevision: catalogRevision, soundName: nil)
     }
 
     static var sharedURL: URL? {
@@ -40,15 +41,20 @@ struct TimerDisplay: Codable, Hashable {
     }
 
     var sessionTitle: String {
-        if case .complete = clock, mode != .focus { return "Time to focus" }
+        if case .complete = clock, mode != .focus { return String(localized: "Time to focus") }
         return mode.title
     }
 
     var title: String {
         switch clock {
-        case .complete: return mode == .focus ? "\(sessionTitle) complete" : sessionTitle
-        case .paused: return "\(sessionTitle) paused"
-        case .elapsed: return "Unlimited focus"
+        case .complete: return mode == .focus ? String(localized: "\(sessionTitle) complete") : sessionTitle
+        case .paused: return String(localized: "\(sessionTitle) paused")
+        case .elapsed:
+            if let soundName { return String(localized: "\(soundName) · Focusing") }
+            return String(localized: "Unlimited focus")
+        case .countdown:
+            if mode == .focus, let soundName { return String(localized: "\(soundName) · Focusing") }
+            return sessionTitle
         default: return sessionTitle
         }
     }

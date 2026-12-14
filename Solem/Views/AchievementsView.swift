@@ -45,7 +45,7 @@ private struct AchievementList: View {
                     .buttonStyle(.plain)
                 } else if let latest = awards.latest, awards.collection.allSatisfy(awards.isEarned) {
                     Button { showAward(latest) } label: {
-                        summary(latest, heading: "Latest Award", subtitle: "Collection complete", link: "View")
+                        summary(latest, heading: "Latest Award", subtitle: String(localized: "Collection complete"), link: "View")
                     }
                     .buttonStyle(.plain)
                 }
@@ -54,7 +54,7 @@ private struct AchievementList: View {
                     let date = awards.session(for: badge)?.awardDate(.abbreviated)
                         ?? badge.limitedDateLabel(.abbreviated) ?? ""
                     Button { showAward(badge) } label: {
-                        summary(badge, heading: "Limited Edition", subtitle: earned ? "Earned \(date)" : date,
+                        summary(badge, heading: "Limited Edition", subtitle: earned ? String(localized: "Earned \(date)") : date,
                                 link: earned ? "View" : "Preview")
                     }
                     .buttonStyle(.plain)
@@ -83,7 +83,7 @@ private struct AchievementList: View {
                         goal: goals.first { $0.badge == badge })
     }
 
-    private func summary(_ badge: FocusBadge, heading: String, subtitle: String, link: String) -> some View {
+    private func summary(_ badge: FocusBadge, heading: LocalizedStringKey, subtitle: String, link: LocalizedStringKey) -> some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
             : AnyLayout(HStackLayout(spacing: 14))
@@ -146,7 +146,7 @@ private struct AchievementList: View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: wide ? 2 : 4)
         return VStack(spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text(series.rawValue)
+                Text(series.title)
                     .font(.title3.bold())
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
@@ -267,7 +267,7 @@ struct StatsView: View {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         FocusTagDot(color: store.tagColor(for: tag?.id))
                         layout {
-                            Text(tag?.name ?? "Untagged")
+                            Text(tag?.displayName ?? String(localized: "Untagged"))
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Text(formattedFocusTime(seconds)).monospacedDigit()
                                 .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
@@ -281,7 +281,7 @@ struct StatsView: View {
         .padding(.top, 10)
     }
 
-    private func statistic(_ label: String, sessions: [FocusSession], count: Int) -> some View {
+    private func statistic(_ label: LocalizedStringKey, sessions: [FocusSession], count: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).font(.subheadline).foregroundStyle(.secondary)
             Text(sessions.focusTime)
@@ -294,7 +294,7 @@ struct StatsView: View {
     }
 
     private func sessionCount(_ count: Int) -> String {
-        count == 1 ? "1 session" : "\(count) sessions"
+        String(localized: "\(count) sessions")
     }
 
     private var sessionHistory: some View {
@@ -334,7 +334,7 @@ struct StatsView: View {
                                 .foregroundStyle(.secondary)
                             HStack(spacing: 6) {
                                 FocusTagDot(color: store.tagColor(for: session.tagID))
-                                Text(store.tag(for: session.tagID)?.name ?? "Add tag")
+                                Text(store.tag(for: session.tagID)?.displayName ?? String(localized: "Add tag"))
                                 Image(systemName: "pencil").font(.caption)
                             }
                         }
@@ -366,7 +366,7 @@ struct StatsView: View {
 
 
 private extension View {
-    func awardPage(_ title: String) -> some View {
+    func awardPage(_ title: LocalizedStringKey) -> some View {
         self.background(Color.black.ignoresSafeArea())
             .environment(\.colorScheme, .dark)
             .navigationTitle(title)
@@ -388,16 +388,17 @@ struct AwardGoal {
         switch badge.rule {
         case .sessions:
             fraction = Double(sessions) / Double(goal)
-            label = "\(sessions) of \(goal)"
+            label = String(localized: "\(sessions) of \(goal)")
             shortProgress = label
         case .hours:
             fraction = hours / Double(goal)
-            label = "\(formattedFocusTime(hours * 3600)) of \(goal) hr"
-            shortProgress = "\(hours.formatted(.number.precision(.fractionLength(0...1)).rounded(rule: .down))) of \(goal)"
+            label = String(localized: "\(formattedFocusTime(hours * 3600)) of \(goal) hr")
+            let currentHours = hours.formatted(.number.precision(.fractionLength(0...1)).rounded(rule: .down))
+            shortProgress = String(localized: "\(currentHours) of \(goal)")
         case .streak:
             fraction = Double(streak) / Double(goal)
-            label = "\(streak) of \(goal) days"
-            shortProgress = "\(streak) of \(goal)"
+            label = String(localized: "\(streak) of \(goal) days")
+            shortProgress = String(localized: "\(streak) of \(goal)")
         case .date:
             return nil
         }
@@ -409,6 +410,14 @@ extension FocusBadge {
         case sessions = "Sessions"
         case hours = "Focus time"
         case streak = "Daily streak"
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .sessions: return "Sessions"
+            case .hours: return "Focus time"
+            case .streak: return "Daily streak"
+            }
+        }
     }
 
     var series: Series? {
@@ -426,10 +435,10 @@ extension FocusBadge {
 
     var defaultTitle: String {
         switch rule {
-        case .sessions: return target == 1 ? "First session" : "\(target) sessions"
-        case .hours: return target == 1 ? "1 hour of focus" : "\(target) hours of focus"
-        case .streak: return "\(target)-day streak"
-        case .date: return self == .christmas2026 ? "Christmas 2026" : (limitedDateLabel(.long) ?? "")
+        case .sessions: return target == 1 ? String(localized: "First session") : String(localized: "\(target) sessions")
+        case .hours: return String(localized: "\(target) hours of focus")
+        case .streak: return String(localized: "\(target)-day streak")
+        case .date: return self == .christmas2026 ? String(localized: "Christmas 2026") : (limitedDateLabel(.long) ?? "")
         }
     }
 
@@ -437,14 +446,14 @@ extension FocusBadge {
         if let entry = catalogEntry { return entry.caption }
         switch rule {
         case .sessions: return target.formatted()
-        case .hours: return "\(target) hr"
-        case .streak: return "\(target) days"
+        case .hours: return String(localized: "\(target) hr")
+        case .streak: return String(localized: "\(target) days")
         case .date: return title
         }
     }
 
     var shortTitle: String {
-        if case .hours(let hours) = self, title == defaultTitle { return hours == 1 ? "1 hour" : "\(hours) hours" }
+        if case .hours(let hours) = self, title == defaultTitle { return String(localized: "\(hours) hours") }
         return title
     }
 

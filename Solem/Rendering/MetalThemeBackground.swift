@@ -64,7 +64,7 @@ struct MetalThemeBackground: UIViewRepresentable {
         context.coordinator.renderer = renderer
         view.isOpaque = true
         view.isUserInteractionEnabled = false
-        view.preferredFramesPerSecond = isPreview ? 12 : 60
+        view.preferredFramesPerSecond = isPreview ? 24 : 60
         configure(view, engine: engine)
         if view.isPaused {
             view.setNeedsDisplay()
@@ -84,12 +84,16 @@ struct MetalThemeBackground: UIViewRepresentable {
         let entry = theme.catalogEntry(in: catalog)
         let texture = resources.image(for: engine, key: entry?.texture, in: catalog)
         let speed = entry?.speed ?? 1
-        let needsRedraw = renderer.pipeline !== pipeline || renderer.imageTexture !== texture ||
+        let pipelineChanged = renderer.pipeline !== pipeline
+        let needsRedraw = pipelineChanged || renderer.imageTexture !== texture ||
             renderer.animationSpeed != speed || renderer.reduceMotion != reduceMotion
         renderer.pipeline = pipeline
         renderer.imageTexture = texture
         renderer.animationSpeed = speed
         renderer.reduceMotion = reduceMotion
+        if pipelineChanged {
+            renderer.reseedPhase()
+        }
         configure(metalView, engine: engine)
         if needsRedraw && metalView.isPaused {
             metalView.setNeedsDisplay()
@@ -97,16 +101,19 @@ struct MetalThemeBackground: UIViewRepresentable {
     }
 
     private func configure(_ view: MTKView, engine: SolemThemeEngine) {
-        // Bound fill cost on 3x displays while keeping the SwiftUI timer at native resolution.
-        let scale = min(view.traitCollection.displayScale, isPreview ? 1.5 : 2)
+        // Bound GPU fill cost per Apple TBDR guidelines: 1.5x for soft fluid shaders, 2x for crisp geometry/photos.
+        let maxScale: CGFloat = (isPreview || engine.prefersSoftScale) ? 1.5 : 2.0
+        let scale = min(view.traitCollection.displayScale, maxScale)
         if view.contentScaleFactor != scale {
             view.contentScaleFactor = scale
         }
-        let isStillPhoto = switch engine {
-        case .paperTexture, .imageDithering, .halftoneDots, .halftoneCmyk: true
-        default: false
+        // Adapt frame rate for battery & thermals: 20fps in Low Power Mode, 24fps in previews, 30fps for slow fluids.
+        let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        let targetFPS = lowPower ? 20 : (isPreview ? 24 : (engine.prefersSoftScale ? 30 : 60))
+        if view.preferredFramesPerSecond != targetFPS {
+            view.preferredFramesPerSecond = targetFPS
         }
-        let paused = reduceMotion || !isAnimating || isStillPhoto
+        let paused = reduceMotion || !isAnimating
         if view.enableSetNeedsDisplay != paused {
             view.enableSetNeedsDisplay = paused
         }
@@ -161,19 +168,29 @@ private final class ThemeResources {
     // Each photographic filter has a compact first-launch preview. The catalog supplies full-size textures.
     func image(for engine: SolemThemeEngine, key: String?, in catalog: ContentCatalog?) -> MTLTexture? {
         let name: String
+        let fileExtension: String
         switch engine {
+        case .tideOcean, .rainWindow, .silentSnow, .mountainMist:
+            name = "Scene-\(engine.rawValue)"
+            fileExtension = "jpg"
         case .paperTexture, .flutedGlass, .water, .imageDithering, .halftoneDots, .halftoneCmyk, .lensDistortion:
             name = "Preview-\(engine.rawValue)"
-        case .heatmap: name = "PaperHeatmap"
-        case .liquidMetal: name = "PaperLiquidMetal"
-        case .gemSmoke: name = "PaperGemSmoke"
+            fileExtension = "webp"
+        case .heatmap:
+            name = "PaperHeatmap"
+            fileExtension = "png"
+        case .liquidMetal:
+            name = "PaperLiquidMetal"
+            fileExtension = "png"
+        case .gemSmoke:
+            name = "PaperGemSmoke"
+            fileExtension = "png"
         default: return nil
         }
         if let catalog, let key, let texture = remoteImage(for: key, in: catalog) {
             return texture
         }
         if let image = bundledImages[name] { return image }
-        let fileExtension = name.hasPrefix("Preview-") ? "webp" : "png"
         guard let url = Bundle.main.url(forResource: name, withExtension: fileExtension) else { return nil }
         let texture = loadImage(at: url)
         bundledImages[name] = texture
@@ -228,7 +245,12 @@ final class MetalThemeRenderer: NSObject, MTKViewDelegate {
     private let commandQueue: MTLCommandQueue
     private let noiseTexture: MTLTexture
     private var speedChangedAt = CACurrentMediaTime()
-    private var phase: Double = 0
+    private var phase: Double = Double.random(in: 17...719)
+
+    func reseedPhase() {
+        phase = Double.random(in: 17...719)
+        speedChangedAt = CACurrentMediaTime()
+    }
 
     init(commandQueue: MTLCommandQueue, pipeline: MTLRenderPipelineState, noiseTexture: MTLTexture) {
         self.noiseTexture = noiseTexture

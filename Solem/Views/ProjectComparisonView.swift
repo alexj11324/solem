@@ -10,8 +10,8 @@ struct WeeklyFocusBreakdown: View {
     let week: DateInterval
     let isCurrentWeek: Bool
 
-    private var currentLabel: String { isCurrentWeek ? "This week" : "Selected week" }
-    private var previousLabel: String { isCurrentWeek ? "Last week" : "Previous week" }
+    private var currentLabel: String { isCurrentWeek ? String(localized: "This week") : String(localized: "Selected week") }
+    private var previousLabel: String { isCurrentWeek ? String(localized: "Last week") : String(localized: "Previous week") }
     private var stacked: Bool { typeSize > .xLarge }
 
     var body: some View {
@@ -47,7 +47,7 @@ struct WeeklyFocusBreakdown: View {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         FocusTagDot(color: store.tagColor(for: row.id))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(row.tag?.name ?? "Untagged")
+                            Text(row.tag?.displayName ?? String(localized: "Untagged"))
                             if row.tag?.isArchived == true {
                                 Text("Archived").font(.caption).foregroundStyle(Color.focusTagDetail)
                             }
@@ -116,11 +116,12 @@ private struct PeakFocusHours: View {
                 if rows.count > 1 {
                     ScrollView(.horizontal) {
                         HStack(spacing: 8) {
-                            filterButton("All tags", value: .all, selected: selected == nil)
+                            let allTagsLabel = String(localized: "All tags")
+                            filterButton(allTagsLabel, value: .all, selected: selected == nil)
                             ForEach(rows) { row in
-                                let name = row.tag?.name ?? "Untagged"
-                                let matchesAll = name.localizedCaseInsensitiveCompare("All tags") == .orderedSame
-                                filterButton(matchesAll ? "Tag “\(name)”" : name,
+                                let name = row.tag?.displayName ?? String(localized: "Untagged")
+                                let matchesAll = name.localizedCaseInsensitiveCompare(allTagsLabel) == .orderedSame
+                                filterButton(matchesAll ? String(localized: "Tag “\(name)”") : name,
                                              value: .tag(row.id), selected: filter == .tag(row.id))
                             }
                         }
@@ -199,7 +200,7 @@ struct PeakHoursChart: View {
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { value in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.6, dash: [3, 4]))
                 if let n = value.as(Double.self) {
-                    AxisValueLabel { Text(n.formatted() + (divisor == 3600 ? "h" : "m")) }
+                    AxisValueLabel { Text(n.formatted() + (divisor == 3600 ? String(localized: "h") : String(localized: "m"))) }
                 }
             }
         }

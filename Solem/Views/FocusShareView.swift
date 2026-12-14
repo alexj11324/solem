@@ -143,9 +143,11 @@ private struct FocusCard: View {
     }
 
     private var title: String {
-        guard milestone else { return "Focus session" }
+        guard milestone else { return String(localized: "Focus session") }
         if let badge, badge.title != badge.defaultTitle { return badge.title }
-        return session.number == 1 ? "First focus session" : "\(session.number) focus sessions"
+        return session.number == 1
+            ? String(localized: "First focus session")
+            : String(localized: "\(session.number) focus sessions")
     }
 
     private var date: String {
@@ -154,7 +156,7 @@ private struct FocusCard: View {
 
     var description: String {
         if let badge, showsMedal {
-            return "\(badge.title), earned \(date)"
+            return String(localized: "\(badge.title), earned \(date)")
         }
         return "\(title), \(sessions.focusTime), \(date)"
     }
@@ -168,7 +170,7 @@ private struct FocusCard: View {
                     .clipShape(RoundedRectangle(cornerRadius: 7))
                 Text("Solem").font(.system(size: 22, weight: .semibold))
                 Spacer()
-                Text(showsMedal ? "Earned \(date)" : date)
+                Text(showsMedal ? String(localized: "Earned \(date)") : date)
                     .font(.system(size: 15, weight: .medium))
             }
             if let badge, showsMedal {
@@ -237,12 +239,12 @@ private struct FocusCard: View {
             suffix.font = .system(size: 42)
             return number + suffix
         }
-        if seconds < 60 { return component(seconds, "sec") }
+        if seconds < 60 { return component(seconds, String(localized: "sec")) }
         let minutes = seconds / 60 % 60
-        if seconds < 3600 { return component(minutes, "min") }
-        let hours = component(seconds / 3600, "h")
+        if seconds < 3600 { return component(minutes, String(localized: "min")) }
+        let hours = component(seconds / 3600, String(localized: "h"))
         if minutes == 0 { return hours }
-        return hours + AttributedString("   ") + component(minutes, "min")
+        return hours + AttributedString("   ") + component(minutes, String(localized: "min"))
     }
 
     private var collection: some View {

@@ -4,8 +4,37 @@ import ImageIO
 import os
 
 enum SolemThemeEngine: String, CaseIterable {
+    case nocturneGrain
+    case curlInk
+    case tidalDots
+    case eclipseMist
+    case architecturalGlass
+    case celadonArc
+    case brushedTitanium
+    case tideOcean
+    case rainWindow
+    case silentSnow
+    case mountainMist
+    case obsidian
+    case alabaster
+    case sageMist
+    case midnightSlate
+    case warmEspresso
+    case windowLight
+    case solarHorizon
+    case silkRibbon
+    case zenRipple
+    case breatheHalo
+    case warmPrism
     case simplexNoise
     case dusk
+    case auroraSilk
+    case bokehDrift
+    case solarCaustics
+    case moltenGlass
+    case velvetContour
+    case prismMist
+    case nebulaDrift
     case amberSun
     case paperTexture
     case flutedGlass
@@ -48,6 +77,34 @@ enum SolemThemeEngine: String, CaseIterable {
     var acceptsTexture: Bool {
         isPhotoFilter || self == .heatmap || self == .liquidMetal || self == .gemSmoke
     }
+
+    // Curated 100% pure Metal focus collection: Solem's signature sculptural themes first,
+    // followed by our strongest calm optical & atmospheric Metal shaders.
+    var isFocusCurated: Bool {
+        switch self {
+        case .tidalDots, .eclipseMist, .nocturneGrain, .architecturalGlass, .brushedTitanium,
+             .dusk, .amberSun, .solarHorizon, .silkRibbon, .zenRipple,
+             .breatheHalo, .warmPrism, .auroraSilk, .curlInk:
+            return true
+        default:
+            return false
+        }
+    }
+
+    // Soft atmospheric/fluid shaders look identical at 1.5x and cut iPhone GPU fill cost ~44%.
+    // Crisp dot matrices, brushed metal striations, and frosted seams stay at 2.0x.
+    var prefersSoftScale: Bool {
+        switch self {
+        case .eclipseMist, .nocturneGrain, .celadonArc,
+             .obsidian, .alabaster, .sageMist, .midnightSlate, .warmEspresso,
+             .windowLight, .solarHorizon, .silkRibbon, .breatheHalo, .warmPrism,
+             .auroraSilk, .prismMist, .meshGradient, .warp, .simplexNoise,
+             .moltenGlass, .nebulaDrift, .dusk, .staticRadialGradient, .smokeRing:
+            return true
+        default:
+            return false
+        }
+    }
 }
 
 private enum CatalogAccess: String, Decodable, Sendable {
@@ -76,7 +133,7 @@ struct CatalogTheme: Decodable, Sendable {
 
     static func defaultRequiresPro(_ id: String) -> Bool {
         switch id {
-        case "simplexNoise", "dusk":
+        case "nocturneGrain", "curlInk":
             false
         default:
             true

@@ -1,7 +1,7 @@
 import SwiftUI
 
 private struct DurationField: Identifiable {
-    let title: String
+    let title: LocalizedStringKey
     let symbol: String
     let key: WritableKeyPath<FocusSettings, Int>
     let range: ClosedRange<Int>
@@ -21,11 +21,11 @@ private struct DurationField: Identifiable {
     ]
 
     func formatted(_ value: Int) -> String {
-        if key == \.focusMinutes && value == FocusSettings.unlimited { return "Unlimited" }
+        if key == \.focusMinutes && value == FocusSettings.unlimited { return String(localized: "Unlimited") }
         if key == \.sessionsBeforeLongBreak {
-            return value == 1 ? "1 session" : "\(value) sessions"
+            return String(localized: "\(value) sessions")
         }
-        return "\(value) min"
+        return String(localized: "\(value) min")
     }
 }
 
@@ -40,6 +40,7 @@ struct SettingsView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("solem.onboarding.completed.v10") private var hasCompletedOnboarding = true
     @State private var destination: Destination?
     @State private var editingDuration: DurationField?
     @State private var showingThemes = false
@@ -94,11 +95,38 @@ struct SettingsView: View {
                             durationRow(field)
                         }
                         divider
-                        preference("Auto-repeat", symbol: "repeat", value: Binding(
-                            get: { store.repeats }, set: store.setRepeating))
-                            .disabled(store.countUpStart != nil || (!store.hasStarted && store.settings.focusMinutes == 0))
+                        if store.canUse(.intervals) {
+                            preference("Auto-repeat", symbol: "repeat", value: Binding(
+                                get: { store.repeats }, set: store.setRepeating))
+                                .disabled(store.countUpStart != nil || (!store.hasStarted && store.settings.focusMinutes == 0))
+                        } else {
+                            Button {
+                                store.tapFeedback()
+                                showingPricing = true
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "repeat")
+                                        .font(.body)
+                                        .foregroundStyle(.secondary)
+                                        .frame(width: 24)
+                                    Text("Auto-repeat")
+                                        .foregroundStyle(.primary)
+                                    Spacer()
+                                    Label("Pro", systemImage: "lock.fill")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.secondary)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 5)
+                                        .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+                                }
+                                .frame(minHeight: 44)
+                                .padding(.horizontal, 16)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
-                    Text(store.settings.focusMinutes == 0 ? "Choose a timed session to use Auto-repeat." : "Alternate focus and breaks until you stop.")
+                    Text(timerFooter)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 14)
@@ -112,6 +140,31 @@ struct SettingsView: View {
                 }
                 syncSection
                 settingsGroup("Support & Legal") {
+                    Button {
+                        store.tapFeedback()
+                        dismiss()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                            hasCompletedOnboarding = false
+                        }
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "sparkles")
+                                .font(.body)
+                                .foregroundStyle(.secondary)
+                                .frame(width: 24)
+                            Text("Replay Welcome")
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                        .frame(minHeight: 44)
+                        .padding(.horizontal, 16)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    divider
                     resourceLink("Privacy Policy", symbol: "hand.raised", url: "https://getsolem.com/privacy/")
                     divider
                     resourceLink("Terms of Use", symbol: "doc.text", url: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")
@@ -135,8 +188,10 @@ struct SettingsView: View {
                 ScrollView {
                     ProBenefitsView()
                         .frame(maxWidth: 540)
+                        .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                 }
+                .background(Color(uiColor: colorScheme == .dark ? .systemBackground : .systemGroupedBackground))
                 .navigationTitle("Solem Pro")
                 .navigationBarTitleDisplayMode(.inline)
             }
@@ -178,6 +233,18 @@ struct SettingsView: View {
         .tint(.primary)
     }
 
+    private var timerFooter: String {
+        let isAutoRepeatDisabled = store.countUpStart != nil || (!store.hasStarted && store.settings.focusMinutes == 0)
+        if store.hasStarted {
+            return isAutoRepeatDisabled
+                ? String(localized: "Duration changes apply to your next session. Choose a timed session to use Auto-repeat.")
+                : String(localized: "Duration changes apply to your next session. Alternate focus and breaks until you stop.")
+        }
+        return isAutoRepeatDisabled
+            ? String(localized: "Choose a timed session to use Auto-repeat.")
+            : String(localized: "Alternate focus and breaks until you stop.")
+    }
+
     private func open(_ page: Destination) {
         store.tapFeedback()
         destination = page
@@ -211,7 +278,9 @@ struct SettingsView: View {
                     .overlay {
                         if !showsSun {
                             LinearGradient(
-                                colors: [.black.opacity(0.82), .black.opacity(0.50), .black.opacity(0.15)],
+                                colors: theme.isDark
+                                    ? [.black.opacity(0.82), .black.opacity(0.50), .black.opacity(0.15)]
+                                    : [.black.opacity(0.78), .black.opacity(0.52), .black.opacity(0.46)],
                                 startPoint: .leading, endPoint: .trailing
                             )
                         }
@@ -224,7 +293,7 @@ struct SettingsView: View {
         .buttonStyle(.plain)
     }
 
-    private func settingsGroup<Rows: View>(_ title: String, @ViewBuilder rows: () -> Rows) -> some View {
+    private func settingsGroup<Rows: View>(_ title: LocalizedStringKey, @ViewBuilder rows: () -> Rows) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
                 .font(.subheadline.weight(.semibold))
@@ -239,7 +308,7 @@ struct SettingsView: View {
         Divider().padding(.leading, 38).padding(.horizontal, 16)
     }
 
-    private func progressRow(_ title: String, symbol: String, value: String? = nil) -> some View {
+    private func progressRow(_ title: LocalizedStringKey, symbol: String, value: String? = nil) -> some View {
         HStack(spacing: 10) {
             rowLabel(title, symbol: symbol)
             Spacer(minLength: 0)
@@ -257,7 +326,7 @@ struct SettingsView: View {
         .contentShape(Rectangle())
     }
 
-    private func rowLabel(_ title: String, symbol: String) -> some View {
+    private func rowLabel(_ title: LocalizedStringKey, symbol: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
                 .font(.body.weight(.medium))
@@ -269,7 +338,7 @@ struct SettingsView: View {
         }
     }
 
-    private func resourceLink(_ title: String, symbol: String, url: String) -> some View {
+    private func resourceLink(_ title: LocalizedStringKey, symbol: String, url: String) -> some View {
         Link(destination: URL(string: url)!) {
             HStack(spacing: 10) {
                 rowLabel(title, symbol: symbol)
@@ -394,9 +463,9 @@ struct SettingsView: View {
         }
     }
 
-    private func syncRow(_ title: String, icon: some View, detail: String,
+    private func syncRow(_ title: LocalizedStringKey, icon: some View, detail: LocalizedStringKey,
                          status: String?, isOn: Binding<Bool>) -> some View {
-        let message = status == "On" || status == "Off" ? nil : status
+        let message = status == String(localized: "On") || status == String(localized: "Off") ? nil : status
         let stacked = typeSize.isAccessibilitySize
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
                              : AnyLayout(HStackLayout(spacing: 12))
@@ -414,7 +483,11 @@ struct SettingsView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(title)
-                        Text(message ?? detail).font(.subheadline).foregroundStyle(.secondary)
+                        if let message {
+                            Text(message).font(.subheadline).foregroundStyle(.secondary)
+                        } else {
+                            Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                        }
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -423,18 +496,24 @@ struct SettingsView: View {
                 .buttonStyle(.plain)
                 .multilineTextAlignment(.leading)
                 .accessibilityHidden(true)
-                Toggle(message.map { "\(title), \($0)" } ?? title, isOn: isOn)
-                    .labelsHidden()
-                    .tint(switchTint)
-                    .accessibilityHint(detail)
-                    .fixedSize()
+                Toggle(isOn: isOn) {
+                    if let message {
+                        Text("\(Text(title)), \(message)")
+                    } else {
+                        Text(title)
+                    }
+                }
+                .labelsHidden()
+                .tint(switchTint)
+                .accessibilityHint(detail)
+                .fixedSize()
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
     }
 
-    private func preference(_ title: String, symbol: String, value: Binding<Bool>) -> some View {
+    private func preference(_ title: LocalizedStringKey, symbol: String, value: Binding<Bool>) -> some View {
         HStack(spacing: 0) {
             Button {
                 value.wrappedValue.toggle()
@@ -458,7 +537,7 @@ struct SettingsView: View {
     }
 }
 
-private struct ThemePicker: View {
+struct ThemePicker: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var store: TimerStore
     @EnvironmentObject private var pro: ProStore

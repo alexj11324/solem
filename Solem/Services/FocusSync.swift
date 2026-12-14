@@ -4,7 +4,7 @@ import Foundation
 @MainActor
 final class FocusSync: ObservableObject {
     @Published private(set) var isEnabled: Bool
-    @Published private(set) var status = "Checking…"
+    @Published private(set) var status = String(localized: "Checking…")
     @Published private(set) var canRetry = false
     @Published private(set) var canResume = false
 
@@ -27,7 +27,7 @@ final class FocusSync: ObservableObject {
         self.store = store
         isEnabled = UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true
         if !isEnabled {
-            status = "Off"
+            status = String(localized: "Off")
             // Restoring an expired timer can save the first session before we subscribe.
             if store.cloudAccount == nil, !store.history.sessions.isEmpty, let current = ICloudFiles.currentAccount {
                 _ = store.bindCloudAccount(current)
@@ -45,7 +45,7 @@ final class FocusSync: ObservableObject {
                 }
             }
             guard self.isEnabled, self.account != nil else { return }
-            guard self.store.historyError == nil else { self.stop("Couldn’t save on this device", canRetry: true); return }
+            guard self.store.historyError == nil else { self.stop(String(localized: "Couldn’t save on this device"), canRetry: true); return }
             self.dirty = true
             self.flush()
         }
@@ -58,7 +58,7 @@ final class FocusSync: ObservableObject {
         if enabled {
             activate()
         } else {
-            stop("Off")
+            stop(String(localized: "Off"))
             files = nil // Release the account observer as well as the stopped query.
         }
     }
@@ -77,7 +77,7 @@ final class FocusSync: ObservableObject {
         // All local edits share one archive. Returning to the original account
         // must not silently upload edits made while another account was active.
         UserDefaults.standard.set(true, forKey: Self.accountPauseKey)
-        if isEnabled { stop("Paused. Switch back to your original iCloud account.") }
+        if isEnabled { stop(String(localized: "Paused. Switch back to your original iCloud account.")) }
         return true
     }
 
@@ -95,23 +95,23 @@ final class FocusSync: ObservableObject {
                 installationID = id
                 files = ICloudFiles(installationID: id) { [weak self] in self?.receive($0) }
             } catch {
-                stop("Couldn’t save on this device", canRetry: true)
+                stop(String(localized: "Couldn’t save on this device"), canRetry: true)
                 return
             }
         }
-        guard let current = ICloudFiles.currentAccount else { stop("iCloud Drive unavailable", canRetry: true); return }
+        guard let current = ICloudFiles.currentAccount else { stop(String(localized: "iCloud Drive unavailable"), canRetry: true); return }
         guard !pauseIfAccountChanged(current) else { return }
         if UserDefaults.standard.bool(forKey: Self.accountPauseKey) {
-            guard store.cloudAccount != nil else { stop("Check local storage", canRetry: true); return }
-            guard resuming else { stop("Paused after an account change", canResume: true); return }
+            guard store.cloudAccount != nil else { stop(String(localized: "Check local storage"), canRetry: true); return }
+            guard resuming else { stop(String(localized: "Paused after an account change"), canResume: true); return }
             UserDefaults.standard.removeObject(forKey: Self.accountPauseKey)
         }
-        guard store.bindCloudAccount(current) else { stop("Check local storage", canRetry: true); return }
+        guard store.bindCloudAccount(current) else { stop(String(localized: "Check local storage"), canRetry: true); return }
         if let account, ICloudFiles.sameAccount(account, current) {
             files?.refresh()
             return
         }
-        stop("Syncing…")
+        stop(String(localized: "Syncing…"))
         account = current
         initial = store.focusLibrary
         files?.start(account: current)
@@ -136,10 +136,10 @@ final class FocusSync: ObservableObject {
         guard isEnabled else { return }
         switch event {
         case .accountChanged:
-            stop("Checking…")
+            stop(String(localized: "Checking…"))
             activate()
         case .failed:
-            stop("Couldn’t sync", canRetry: true)
+            stop(String(localized: "Couldn’t sync"), canRetry: true)
         case .snapshot(_, let sender, let data):
             imports += 1
             convert({ try JSONDecoder().decode(FocusLibrary.self, from: data) }) { sync, incoming in
@@ -167,12 +167,12 @@ final class FocusSync: ObservableObject {
             if initial != empty && initial != saved { dirty = true }
             self.initial = nil
         }
-        guard dirty else { status = "On"; return }
-        guard let library = store.focusLibrary else { stop("Check local storage", canRetry: true); return }
+        guard dirty else { status = String(localized: "On"); return }
+        guard let library = store.focusLibrary else { stop(String(localized: "Check local storage"), canRetry: true); return }
         dirty = false
-        guard library != saved else { status = "On"; return }
+        guard library != saved else { status = String(localized: "On"); return }
         writing = library
-        status = "Syncing…"
+        status = String(localized: "Syncing…")
         convert({ try JSONEncoder().encode(library) }) { sync, data in
             sync.files?.upload(data, account: account)
         }
@@ -187,7 +187,7 @@ final class FocusSync: ObservableObject {
             let result = Result(catching: work)
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.generation == generation, let account = self.account else { return }
-                guard self.store.historyError == nil else { self.stop("Check local storage", canRetry: true); return }
+                guard self.store.historyError == nil else { self.stop(String(localized: "Check local storage"), canRetry: true); return }
                 guard let bound = self.store.cloudAccount, ICloudFiles.sameAccount(bound, account) else {
                     self.activate()
                     return
@@ -195,7 +195,7 @@ final class FocusSync: ObservableObject {
                 do {
                     try then(self, result.get())
                 } catch {
-                    self.stop(self.store.historyError == nil ? "Couldn’t sync" : "Check local storage", canRetry: true)
+                    self.stop(self.store.historyError == nil ? String(localized: "Couldn’t sync") : String(localized: "Check local storage"), canRetry: true)
                 }
             }
         }

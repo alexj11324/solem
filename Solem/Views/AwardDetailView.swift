@@ -87,21 +87,27 @@ struct AwardDetailView: View {
         let target = badge.target
         switch badge.rule {
         case .sessions where target == 1:
-            return earned ? "You finished your first focus session." : "Complete your first focus session to earn this award."
+            return earned
+                ? String(localized: "You finished your first focus session.")
+                : String(localized: "Complete your first focus session to earn this award.")
         case .sessions:
-            return earned ? "You earned this award by completing \(target) focus sessions."
-                          : "Complete \(target) focus sessions to earn this award."
+            return earned
+                ? String(localized: "You earned this award by completing \(target) focus sessions.")
+                : String(localized: "Complete \(target) focus sessions to earn this award.")
         case .hours:
-            return earned ? "Your focus sessions added up to \(target == 1 ? "your first hour" : "\(target) hours")."
-                          : "Reach \(target == 1 ? "an hour" : "\(target) hours") of focus across as many sessions as you like."
+            return earned
+                ? String(localized: "Your focus sessions added up to \(target) hours.")
+                : String(localized: "Reach \(target) hours of focus across as many sessions as you like.")
         case .streak:
-            return earned ? "You earned this award by focusing for \(target) days in a row."
-                          : "Complete a focus session each day for \(target) days in a row."
+            return earned
+                ? String(localized: "You earned this award by focusing for \(target) days in a row.")
+                : String(localized: "Complete a focus session each day for \(target) days in a row.")
         case .date:
-            if badge == .christmas2026, earned { return "You made time for yourself on Christmas Day." }
+            if badge == .christmas2026, earned { return String(localized: "You made time for yourself on Christmas Day.") }
             let date = badge.limitedDateLabel(.long) ?? ""
-            return earned ? "You earned this award by completing a focus session on \(date)."
-                          : "Finish one focus session on \(date) to earn this limited edition award."
+            return earned
+                ? String(localized: "You earned this award by completing a focus session on \(date).")
+                : String(localized: "Finish one focus session on \(date) to earn this limited edition award.")
         }
     }
 }
@@ -182,9 +188,9 @@ private struct TurnableAward: View {
 
     private var faceDescription: String {
         if faces == nil || restingPose.x.truncatingRemainder(dividingBy: 360) == 0 {
-            return "Front"
+            return String(localized: "Front")
         }
-        return "Back. \(inscription.replacingOccurrences(of: "\n", with: " "))"
+        return String(localized: "Back. \(inscription.replacingOccurrences(of: "\n", with: " "))")
     }
 
     private func presentation(at date: Date) -> CGPoint {
@@ -271,11 +277,11 @@ private struct TurnableAward: View {
 
     private var inscription: String {
         if let session {
-            return "Earned on\n\(session.awardDate(.long))"
+            return String(localized: "Earned on\n\(session.awardDate(.long))")
         }
         if badge.rule == .date {
-            return "Limited Edition\n\(badge.title)"
+            return String(localized: "Limited Edition\n\(badge.title)")
         }
-        return earned ? "Solem\n\(badge.title)" : "Locked\n\(badge.title)"
+        return earned ? String(localized: "Solem\n\(badge.title)") : String(localized: "Locked\n\(badge.title)")
     }
 }
