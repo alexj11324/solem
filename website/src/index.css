@@ -89,6 +89,16 @@
   }
 }
 
+.solem-screen {
+  height: auto;
+  border-radius: 13.5% / 6.2%;
+  box-shadow:
+    0 0 0 4px #171718,
+    0 0 0 5px #99999b,
+    0 0 0 6px #dedee0,
+    0 18px 36px -9px rgb(0 0 0 / 18%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

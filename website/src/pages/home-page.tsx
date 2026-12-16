@@ -1,7 +1,6 @@
 import * as React from "react";
 import {
   Accessibility,
-  ArrowRight,
   ArrowUpRight,
   Bell,
   Check,
@@ -9,12 +8,11 @@ import {
   ChevronUp,
   Cloud,
   Heart,
-  Mail,
   Play,
   Repeat,
   Smartphone,
 } from "lucide-react";
-import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { APP_STORE_URL, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import {
   Accordion,
   AccordionContent,
@@ -91,7 +89,7 @@ function ThemeTile({ theme }: { theme: ThemeItem }) {
         <img
           src={`/media/themes/${theme.id}.webp`}
           width={560}
-          height={420}
+          height={747}
           loading="lazy"
           decoding="async"
           alt={`${theme.title} real-time Metal shader theme`}
@@ -99,7 +97,7 @@ function ThemeTile({ theme }: { theme: ThemeItem }) {
         />
       </div>
       <div className="flex items-center justify-between gap-2 px-0.5">
-        <span className="truncate text-sm font-medium text-zinc-100">
+        <span className="min-w-0 text-sm font-medium wrap-anywhere text-zinc-100">
           {theme.title}
         </span>
         {theme.tier === "Free" ? (
@@ -111,6 +109,24 @@ function ThemeTile({ theme }: { theme: ThemeItem }) {
         )}
       </div>
     </div>
+  );
+}
+
+function AppScreen({ name, alt, className, eager = false }: {
+  name: string;
+  alt: string;
+  className: string;
+  eager?: boolean;
+}) {
+  return (
+    <img
+      src={`/media/screenshots/${name}.webp`}
+      width={660}
+      height={1434}
+      alt={alt}
+      loading={eager ? "eager" : "lazy"}
+      className={`solem-screen ${className}`}
+    />
   );
 }
 
@@ -147,122 +163,75 @@ export function HomePage() {
       <SiteHeader current="home" />
 
       <main id="main" tabIndex={-1}>
-        {/* Hero — Pure white, open stage (no box around phones) */}
-        <section className="mx-auto max-w-6xl px-4 pt-16 pb-12 sm:px-6 sm:pt-24 sm:pb-16 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <h1 className="text-balance text-4xl font-semibold tracking-[-0.035em] text-foreground sm:text-5xl lg:text-[64px] lg:leading-[1.05]">
-              Make time for focus.
-            </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-              A calm, native focus timer shaped by light, Liquid Glass, and 14
-              curated themes—with built-in piano and nature soundscapes, Apple
-              Music, Live Activities, iCloud Sync, and Apple Health.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Button size="lg" asChild>
-                <a href="#film">
-                  <Play className="size-4 fill-current" />
-                  Watch film
-                  <span className="text-xs tabular-nums opacity-70">0:24</span>
-                </a>
-              </Button>
-              <Button variant="outline" size="lg" asChild>
-                <a href="#themes">
-                  Explore 14 themes
-                  <ArrowRight className="size-4" />
-                </a>
-              </Button>
-            </div>
+        <section className="mx-auto max-w-6xl px-5 pt-12 pb-10 text-center sm:pt-14 lg:px-8">
+          <h1 className="text-balance text-[clamp(1.75rem,9vw,4.25rem)] leading-[1.05] font-semibold tracking-[-0.055em]">
+            Make time for focus.
+          </h1>
+          <p className="mx-auto mt-4 max-w-lg text-base leading-relaxed text-balance text-muted-foreground sm:text-lg">
+            A focus timer for iPhone and iPad.{" "}
+            <span className="block">Set a time limit or count up.</span>
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-4">
+            <a href={APP_STORE_URL} className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4">
+              <img
+                src="/media/download-on-the-app-store.svg"
+                width={144}
+                height={48}
+                alt="Download on the App Store"
+                className="h-12 w-auto"
+              />
+            </a>
+            <a href="#film" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium hover:underline">
+              <Play className="size-4 fill-current" />
+              Watch film
+              <span className="hidden text-xs text-muted-foreground tabular-nums min-[350px]:inline">0:24</span>
+            </a>
           </div>
 
-          {/* Real 3-iPhone Product Showcase directly on pure white */}
-          <div className="mx-auto mt-14 flex max-w-4xl items-end justify-center gap-6 overflow-hidden pt-4 lg:gap-10">
-            <figure className="hidden w-[225px] shrink-0 translate-y-6 md:block lg:w-[255px]">
-              <img
-                src="/media/screen-running.webp"
-                width={720}
-                height={1350}
-                alt="Solem active countdown session rendered with a live Metal shader"
-                className="h-auto w-full drop-shadow-[0_24px_36px_rgba(0,0,0,0.12)]"
-              />
-            </figure>
-            <figure className="z-10 w-[250px] shrink-0 sm:w-[280px] lg:w-[305px]">
-              <img
-                src="/media/screen-idle.webp"
-                width={720}
-                height={1350}
-                alt="Solem idle focus timer ready to start a 25-minute session"
-                className="h-auto w-full drop-shadow-[0_28px_44px_rgba(0,0,0,0.16)]"
-              />
-            </figure>
-            <figure className="hidden w-[225px] shrink-0 translate-y-6 md:block lg:w-[255px]">
-              <img
-                src="/media/screen-achievements.webp"
-                width={720}
-                height={1350}
-                alt="Solem Achievements screen with sculpted milestone medals"
-                className="h-auto w-full drop-shadow-[0_24px_36px_rgba(0,0,0,0.12)]"
-              />
-            </figure>
+          <div className="mx-auto mt-11 flex max-w-[790px] items-center justify-center gap-[5%]">
+            <AppScreen
+              name="solar-horizon"
+              alt="45-minute timer with the Solar Horizon theme"
+              className="hidden w-[28%] sm:block"
+            />
+            <AppScreen
+              name="amber-sun"
+              alt="Solem set to 25 minutes with the Amber Sun theme"
+              className="w-[min(70%,244px)] sm:w-[33%]"
+              eager
+            />
+            <AppScreen
+              name="dusk"
+              alt="Open-ended timer with the Dusk theme"
+              className="hidden w-[28%] sm:block"
+            />
           </div>
         </section>
 
-        {/* Bento Features — Borderless Mobbin/Oku surfaces (zero box-in-box) */}
-        <section id="features" className="bg-white py-20 sm:py-28">
+        <section id="features" className="scroll-mt-14 bg-white py-16 sm:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl">
-              <p className="text-sm font-medium text-muted-foreground">
-                Features
-              </p>
-              <h2 className="mt-2 text-balance text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
-                Everything a session asks for. Nothing it doesn’t.
-              </h2>
-              <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-                Built for calm focus and native iOS craft—from the tactile
-                duration ruler to Dynamic Island and weekly stats.
-              </p>
-            </div>
-
-            <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
-              {/* Tile 1: Duration Ruler + Infinity (single borderless #f5f5f7 surface) */}
-              <div className="flex flex-col overflow-hidden rounded-3xl bg-[#f5f5f7] px-7 pt-8 pb-0 sm:px-9 sm:pt-10 lg:col-span-7">
-                <div className="max-w-md">
-                  <h3 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">
-                    Set your own pace
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    Dial any duration from 5 to 180 minutes on a tactile ruler,
-                    or switch to unlimited ∞ count-up for open-ended focus.
-                    Optional breaks are included free; unlock Auto-Repeat with Solem Pro.
-                  </p>
-                </div>
-                <div className="mt-auto flex flex-col items-center gap-6 pt-8">
-                  <img
-                    src="/media/pill-infinity.webp"
-                    width={460}
-                    height={176}
-                    loading="lazy"
-                    decoding="async"
-                    alt="Unlimited open-ended focus pill control"
-                    className="h-auto w-40 rounded-full shadow-sm sm:w-44"
-                  />
-                  <img
-                    src="/media/screen-ruler.webp"
-                    width={720}
-                    height={1350}
-                    loading="lazy"
-                    decoding="async"
-                    alt="Solem tactile duration ruler on iPhone"
-                    className="h-auto w-52 drop-shadow-[0_20px_32px_rgba(0,0,0,0.12)] sm:w-56"
-                  />
+            <h2 className="text-balance text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
+              A closer look at Solem.
+            </h2>
+            <div className="mt-9 grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="flex flex-col overflow-hidden rounded-3xl bg-[#f5f5f7] p-7 sm:p-9 lg:col-span-7">
+                <h3 className="text-2xl font-semibold tracking-[-0.02em]">
+                  Set a time limit. Or don’t.
+                </h3>
+                <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+                  Slide the ruler to choose 5 to 180 minutes. For an open-ended
+                  session, slide to ∞ and stop when you’re done.
+                </p>
+                <div className="my-auto flex items-center justify-center gap-[8%] pt-9">
+                  <AppScreen name="duration" alt="Solem’s duration ruler set to 25 minutes" className="w-[44%] max-w-[190px]" />
+                  <AppScreen name="unlimited" alt="Open-ended timer with the Aurora Silk theme" className="w-[44%] max-w-[190px]" />
                 </div>
               </div>
 
-              {/* Tile 2: Live Activities (single pure black surface, no nested inner boxes) */}
               <div className="dark flex flex-col overflow-hidden rounded-3xl bg-black px-7 py-8 text-white sm:px-9 sm:py-10 lg:col-span-5">
                 <div>
                   <h3 className="text-2xl font-semibold tracking-[-0.02em] text-white">
-                    Your timer, at a glance
+                    Your timer at a glance.
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-zinc-400">
                     Live Activities carry your countdown to the Lock Screen and
@@ -302,99 +271,38 @@ export function HomePage() {
                 </div>
               </div>
 
-              {/* Tile 3: Focus Stats (single borderless #f5f5f7 surface — no nested border boxes) */}
-              <div className="flex flex-col overflow-hidden rounded-3xl bg-[#f5f5f7] px-7 py-8 sm:px-9 sm:py-10 lg:col-span-5">
-                <div>
-                  <h3 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">
-                    See your focus add up
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    With Solem Pro, explore Day, Week, Month, and Year charts,
-                    time by tag, period comparisons, and peak hours.
-                  </p>
-                </div>
-                <div className="mt-auto pt-8">
-                  <img
-                    src="/media/stats-week.webp"
-                    width={886}
-                    height={850}
-                    loading="lazy"
-                    decoding="async"
-                    alt="Solem weekly focus statistics breakdown"
-                    className="h-auto w-full rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.06)]"
-                  />
-                </div>
+              <div className="flex flex-col overflow-hidden rounded-3xl bg-[#f5f5f7] p-7 sm:p-9 lg:col-span-5">
+                <h3 className="text-2xl font-semibold tracking-[-0.02em]">
+                  See where your time goes.
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  Compare weeks, see time by tag, and find your most focused
+                  hours with Solem Pro.
+                </p>
+                <AppScreen
+                  name="weekly-stats"
+                  alt="Solem Pro weekly chart with sample time split between Work, Study, and Reading"
+                  className="mx-auto mt-9 w-[68%] max-w-[218px]"
+                />
               </div>
 
-              {/* Tile 4: Share + Sculpted Medals (single borderless #f5f5f7 surface) */}
-              <div className="flex flex-col overflow-hidden rounded-3xl bg-[#f5f5f7] px-7 pt-8 pb-0 sm:px-9 sm:pt-10 lg:col-span-7">
-                <div className="max-w-md">
-                  <h3 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">
-                    Share your wins in full color
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    Create focus cards rendered directly on your device using
-                    your active theme, and collect sculpted medals as your focus
-                    habit grows.
-                  </p>
-                </div>
-                <div className="mt-auto flex items-end justify-center gap-4 pt-8 sm:gap-8">
-                  <div className="mb-10 hidden flex-col gap-5 sm:flex">
-                    <img
-                      src="/media/awards/sessions-10.webp"
-                      width={160}
-                      height={160}
-                      loading="lazy"
-                      decoding="async"
-                      alt="10 sessions medal"
-                      className="size-20 object-contain drop-shadow-md"
-                    />
-                    <img
-                      src="/media/awards/streak-7.webp"
-                      width={160}
-                      height={160}
-                      loading="lazy"
-                      decoding="async"
-                      alt="7-day streak medal"
-                      className="size-20 object-contain drop-shadow-md"
-                    />
-                  </div>
-                  <img
-                    src="/media/screen-share.webp"
-                    width={720}
-                    height={1350}
-                    loading="lazy"
-                    decoding="async"
-                    alt="Solem shareable focus summary card on iPhone"
-                    className="h-auto w-48 drop-shadow-[0_20px_32px_rgba(0,0,0,0.14)] sm:w-52"
-                  />
-                  <div className="mb-10 hidden flex-col gap-5 sm:flex">
-                    <img
-                      src="/media/awards/sessions-100.webp"
-                      width={160}
-                      height={160}
-                      loading="lazy"
-                      decoding="async"
-                      alt="100 sessions medal"
-                      className="size-20 object-contain drop-shadow-md"
-                    />
-                    <img
-                      src="/media/awards/hours-25.webp"
-                      width={160}
-                      height={160}
-                      loading="lazy"
-                      decoding="async"
-                      alt="25 hours of focus medal"
-                      className="size-20 object-contain drop-shadow-md"
-                    />
-                  </div>
+              <div className="flex flex-col overflow-hidden rounded-3xl bg-[#eef3ef] p-7 sm:p-9 lg:col-span-7">
+                <h3 className="text-2xl font-semibold tracking-[-0.02em]">
+                  Piano, rain, or your playlist.
+                </h3>
+                <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+                  Choose from 15 built-in soundscapes or play a playlist
+                  from your Apple Music library.
+                </p>
+                <div className="my-auto flex items-center justify-center gap-[8%] pt-9">
+                  <AppScreen name="classical" alt="Classical soundscapes with Clair de Lune selected" className="w-[44%] max-w-[210px]" />
+                  <AppScreen name="nature" alt="Nature soundscapes including light rain, ocean waves, and forest wind" className="w-[44%] max-w-[210px]" />
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Pure-Black Film + 32 Real Metal Shaders Band */}
         <section className="dark bg-black py-24 text-white sm:py-28">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             {/* Chroma Film */}
@@ -407,8 +315,7 @@ export function HomePage() {
                   Watch light move in real time.
                 </h2>
                 <p className="mt-3 text-base leading-relaxed text-zinc-400">
-                  Every theme in Solem is a live GPU shader written in Metal—not
-                  a looped video—so motion stays fluid and crisp at 60 fps.
+                  See how light, color, and texture shift as the timer runs.
                 </p>
               </div>
 
@@ -453,7 +360,6 @@ export function HomePage() {
 
             <Separator className="my-20 bg-white/10" />
 
-            {/* 32 Real Metal Shaders Gallery */}
             <div id="themes" className="scroll-mt-20">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                 <div className="max-w-2xl">
@@ -464,13 +370,12 @@ export function HomePage() {
                     Every mood, rendered live.
                   </h2>
                   <p className="mt-3 text-base leading-relaxed text-zinc-400">
-                    Each theme is rendered live on your device with Metal.
-                    Nocturne Grain and Curl Ink are free forever; unlock all 14
-                    with Solem Pro.
+                    Swipe on the timer to switch themes. Nocturne Grain and Curl
+                    Ink are free. Solem Pro unlocks all 14.
                   </p>
                 </div>
                 <p className="shrink-0 text-sm tabular-nums text-zinc-400">
-                  {showAllThemes ? "Showing all themes" : "Showing 12 previews"}
+                  Showing {visibleThemes.length} of {FEATURED_THEMES.length + EXTRA_THEMES.length} themes
                 </p>
               </div>
 
@@ -505,7 +410,6 @@ export function HomePage() {
           </div>
         </section>
 
-        {/* Achievements Showcase — Single unified visual */}
         <section
           id="achievements"
           className="scroll-mt-14 bg-white py-20 sm:py-28"
@@ -519,21 +423,25 @@ export function HomePage() {
                 Collect focus badges.
               </h2>
               <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-                Earn sculpted glass blooms, brushed-metal hour plaques, streak
-                hexagons, and seasonal editions as your habit grows—all free,
-                and you can turn every award in 3D.
+                Earn your first badge after one session. Keep going to collect
+                badges for hours of focus and daily streaks, then share your favorites.
               </p>
             </div>
 
-            <div className="mt-12 overflow-hidden rounded-3xl bg-[#f5f5f7] px-4 py-8 sm:px-10 sm:py-12">
+            <div className="mt-10 flex flex-col items-center justify-center gap-10 overflow-hidden rounded-3xl bg-black px-6 py-10 sm:flex-row sm:px-10 md:gap-14">
+              <AppScreen
+                name="first-session"
+                alt="The golden badge earned for completing your first focus session"
+                className="w-[64%] max-w-[225px] sm:w-[27%]"
+              />
               <img
                 src="/media/awards-collection.webp"
                 width={2160}
                 height={1140}
                 loading="lazy"
                 decoding="async"
-                alt="Solem focus badges collection featuring four sculpted glass session blooms, four brushed metal focus hour plaques, four metallic streak hexagons, and the limited-edition Christmas 2026 shield"
-                className="mx-auto h-auto w-full max-w-5xl"
+                alt="The Solem collection of session, focus time, streak, and seasonal badges"
+                className="h-auto w-full sm:w-[61%]"
               />
             </div>
           </div>
@@ -646,7 +554,7 @@ export function HomePage() {
                 </CardContent>
                 <CardFooter>
                   <Button variant="outline" className="w-full" asChild>
-                    <a href="#film">Preview Solem</a>
+                    <a href={APP_STORE_URL}>Download for free</a>
                   </Button>
                 </CardFooter>
               </Card>
@@ -716,16 +624,15 @@ export function HomePage() {
                     className="w-full bg-white text-black hover:bg-zinc-200"
                     asChild
                   >
-                    <a href="/support/#billing">Billing &amp; trial details</a>
+                    <a href={APP_STORE_URL}>Get Solem on the App Store</a>
                   </Button>
                 </CardFooter>
               </Card>
             </div>
 
             <p className="mx-auto mt-6 max-w-2xl text-center text-xs leading-relaxed text-muted-foreground">
-              Purchases are billed through the App Store. Your tags and focus
-              history remain safely on your device and in iCloud Drive even if
-              Solem Pro expires.
+              Upgrade to Pro in the app. Prices shown are in US dollars and may vary by region.{" "}
+              <a className="underline underline-offset-2" href="/support/#billing">Billing &amp; trial details</a>
             </p>
           </div>
         </section>
@@ -779,43 +686,28 @@ export function HomePage() {
           </div>
         </section>
 
-        {/* Closing CTA — Open borderless surface */}
         <section className="bg-white pb-20 sm:pb-28">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col items-center rounded-3xl bg-[#f5f5f7] px-6 py-16 text-center sm:px-12 sm:py-20">
+            <div className="flex flex-col items-center rounded-3xl bg-[#f5f5f7] px-6 py-16 text-center sm:py-20">
               <img
                 src="/media/home-icon.webp"
-                width={48}
-                height={48}
+                width={64}
+                height={64}
                 alt=""
-                className="size-12 rounded-xl ring-1 ring-black/10"
+                className="size-16 rounded-2xl ring-1 ring-black/10"
               />
-              <h2 className="mt-5 text-balance text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
-                Quiet software for deep work.
+              <h2 className="mt-5 text-balance text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
+                Start your first session.
               </h2>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-                Solem is in development for iPhone and iPad. Watch the Chroma
-                film or email Aspectly Labs with feedback and questions.
+              <p className="mt-3 text-muted-foreground">
+                Free for iPhone and iPad. No account required.
               </p>
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                <Button size="lg" asChild>
-                  <a href="#film">
-                    <Play className="size-4 fill-current" />
-                    Watch film
-                  </a>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="bg-white"
-                  asChild
-                >
-                  <a href="mailto:support@getsolem.com">
-                    <Mail className="size-4" />
-                    support@getsolem.com
-                  </a>
-                </Button>
-              </div>
+              <Button size="lg" className="mt-6 rounded-full" asChild>
+                <a href={APP_STORE_URL}>
+                  Download Solem
+                  <ArrowUpRight />
+                </a>
+              </Button>
             </div>
           </div>
         </section>
