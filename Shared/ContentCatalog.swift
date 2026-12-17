@@ -176,6 +176,49 @@ struct CatalogAsset: Decodable, Sendable {
     var filename: String { "\(sha256).\(`extension`)" }
 }
 
+struct CatalogReviewPrompt: Decodable, Equatable, Sendable {
+    let enabled: Bool
+    let minCompletedSessions: Int
+    let minDaysSinceInstall: Int
+    let cooldownDays: Int
+    let oncePerAppVersion: Bool
+
+    static let defaults = CatalogReviewPrompt(
+        enabled: true,
+        minCompletedSessions: 3,
+        minDaysSinceInstall: 0,
+        cooldownDays: 90,
+        oncePerAppVersion: true
+    )
+}
+
+struct CatalogPromoOffer: Decodable, Equatable, Sendable {
+    enum UseMetric: String, Decodable, Equatable, Sendable {
+        case completedSessions
+        case appOpens
+        case either
+    }
+
+    enum TriggerMoment: String, Decodable, Equatable, Hashable, Sendable {
+        case afterSession
+        case onForeground
+    }
+
+    let enabled: Bool
+    let campaignID: String
+    let offeringID: String
+    let useMetric: UseMetric
+    let minUses: Int
+    let maxUses: Int?
+    let probability: Double
+    let cooldownHours: Int
+    let maxDisplays: Int
+    let triggerMoments: [TriggerMoment]
+    let badgeText: String?
+    let headline: String?
+    let subheadline: String?
+}
+
 // Both the app and widget read a single published snapshot. Only the main app writes it.
 struct ContentCatalog: Decodable, Sendable {
     let schema: Int
@@ -184,9 +227,11 @@ struct ContentCatalog: Decodable, Sendable {
     let badges: [CatalogBadge]
     let assets: [String: CatalogAsset]
     private let features: [String: CatalogAccess]
+    let reviewPrompt: CatalogReviewPrompt?
+    let promoOffer: CatalogPromoOffer?
 
     private enum CodingKeys: String, CodingKey {
-        case schema, revision, themes, badges, assets, features
+        case schema, revision, themes, badges, assets, features, reviewPrompt, promoOffer
     }
 
     init(from decoder: Decoder) throws {
@@ -197,6 +242,12 @@ struct ContentCatalog: Decodable, Sendable {
         badges = try values.decode([CatalogBadge].self, forKey: .badges)
         assets = try values.decode([String: CatalogAsset].self, forKey: .assets)
         features = values.contains(.features) ? try values.decode([String: CatalogAccess].self, forKey: .features) : [:]
+        reviewPrompt = try values.decodeIfPresent(CatalogReviewPrompt.self, forKey: .reviewPrompt)
+        promoOffer = try values.decodeIfPresent(CatalogPromoOffer.self, forKey: .promoOffer)
+    }
+
+    static func effectiveReviewPrompt(in catalog: Self?) -> CatalogReviewPrompt {
+        catalog?.reviewPrompt ?? .defaults
     }
 
     static func requiresPro(_ feature: CatalogFeature, in catalog: Self?) -> Bool {
@@ -238,7 +289,7 @@ struct ContentCatalog: Decodable, Sendable {
     }
 
     enum Invalid: Error {
-        case catalog, theme, badge, asset
+        case catalog, theme, badge, asset, reviewPrompt, promoOffer
     }
 
     static func parse(_ data: Data, previous: Self? = nil) throws -> Self {
@@ -295,6 +346,32 @@ struct ContentCatalog: Decodable, Sendable {
             isKey(key) && isDigest(asset.sha256) && ["png", "jpg", "webp"].contains(asset.extension)
                 && (1...4 * 1024 * 1024).contains(asset.bytes)
         }), assets.values.reduce(0, { $0 + $1.bytes }) <= 40 * 1024 * 1024 else { throw Invalid.asset }
+
+        if let review = catalog.reviewPrompt {
+            guard (1...1000).contains(review.minCompletedSessions),
+                  (0...365).contains(review.minDaysSinceInstall),
+                  (1...3650).contains(review.cooldownDays) else {
+                throw Invalid.reviewPrompt
+            }
+        }
+
+        if let promo = catalog.promoOffer {
+            guard isKey(promo.campaignID),
+                  isKey(promo.offeringID),
+                  (1...1000).contains(promo.minUses),
+                  promo.maxUses.map({ $0 >= promo.minUses && $0 <= 10_000 }) ?? true,
+                  promo.probability.isFinite, (0.0...1.0).contains(promo.probability),
+                  (0...8760).contains(promo.cooldownHours),
+                  (1...20).contains(promo.maxDisplays),
+                  !promo.triggerMoments.isEmpty,
+                  Set(promo.triggerMoments).count == promo.triggerMoments.count,
+                  promo.badgeText.map({ validText($0, maxLength: 40) }) ?? true,
+                  promo.headline.map({ validText($0, maxLength: 120) }) ?? true,
+                  promo.subheadline.map({ validText($0, maxLength: 240) }) ?? true else {
+                throw Invalid.promoOffer
+            }
+        }
+
         return catalog
     }
 
@@ -312,9 +389,9 @@ struct ContentCatalog: Decodable, Sendable {
               CGImageSourceCreateImageAtIndex(source, 0, nil) != nil else { throw Invalid.asset }
     }
 
-    private static func validText(_ text: String?) -> Bool {
+    private static func validText(_ text: String?, maxLength: Int = 500) -> Bool {
         guard let text else { return false }
-        return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && text.count <= 500
+        return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && text.count <= maxLength
     }
 
     private static func isKey(_ value: String) -> Bool {

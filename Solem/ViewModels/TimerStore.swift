@@ -18,6 +18,7 @@ final class TimerStore: ObservableObject {
     @Published private var projects: [FocusTag] = []
     @Published private(set) var repeats = false
     @Published private var hasProAccess: Bool
+    @Published private(set) var catalogRevision: String? = ContentCatalog.current?.revision
 
     @Published var settings: FocusSettings {
         didSet {
@@ -266,6 +267,7 @@ final class TimerStore: ObservableObject {
 
     @MainActor func useCatalog(_ catalog: ContentCatalog) {
         ContentCatalog.activate(catalog)
+        catalogRevision = catalog.revision
         awards = FocusAwards(history: history, total: completedFocusSessions)
         surfaces.publish(display)
     }

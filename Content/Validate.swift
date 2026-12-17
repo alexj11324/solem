@@ -48,6 +48,15 @@ struct Validate {
             }
             print("Free themes: \(freeThemes.joined(separator: ", "))")
             print("Feature access: \(featureAccess.joined(separator: ", "))")
+            let review = ContentCatalog.effectiveReviewPrompt(in: catalog)
+            print("Review prompt: enabled=\(review.enabled), minSessions=\(review.minCompletedSessions), cooldownDays=\(review.cooldownDays), oncePerVersion=\(review.oncePerAppVersion)")
+            if let promo = catalog.promoOffer {
+                let range = promo.maxUses.map { "\(promo.minUses)...\($0)" } ?? "\(promo.minUses)+"
+                let moments = promo.triggerMoments.map(\.rawValue).joined(separator: ",")
+                print("Promo offer: enabled=\(promo.enabled), campaign=\(promo.campaignID), offering=\(promo.offeringID), metric=\(promo.useMetric.rawValue), uses=\(range), probability=\(promo.probability), cooldownHours=\(promo.cooldownHours), maxDisplays=\(promo.maxDisplays), moments=\(moments)")
+            } else {
+                print("Promo offer: disabled (omitted)")
+            }
         } catch {
             fputs("Catalog validation failed: \(error)\n", stderr)
             exit(1)

@@ -2,7 +2,8 @@ import RevenueCat
 import StoreKit
 import SwiftUI
 
-private let proGold = Color(red: 1, green: 0.78, blue: 0.35)
+let solemProGold = Color(red: 1, green: 0.78, blue: 0.35)
+private let proGold = solemProGold
 
 struct PricingView: View {
     private enum SectionID { case plans, message }
@@ -47,7 +48,7 @@ struct PricingView: View {
                                     .frame(maxWidth: .infinity, minHeight: max(228, proxy.size.height - 112))
                             } else if pro.customer == nil {
                                 unavailable("Couldn’t check your Solem Pro status.")
-                            } else if let checkout {
+                            } else if checkout != nil {
                                 let pages = previewPages(in: catalog)
                                 if !pages.isEmpty {
                                     ProFeaturePreview(pages: pages, isCovered: pro.isTransacting || showingPlans,
@@ -191,6 +192,7 @@ struct PricingView: View {
                                 .opacity(isTrialSelected ? 1 : 0.38)
                                 .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isTrialSelected)
                                 .allowsHitTesting(isTrialSelected)
+                                .accessibilityHidden(!isTrialSelected)
                                 .overlay {
                                     if !isTrialSelected {
                                         Button {
@@ -526,39 +528,11 @@ struct PricingView: View {
     }
 
     private func billingPeriod(for package: Package) -> String? {
-        guard let period = package.storeProduct.subscriptionPeriod else { return nil }
-        if period.value == 1 {
-            switch period.unit {
-            case .day: return String(localized: "per day")
-            case .week: return String(localized: "per week")
-            case .month: return String(localized: "per month")
-            case .year: return String(localized: "per year")
-            @unknown default: return nil
-            }
-        }
-        guard let duration = formattedDuration(period) else { return nil }
-        return String(localized: "per \(duration)")
+        ProStore.billingPeriod(for: package.storeProduct.subscriptionPeriod, locale: locale)
     }
 
     private func formattedDuration(_ period: RevenueCat.SubscriptionPeriod, count: Int = 1) -> String? {
-        let value = period.value * count
-        guard value > 0 else { return nil }
-        let components: DateComponents
-        let units: NSCalendar.Unit
-        switch period.unit {
-        case .day: (components, units) = (DateComponents(day: value), .day)
-        case .week: (components, units) = (DateComponents(day: 7 * value), .day)
-        case .month: (components, units) = (DateComponents(month: value), .month)
-        case .year: (components, units) = (DateComponents(year: value), .year)
-        @unknown default: return nil
-        }
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.locale = locale
-        let formatter = DateComponentsFormatter()
-        formatter.calendar = calendar
-        formatter.allowedUnits = units
-        formatter.unitsStyle = .full
-        return formatter.string(from: components)
+        ProStore.formattedDuration(period, count: count, locale: locale)
     }
 
     private func purchaseButton(_ package: Package, includesTrial: Bool) -> some View {

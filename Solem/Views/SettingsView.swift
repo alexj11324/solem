@@ -171,6 +171,11 @@ struct SettingsView: View {
                         )
                     }
                     resourceLink(
+                        "Rate Solem",
+                        detail: "Enjoying Solem? Leave a quick rating on the App Store.",
+                        url: ReviewPromptManager.appStoreReviewURL.absoluteString
+                    )
+                    resourceLink(
                         "Support",
                         detail: "Questions, feedback, or bug reports—we read every message.",
                         url: "https://getsolem.com/support/"
