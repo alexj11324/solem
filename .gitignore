@@ -4,3 +4,6 @@ validation/
 Purchases.local.xcconfig
 .wrangler/
 SoundPreviews/
+
+.asc/
+__pycache__/

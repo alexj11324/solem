@@ -1,9 +1,10 @@
-import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
 type PageKey = "home" | "support" | "privacy";
+
+export const APP_STORE_URL = "https://apps.apple.com/app/id6846309214";
 
 export function SiteHeader({ current }: { current: PageKey }) {
   const prefix = current === "home" ? "" : "/";
@@ -66,11 +67,8 @@ export function SiteHeader({ current }: { current: PageKey }) {
             ))}
           </nav>
 
-          <Button size="sm" asChild>
-            <a href={`${prefix}#film`}>
-              <Play className="size-3.5 fill-current" />
-              Watch film
-            </a>
+          <Button size="sm" className="h-10 rounded-full px-4" asChild>
+            <a href={APP_STORE_URL} aria-label="Download Solem on the App Store">Download</a>
           </Button>
         </div>
       </header>
@@ -101,14 +99,19 @@ export function SiteFooter({ current }: { current: PageKey }) {
               <span>Solem</span>
             </a>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              A native focus timer for iPhone and iPad, crafted with SwiftUI and
-              Metal.
+              A focus timer for iPhone and iPad.
             </p>
           </div>
 
           <div className="flex flex-wrap gap-12 sm:gap-20">
             <nav className="flex flex-col gap-2.5" aria-label="Product links">
               <p className="text-xs font-semibold text-foreground">Product</p>
+              <a
+                href={APP_STORE_URL}
+                className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              >
+                Download on the App Store
+              </a>
               <a
                 href={`${prefix}#features`}
                 className="text-sm text-muted-foreground transition-colors hover:text-foreground"
@@ -173,9 +176,9 @@ export function SiteFooter({ current }: { current: PageKey }) {
 
         <Separator className="my-8" />
 
-        <div className="flex flex-col items-start justify-between gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2 text-xs text-muted-foreground lg:flex-row lg:justify-between">
           <p>© 2026 Aspectly Labs. All rights reserved.</p>
-          <p>In development for iPhone &amp; iPad</p>
+          <p>Apple, the Apple logo, iPhone, iPad, and Apple Music are trademarks of Apple Inc. App Store is a service mark of Apple Inc.</p>
         </div>
       </div>
     </footer>
