@@ -358,7 +358,8 @@ struct FocusReport {
     init(history: FocusHistory, period: FocusPeriod, date: Date, calendar: Calendar = .current,
          tags: [FocusTag]? = nil) {
         let knownTagIDs = tags.map { Set($0.map(\.id)) }
-        let interval = calendar.dateInterval(of: period.component, for: date)!
+        let interval = calendar.dateInterval(of: period.component, for: date)
+            ?? DateInterval(start: calendar.startOfDay(for: date), duration: 86_400)
         var summary = FocusBucket(interval: interval)
         for session in history.sessions { summary.add(session, knownTagIDs: knownTagIDs) }
         total = summary

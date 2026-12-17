@@ -3,13 +3,13 @@ import SwiftUI
 
 struct FocusSoundSheet: View {
     private enum FilterTab: String, CaseIterable, Identifiable {
-        case piano = "Piano & Music"
+        case piano = "Classical"
         case nature = "Nature"
         case appleMusic = "Apple Music"
         var id: String { rawValue }
         var title: LocalizedStringKey {
             switch self {
-            case .piano: return "Piano & Music"
+            case .piano: return "Classical"
             case .nature: return "Nature"
             case .appleMusic: return "Apple Music"
             }
@@ -209,8 +209,8 @@ struct FocusSoundSheet: View {
                 Text(isDenied ? "Apple Music Access Is Off" : "Connect Apple Music")
                     .font(.headline)
                 Text(isDenied
-                     ? "Allow Media & Apple Music access in Settings to play Focus playlists during sessions."
-                     : "Play Curated for Focus playlists or import from your Apple Music Library during focus.")
+                     ? "Allow Media & Apple Music access in Settings to play focus playlists during sessions."
+                     : "Play curated focus playlists or music from your Apple Music library while you focus.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -258,10 +258,10 @@ struct FocusSoundSheet: View {
             .padding(.vertical, 40)
         } else if appleMusic.curatedPlaylists.isEmpty && appleMusic.libraryPlaylists.isEmpty {
             VStack(spacing: 8) {
-                Text(appleMusic.canPlayCatalogContent ? "No playlists available" : "Apple Music subscription required")
+                Text(appleMusic.canPlayCatalogContent ? "No Playlists Available" : "Apple Music Subscription Required")
                     .font(.headline)
                 Text(appleMusic.canPlayCatalogContent
-                     ? "Add any playlist in Apple Music to your Library and it will appear here."
+                     ? "Playlists you add to your Apple Music library will appear here."
                      : "Built-in piano and nature sounds work offline without an Apple Music subscription.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -487,93 +487,33 @@ private extension FocusSoundscape {
     }
 }
 
-/// Official-style Apple Music app icon badge (coral-pink gradient squircle + white beamed double eighth-note).
+/// Clean Apple Music symbol badge using standard SF Symbol (no custom app-icon imitation).
 struct AppleMusicIcon: View {
     var size: CGFloat = 24
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(red: 0.984, green: 0.361, blue: 0.455), // #FB5C74
-                            Color(red: 0.980, green: 0.137, blue: 0.231), // #FA233B
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-
-            AppleMusicGlyph()
-                .fill(.white)
-                .padding(size * 0.19)
+            RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
+                .fill(Color.pink.opacity(0.16))
+            Image(systemName: "music.note")
+                .font(.system(size: size * 0.5, weight: .semibold))
+                .foregroundStyle(.pink)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 }
 
-/// Official-style Apple Health app icon badge (white squircle + signature top-right coral heart).
+/// Official Apple Health artwork asset (unmodified per HealthKit HIG).
 struct AppleHealthIcon: View {
     var size: CGFloat = 24
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
-                .fill(.white)
-
-            Image(systemName: "heart.fill")
-                .font(.system(size: size * 0.46, weight: .bold))
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [
-                            Color(red: 1.0, green: 0.34, blue: 0.45),
-                            Color(red: 0.96, green: 0.15, blue: 0.31),
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .padding(.top, size * 0.15)
-                .padding(.trailing, size * 0.15)
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.75)
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-    }
-}
-
-private struct AppleMusicGlyph: Shape {
-    func path(in rect: CGRect) -> Path {
-        let w = rect.width
-        let h = rect.height
-        let x0 = rect.minX
-        let y0 = rect.minY
-
-        func pt(_ nx: CGFloat, _ ny: CGFloat) -> CGPoint {
-            CGPoint(x: x0 + nx * w, y: y0 + ny * h)
-        }
-
-        var path = Path()
-        let leftStemX: CGFloat = 0.34
-        let rightStemX: CGFloat = 0.86
-        let stemWidth: CGFloat = 0.11
-
-        path.move(to: pt(leftStemX, 0.17))
-        path.addLine(to: pt(rightStemX + stemWidth, 0.04))
-        path.addLine(to: pt(rightStemX + stemWidth, 0.22))
-        path.addLine(to: pt(leftStemX, 0.35))
-        path.closeSubpath()
-
-        path.addRect(CGRect(x: x0 + leftStemX * w, y: y0 + 0.17 * h, width: stemWidth * w, height: 0.65 * h))
-        path.addRect(CGRect(x: x0 + rightStemX * w, y: y0 + 0.04 * h, width: stemWidth * w, height: 0.66 * h))
-        path.addEllipse(in: CGRect(x: x0 + 0.11 * w, y: y0 + 0.71 * h, width: 0.34 * w, height: 0.24 * h))
-        path.addEllipse(in: CGRect(x: x0 + 0.63 * w, y: y0 + 0.59 * h, width: 0.34 * w, height: 0.24 * h))
-
-        return path
+        Image("AppleHealth")
+            .renderingMode(.original)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }

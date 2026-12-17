@@ -161,7 +161,7 @@ final class AppleMusicService: ObservableObject {
                 }
             } catch {
                 guard !Task.isCancelled, selectedPlaylistID == playlist.id else { return }
-                errorMessage = String(localized: "Unable to play \"\(playlist.name)\".")
+                errorMessage = String(localized: "Couldn’t play “\(playlist.name)”.")
             }
         }
     }

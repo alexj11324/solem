@@ -64,6 +64,17 @@ final class ProStore: ObservableObject {
         }
     }
 
+    func syncRedeemedOffer() async {
+        guard let purchases else { return }
+        do {
+            let info = try await purchases.syncPurchases()
+            await update(info, requestPermission: true)
+        } catch {
+            logger.error("Offer code sync failed (code \((error as NSError).code))")
+            await refresh()
+        }
+    }
+
     private func update(_ info: CustomerInfo, requestPermission: Bool = false) async {
         // A foreground refresh can return after a newer purchase or restore.
         if info.requestDate >= (customer?.requestDate ?? .distantPast) { customer = info }
@@ -128,7 +139,7 @@ final class ProStore: ObservableObject {
             guard !result.userCancelled else { return }
             await update(result.customerInfo, requestPermission: true)
             if !isPro {
-                message = String(localized: "Your purchase is processing. Try Restore Purchases if Pro doesn’t appear.")
+                message = String(localized: "Your purchase is processing. Tap Restore if Pro doesn’t unlock shortly.")
             }
         } catch ErrorCode.purchaseCancelledError {
             return
@@ -160,7 +171,8 @@ extension ContentCatalog {
     }
 
     static func hasProContent(in catalog: Self?) -> Bool {
-        [CatalogFeature.advancedStats, .projectInsights].contains { requiresPro($0, in: catalog) } ||
+        [CatalogFeature.focusStats, .advancedStats, .intervals, .projectInsights, .cloudSync, .appleHealth]
+            .contains { requiresPro($0, in: catalog) } ||
             !proThemes(in: catalog).isEmpty
     }
 }

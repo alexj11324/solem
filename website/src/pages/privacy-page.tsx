@@ -105,8 +105,8 @@ export function PrivacyPage() {
                   </p>
                   <p>
                     When iCloud Drive is available, Solem syncs completed focus
-                    records, tags and preferences through your private iCloud
-                    storage. The running timer stays on this device. Manage
+                    records, tags, and preferences through your private iCloud
+                    storage. The running timer stays on your device. Manage
                     iCloud Drive and its stored data in Apple Account settings.
                   </p>
                   <p>
@@ -114,7 +114,7 @@ export function PrivacyPage() {
                     grant permission, Solem saves new local focus time as
                     Mindful Minutes, excluding breaks and pauses. Solem does not
                     read health data. Pending writes and the Health setting stay
-                    on this device, separate from the iCloud Drive library. Turn
+                    on your device, separate from the iCloud Drive library. Turn
                     off future writes in Solem and manage saved entries and
                     permissions in Health.
                   </p>
@@ -254,7 +254,7 @@ export function PrivacyPage() {
                       </strong>{" "}
                       in iOS or iPadOS to remove local app data. Offloading
                       preserves app data. Manage iCloud copies, Health entries,
-                      backups and shared images separately.
+                      backups, and shared images separately.
                     </li>
                     <li>
                       <strong className="font-medium text-foreground">
@@ -265,7 +265,7 @@ export function PrivacyPage() {
                       deletion of identifiable RevenueCat records, email us. We
                       may ask for enough information to locate and verify the
                       record. You can manage subscriptions and request access to
-                      Apple account data through Apple.
+                      Apple Account data through Apple.
                     </li>
                     <li>
                       <strong className="font-medium text-foreground">

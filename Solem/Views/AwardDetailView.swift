@@ -42,7 +42,7 @@ struct AwardDetailView: View {
                 }
                 if session != nil {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Share badge", systemImage: "square.and.arrow.up") {
+                        Button("Share award", systemImage: "square.and.arrow.up") {
                             store.tapFeedback()
                             sharing = true
                         }
@@ -107,7 +107,7 @@ struct AwardDetailView: View {
             let date = badge.limitedDateLabel(.long) ?? ""
             return earned
                 ? String(localized: "You earned this award by completing a focus session on \(date).")
-                : String(localized: "Finish one focus session on \(date) to earn this limited edition award.")
+                : String(localized: "Complete a focus session on \(date) to earn this limited-edition award.")
         }
     }
 }

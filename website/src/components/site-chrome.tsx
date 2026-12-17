@@ -10,7 +10,7 @@ export function SiteHeader({ current }: { current: PageKey }) {
   const navItems: Array<{ label: string; href: string; active?: boolean }> = [
     { label: "Features", href: `${prefix}#features` },
     { label: "Themes", href: `${prefix}#themes` },
-    { label: "Awards", href: `${prefix}#achievements` },
+    { label: "Achievements", href: `${prefix}#achievements` },
     { label: "Pricing", href: `${prefix}#pricing` },
     { label: "Support", href: "/support/", active: current === "support" },
     { label: "Privacy", href: "/privacy/", active: current === "privacy" },

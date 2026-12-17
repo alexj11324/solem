@@ -5,8 +5,8 @@ export interface ThemeItem {
 }
 
 export const FEATURED_THEMES: ThemeItem[] = [
-  { id: "simplexNoise", title: "Simplex Noise", tier: "Free" },
-  { id: "dusk", title: "Dusk", tier: "Free" },
+  { id: "nocturneGrain", title: "Nocturne Grain", tier: "Free" },
+  { id: "curlInk", title: "Curl Ink", tier: "Free" },
   { id: "amberSun", title: "Amber Sun", tier: "Pro" },
   { id: "flutedGlass", title: "Fluted Glass", tier: "Pro" },
   { id: "paperTexture", title: "Paper Texture", tier: "Pro" },
@@ -52,7 +52,7 @@ export const PRO_PLANS: Record<
     price: "$17.99",
     cadence: "per year",
     badge: "Free trial eligible",
-    desc: "Unlock all 14 curated themes, custom tags, and peak focus hours. Also available monthly ($2.99) or lifetime ($19.99).",
+    desc: "Unlock all 14 curated themes, focus stats, custom tags, Auto-Repeat, iCloud Sync, and Apple Health.",
     perk: "48-hour on-device reminder before trial renewal",
   },
   monthly: {
@@ -66,8 +66,8 @@ export const PRO_PLANS: Record<
     price: "$19.99",
     cadence: "one-time",
     badge: "No subscription",
-    desc: "Pay once and keep every Solem Pro feature and shader theme—no renewing subscription required.",
-    perk: "Pay once — restore anytime with your Apple Account",
+    desc: "Pay once and keep every Solem Pro feature and theme—no renewing subscription required.",
+    perk: "Pay once—restore anytime with your Apple Account",
   },
 };
 
@@ -82,19 +82,19 @@ export const FAQ_ITEMS = [
     id: "q2",
     question: "How does iCloud Drive sync work?",
     answer:
-      "When iCloud Drive is enabled on your Apple Account, Solem automatically syncs your completed focus records, tags, and preferences across your iPhone and iPad using your private iCloud storage. An active running timer stays on the device where you started it.",
+      "With Solem Pro and iCloud Drive enabled on your Apple Account, Solem automatically syncs your completed focus records, tags, and preferences across your iPhone and iPad using your private iCloud storage. An active running timer stays on the device where you started it.",
   },
   {
     id: "q3",
     question: "How does Apple Health integration work?",
     answer:
-      "If you turn on Apple Health in Sync settings and grant permission, Solem writes new focus time as Mindful Minutes, excluding breaks and pauses. Solem never reads your health data.",
+      "With Solem Pro, if you turn on Apple Health in Sync & Health settings and grant permission, Solem saves completed focus sessions as Mindful Minutes, excluding breaks and pauses. Solem never reads your health data.",
   },
   {
     id: "q4",
     question: "What happens to my tags and history if Solem Pro expires?",
     answer:
-      "Your tags and entire session history stay safely on your device and in your iCloud Drive. Daily, weekly, monthly, and yearly stats, Work/Study/Reading tags, and weekly comparisons remain free anytime.",
+      "Your tags and full session history stay safely on your device. You can keep using the focus timer, all 15 built-in soundscapes, Apple Music, the built-in Work, Study, and Reading tags, and Achievements for free. If you resubscribe later, you’ll regain access to focus stats, iCloud Sync, and custom tags.",
   },
   {
     id: "q5",

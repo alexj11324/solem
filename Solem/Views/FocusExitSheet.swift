@@ -181,10 +181,10 @@ struct FocusExitSheet: View {
         let reachedMinimum = store.countUpStart.map {
             date.timeIntervalSince($0) >= Double(minimum * 60)
         } ?? false
-        let title: LocalizedStringKey = reachedMinimum ? "You made it" : "Stay with it"
+        let title: LocalizedStringKey = reachedMinimum ? "You made it." : "Stay with it."
         let message: LocalizedStringKey = reachedMinimum
             ? "You can finish now, or keep going."
-            : "Keep going for \(minimum) minutes in total to make this session count."
+            : "Focus for at least \(minimum) minutes for this session to count."
 
         return VStack(spacing: 0) {
             ThemeOrb(theme: store.effectiveTheme, size: 54)

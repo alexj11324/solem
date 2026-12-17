@@ -41,7 +41,7 @@ struct FocusShareView: View {
                     if let rendered, rendered.input == cardInput, let image = rendered.image {
                         let preview = Image(uiImage: image)
                         ShareLink(item: preview, preview: SharePreview("Solem", image: preview)) {
-                            Label("Share image", systemImage: "square.and.arrow.up")
+                            Label("Share Image", systemImage: "square.and.arrow.up")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
@@ -55,7 +55,7 @@ struct FocusShareView: View {
                 .padding(24)
                 .frame(maxWidth: .infinity)
             }
-            .navigationTitle("Share focus")
+            .navigationTitle("Share Session")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -242,7 +242,7 @@ private struct FocusCard: View {
         if seconds < 60 { return component(seconds, String(localized: "sec")) }
         let minutes = seconds / 60 % 60
         if seconds < 3600 { return component(minutes, String(localized: "min")) }
-        let hours = component(seconds / 3600, String(localized: "h"))
+        let hours = component(seconds / 3600, String(localized: "hr"))
         if minutes == 0 { return hours }
         return hours + AttributedString("   ") + component(minutes, String(localized: "min"))
     }

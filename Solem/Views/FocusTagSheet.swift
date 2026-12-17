@@ -79,7 +79,7 @@ struct FocusTagSheet: View {
                         else { showingPricing = true }
                     } label: {
                         HStack {
-                            Label("New tag", systemImage: "plus")
+                            Label("New Tag", systemImage: "plus")
                             Spacer()
                             if !canUseProjects {
                                 Text("Pro").font(.subheadline.weight(.semibold))
@@ -92,7 +92,7 @@ struct FocusTagSheet: View {
                     .accessibilityIdentifier("newProject")
                     .disabled(!canUseProjects && !pro.isConfigured)
                     if !canUseProjects && !pro.isConfigured {
-                        Text("Solem Pro plans are unavailable in this build.")
+                        Text("Solem Pro isn’t available right now.")
                             .font(.footnote)
                             .foregroundStyle(Color.focusTagDetail)
                     }
@@ -133,7 +133,7 @@ struct FocusTagSheet: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: { project in
-                Text("“\(project.name)” will stay in your history and reports. You can restore it from Archived.")
+                Text("“\(project.name)” will stay in your history and stats. You can restore it from Archived.")
             }
             .alert("Couldn’t save this change", isPresented: $saveFailed) {
                 Button("OK", role: .cancel) {}
@@ -261,12 +261,12 @@ private struct ProjectEditor: View {
                 } else if let error = store.historyError {
                     Text(error).foregroundStyle(.red)
                 } else if !name.isEmpty && validName == nil {
-                    Text("Choose a unique name of 1 to 40 characters. Archived names are reserved.")
+                    Text("Use a unique name (up to 40 characters). Archived tag names can’t be reused.")
                         .foregroundStyle(Color.focusTagDetail)
                 }
             }
         }
-        .navigationTitle(action.project == nil ? "New tag" : "Rename tag")
+        .navigationTitle(action.project == nil ? "New Tag" : "Rename Tag")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

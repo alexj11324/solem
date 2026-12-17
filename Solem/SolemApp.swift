@@ -14,7 +14,10 @@ struct SolemApp: App {
         let pro = ProStore()
         _pro = StateObject(wrappedValue: pro)
         let health = FocusHealth()
-        let store = TimerStore(hasProAccess: pro.isPro) { [weak health] in health?.record($0) }
+        let store = TimerStore(hasProAccess: pro.isPro) { [weak health, weak pro] session in
+            guard pro?.isPro == true || !ContentCatalog.requiresPro(.appleHealth, in: ContentCatalog.current) else { return }
+            health?.record(session)
+        }
         _health = StateObject(wrappedValue: health)
         _store = StateObject(wrappedValue: store)
         _sync = StateObject(wrappedValue: FocusSync(store: store))
@@ -43,11 +46,17 @@ struct SolemApp: App {
                 .task { await pro.observeCustomerInfo() }
                 .onChange(of: pro.isPro, initial: true) {
                     store.updateProAccess(pro.isPro)
+                    if store.canUse(.cloudSync) {
+                        sync.activate()
+                    } else {
+                        sync.deactivate()
+                    }
+                    if store.canUse(.appleHealth) { health.activate() }
                 }
                 .onChange(of: scenePhase, initial: true) {
                     guard scenePhase == .active else { return }
-                    sync.activate()
-                    health.activate()
+                    if store.canUse(.cloudSync) { sync.activate() }
+                    if store.canUse(.appleHealth) { health.activate() }
                     // A short interruption must not cancel an in-flight catalog update.
                     Task {
                         if let catalog = await CatalogSync.shared.refresh() {

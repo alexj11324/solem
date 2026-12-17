@@ -283,7 +283,7 @@ private struct TimerWidgetView: View {
                         .frame(height: 44)
                         .contentShape(Rectangle())
                     }
-                    .accessibilityLabel(minutes == 0 ? "Start unlimited focus" : "Start \(minutes) minutes")
+                    .accessibilityLabel(minutes == 0 ? "Start unlimited focus" : "Start a \(minutes)-minute session")
                 }
             }
         }
