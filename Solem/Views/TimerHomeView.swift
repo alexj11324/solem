@@ -466,7 +466,7 @@ struct TimerHomeView: View {
             if store.repeats != previous { store.selectionFeedback() }
         })
         let button = Button {
-            if !store.repeats && !store.canUse(.intervals) {
+            if !store.canUse(.intervals) {
                 store.tapFeedback()
                 isShowingPricing = true
             } else {
@@ -490,7 +490,7 @@ struct TimerHomeView: View {
             }
         }
         .accessibilityRepresentation {
-            if store.canUse(.intervals) || store.repeats {
+            if store.canUse(.intervals) {
                 Toggle("Auto-Repeat", isOn: repeating)
                     .accessibilityIdentifier("autoRepeat")
                     .accessibilityHint("Auto-Repeat only runs for timed sessions. Your choice is saved for later.")

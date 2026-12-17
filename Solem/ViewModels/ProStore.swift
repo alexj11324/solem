@@ -124,9 +124,7 @@ final class ProStore: ObservableObject {
             let plans = [current?.annual, current?.monthly, current?.lifetime].compactMap { $0 }
             for plan in plans {
                 let id = plan.storeProduct.productIdentifier
-                if plan.packageType == .annual,
-                   let intro = plan.storeProduct.introductoryDiscount,
-                   intro.paymentMode == .freeTrial,
+                if let intro = plan.storeProduct.introductoryDiscount,
                    await isEligibleForIntroOffer(plan, using: purchases) {
                     eligibleIntroOffers[id] = intro
                 } else {

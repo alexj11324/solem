@@ -42,7 +42,7 @@ struct AppleMusicConnectionButton: View {
         .frame(minHeight: 44)
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
-                service.refreshAuthorizationStatus()
+                Task { await service.refreshIfAuthorized() }
             }
         }
     }
@@ -152,6 +152,13 @@ struct ProWelcomeView: View {
                                     Button("Retry Sync") {
                                         store.tapFeedback()
                                         sync.activate()
+                                    }
+                                    .buttonStyle(.bordered)
+                                }
+                                if sync.canResume {
+                                    Button("Sync all local changes to this account") {
+                                        store.tapFeedback()
+                                        sync.resumeAfterAccountChange()
                                     }
                                     .buttonStyle(.bordered)
                                 }
