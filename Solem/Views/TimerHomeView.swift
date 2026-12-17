@@ -17,6 +17,7 @@ struct TimerHomeView: View {
     @State private var activePromoOffer: ProStore.PromoOffering?
     @State private var engagementTask: Task<Void, Never>?
     @State private var handledForegroundToken = 0
+    @AppStorage("solem.proWelcome.completed.v1") private var hasSeenProWelcome = false
     @State private var tagSheet: FocusTagSheet.Target?
     @State private var sharedSession: FocusSession?
     @State private var preferredBadge: FocusBadge?
@@ -257,6 +258,8 @@ struct TimerHomeView: View {
             && !isShowingSettings
             && !isShowingSounds
             && !isShowingPricing
+            && !pro.isPricingVisible
+            && !(pro.isPro && !hasSeenProWelcome)
             && activePromoOffer == nil
             && tagSheet == nil
             && sharedSession == nil
@@ -440,9 +443,7 @@ struct TimerHomeView: View {
                 .accessibilityValue(tag.displayName)
             }
             Spacer(minLength: 0)
-            if store.countUpStart == nil && store.remaining > 0 {
-                repeatButton
-            }
+            repeatButton
             Button(action: openSettings) {
                 Image(systemName: "slider.horizontal.3")
                     .font(.title3.weight(.medium))
@@ -478,7 +479,7 @@ struct TimerHomeView: View {
                 .contentShape(Rectangle())
         }
         return Group {
-            if store.repeats {
+            if store.repeats && store.canUse(.intervals) {
                 button
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.circle)
@@ -489,10 +490,10 @@ struct TimerHomeView: View {
             }
         }
         .accessibilityRepresentation {
-            if store.canUse(.intervals) {
+            if store.canUse(.intervals) || store.repeats {
                 Toggle("Auto-Repeat", isOn: repeating)
                     .accessibilityIdentifier("autoRepeat")
-                    .accessibilityHint("Automatically start breaks and your next session.")
+                    .accessibilityHint("Auto-Repeat only runs for timed sessions. Your choice is saved for later.")
             } else {
                 Button("Auto-Repeat") {
                     store.tapFeedback()

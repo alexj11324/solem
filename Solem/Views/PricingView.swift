@@ -19,6 +19,8 @@ struct PricingView: View {
     @State private var restoring = false
     @State private var showingPlans = false
     @State private var showingRedeemCode = false
+    @State private var presentationID = UUID()
+    @AppStorage("solem.proWelcome.completed.v1") private var hasSeenProWelcome = false
     @ScaledMetric(relativeTo: .caption) private var badgeOffset: CGFloat = 10
     let catalogRevision: String?
     var previewTheme: SolemTheme?
@@ -27,12 +29,53 @@ struct PricingView: View {
         pro.packages.first { $0.identifier == selection } ?? pro.packages.first
     }
 
+    private var showsProWelcome: Bool {
+        pro.isPro && !hasSeenProWelcome && !pro.isTransacting
+    }
+
     var body: some View {
+        Group {
+            if showsProWelcome {
+                ProWelcomeView {
+                    hasSeenProWelcome = true
+                    dismiss()
+                }
+            } else {
+                plansContent
+            }
+        }
+        .interactiveDismissDisabled(pro.isTransacting || showsProWelcome)
+        .offerCodeRedemption(isPresented: $showingRedeemCode) { result in
+            if case .success = result {
+                Task { await pro.syncRedeemedOffer() }
+            }
+        }
+        .onChange(of: showingPlans) { _, shown in
+            if !shown { pro.message = nil }
+        }
+        .onChange(of: pro.isPro) { _, isPro in
+            if isPro && (restoring || !hasSeenProWelcome) { showingPlans = false }
+        }
+        .onChange(of: pro.isPro && !pro.isTransacting && !restoring && hasSeenProWelcome, initial: true) { _, finished in
+            if finished { dismiss() }
+        }
+        .onAppear { pro.setPricingVisible(true, id: presentationID) }
+        .onDisappear {
+            pro.setPricingVisible(false, id: presentationID)
+            pro.message = nil
+        }
+        .task {
+            await pro.loadPlans()
+            attemptedLoad = true
+        }
+    }
+
+    private var plansContent: some View {
         let catalog = ContentCatalog.current
         let available = ContentCatalog.hasProContent(in: catalog)
         let loading = available && !pro.isPro && (pro.isLoading || (pro.packages.isEmpty && !attemptedLoad)) && pro.transaction == nil
         let checkout = available && !pro.isPro && pro.customer != nil ? selectedPackage : nil
-        NavigationStack {
+        return NavigationStack {
             GeometryReader { proxy in
                 let pinLinks = checkout != nil && typeSize <= .large && proxy.size.height >= 620 && proxy.size.width >= 360
                 ScrollViewReader { scroller in
@@ -120,26 +163,6 @@ struct PricingView: View {
             .navigationDestination(isPresented: $showingPlans) {
                 plansStep(checkout: checkout)
             }
-        }
-        .interactiveDismissDisabled(pro.isTransacting)
-        .offerCodeRedemption(isPresented: $showingRedeemCode) { result in
-            if case .success = result {
-                Task { await pro.syncRedeemedOffer() }
-            }
-        }
-        .onChange(of: showingPlans) { _, shown in
-            if !shown { pro.message = nil }
-        }
-        .onChange(of: pro.isPro) { _, isPro in
-            if isPro && restoring { showingPlans = false }
-        }
-        .onChange(of: pro.isPro && !pro.isTransacting && !restoring, initial: true) { _, finished in
-            if finished { dismiss() }
-        }
-        .onDisappear { pro.message = nil }
-        .task {
-            await pro.loadPlans()
-            attemptedLoad = true
         }
     }
 

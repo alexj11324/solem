@@ -49,7 +49,7 @@ struct Validate {
             print("Free themes: \(freeThemes.joined(separator: ", "))")
             print("Feature access: \(featureAccess.joined(separator: ", "))")
             let review = ContentCatalog.effectiveReviewPrompt(in: catalog)
-            print("Review prompt: enabled=\(review.enabled), minSessions=\(review.minCompletedSessions), cooldownDays=\(review.cooldownDays), oncePerVersion=\(review.oncePerAppVersion)")
+            print("Review prompt: enabled=\(review.enabled), minSessions=\(review.minCompletedSessions), minDaysSinceInstall=\(review.minDaysSinceInstall), cooldownDays=\(review.cooldownDays), oncePerVersion=\(review.oncePerAppVersion)")
             if let promo = catalog.promoOffer {
                 let range = promo.maxUses.map { "\(promo.minUses)...\($0)" } ?? "\(promo.minUses)+"
                 let moments = promo.triggerMoments.map(\.rawValue).joined(separator: ",")

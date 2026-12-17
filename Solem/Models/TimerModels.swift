@@ -337,13 +337,13 @@ enum FocusSoundscape: String, Codable, CaseIterable, Identifiable, Hashable {
     var displayName: String {
         switch self {
         case .off: return String(localized: "Silent")
-        case .pianoSatie: return String(localized: "Still Piano")
-        case .pianoClair: return String(localized: "Clair de Lune")
-        case .pianoNocturne: return String(localized: "Dusk Piano")
-        case .pianoReverie: return String(localized: "Rêverie")
-        case .pianoChopin18: return String(localized: "Evening Nocturne")
-        case .pianoChopin16: return String(localized: "Velvet Nocturne")
-        case .acousticSatie: return String(localized: "Acoustic Gymnopédie")
+        case .pianoSatie: return "Still Piano"
+        case .pianoClair: return "Clair de Lune"
+        case .pianoNocturne: return "Dusk Piano"
+        case .pianoReverie: return "Rêverie"
+        case .pianoChopin18: return "Evening Nocturne"
+        case .pianoChopin16: return "Velvet Nocturne"
+        case .acousticSatie: return "Acoustic Gymnopédie"
         case .lightRain: return String(localized: "Light Rain")
         case .rainWindow: return String(localized: "Rain on Glass")
         case .oceanWaves: return String(localized: "Ocean Waves")
@@ -358,13 +358,13 @@ enum FocusSoundscape: String, Codable, CaseIterable, Identifiable, Hashable {
     var subtitle: String {
         switch self {
         case .off: return String(localized: "Focus in silence")
-        case .pianoSatie: return String(localized: "Erik Satie · Gymnopédie No. 3")
-        case .pianoClair: return String(localized: "Claude Debussy · Solo Piano")
-        case .pianoNocturne: return String(localized: "Erik Satie · Gnossienne No. 1")
-        case .pianoReverie: return String(localized: "Claude Debussy · Solo Piano")
-        case .pianoChopin18: return String(localized: "Frédéric Chopin · Op. 62 No. 2")
-        case .pianoChopin16: return String(localized: "Frédéric Chopin · Op. 55 No. 2")
-        case .acousticSatie: return String(localized: "Erik Satie · Classical Guitar")
+        case .pianoSatie: return "Erik Satie · Gymnopédie No. 3"
+        case .pianoClair: return "Claude Debussy · Solo Piano"
+        case .pianoNocturne: return "Erik Satie · Gnossienne No. 1"
+        case .pianoReverie: return "Claude Debussy · Solo Piano"
+        case .pianoChopin18: return "Frédéric Chopin · Op. 62 No. 2"
+        case .pianoChopin16: return "Frédéric Chopin · Op. 55 No. 2"
+        case .acousticSatie: return "Erik Satie · Classical Guitar"
         case .lightRain: return String(localized: "Soft steady rainfall")
         case .rainWindow: return String(localized: "Cozy rain against the window")
         case .oceanWaves: return String(localized: "Slow coastal swells")

@@ -25,7 +25,16 @@ final class FocusSync: ObservableObject {
 
     init(store: TimerStore) {
         self.store = store
-        isEnabled = UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true
+        let defaults = UserDefaults.standard
+        if let explicitChoice = defaults.object(forKey: Self.enabledKey) as? Bool {
+            isEnabled = explicitChoice
+        } else {
+            // Keep sync on for installations that already used it. A new installation
+            // stays local until the user opts in; persist before any account binding.
+            let previouslyConnected = store.cloudAccount != nil
+            isEnabled = previouslyConnected
+            defaults.set(previouslyConnected, forKey: Self.enabledKey)
+        }
         if !isEnabled {
             status = String(localized: "Off")
             // Restoring an expired timer can save the first session before we subscribe.

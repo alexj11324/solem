@@ -47,8 +47,12 @@ final class AppleMusicService: ObservableObject {
         selectedPlaylistID != nil
     }
 
-    func refreshIfAuthorized() async {
+    func refreshAuthorizationStatus() {
         authorizationStatus = MusicAuthorization.currentStatus
+    }
+
+    func refreshIfAuthorized() async {
+        refreshAuthorizationStatus()
         guard isAuthorized else { return }
         if !curatedPlaylists.isEmpty || !libraryPlaylists.isEmpty { return }
         await loadSubscriptionAndPlaylists()

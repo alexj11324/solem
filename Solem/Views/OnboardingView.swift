@@ -100,6 +100,14 @@ struct OnboardingView: View {
             notificationStatus = settings.authorizationStatus
             await appleMusic.refreshIfAuthorized()
         }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            appleMusic.refreshAuthorizationStatus()
+            Task {
+                let settings = await UNUserNotificationCenter.current().notificationSettings()
+                notificationStatus = settings.authorizationStatus
+            }
+        }
     }
 
     // MARK: - Step Container
