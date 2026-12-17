@@ -1,14 +1,22 @@
+import StoreKit
 import SwiftUI
 import UIKit
 
 struct TimerHomeView: View {
     @EnvironmentObject private var store: TimerStore
+    @EnvironmentObject private var pro: ProStore
+    @EnvironmentObject private var reviewPrompt: ReviewPromptManager
+    @EnvironmentObject private var promoOffer: PromoOfferManager
     @ObservedObject private var appleMusic = AppleMusicService.shared
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.requestReview) private var requestReview
     @State private var isShowingSettings = false
     @State private var isShowingSounds = false
     @State private var isShowingPricing = false
+    @State private var activePromoOffer: ProStore.PromoOffering?
+    @State private var engagementTask: Task<Void, Never>?
+    @State private var handledForegroundToken = 0
     @State private var tagSheet: FocusTagSheet.Target?
     @State private var sharedSession: FocusSession?
     @State private var preferredBadge: FocusBadge?
@@ -133,6 +141,10 @@ struct TimerHomeView: View {
             if isActivelyFocusing {
                 syncFocusSound()
             }
+            if promoOffer.foregroundEvaluationToken != handledForegroundToken {
+                handledForegroundToken = promoOffer.foregroundEvaluationToken
+                scheduleForegroundPromoEvaluation()
+            }
         }
         .onChange(of: scrolledThemeID) { _, newID in
             guard let newID, newID != store.effectiveTheme.id,
@@ -146,22 +158,35 @@ struct TimerHomeView: View {
                 scrolledThemeID = newID
             }
         }
-        .onChange(of: store.mode) {
+        .onChange(of: store.mode) { oldMode, newMode in
             exitPrompt = nil
             showImmersiveControls = false
             syncFocusSound()
+            if oldMode != .focus && newMode == .focus && !store.isRunning && !store.hasStarted
+                && store.completedSession == nil && store.completedFocusSessions > 0 {
+                scheduleAfterSessionEngagement()
+            }
         }
-        .onChange(of: store.isRunning) {
+        .onChange(of: store.isRunning) { _, running in
+            if running { engagementTask?.cancel() }
             autoHideControlsTask?.cancel()
             showImmersiveControls = false
             syncFocusSound()
         }
-        .onChange(of: store.completedSession?.id) {
-            if store.completedSession != nil {
+        .onChange(of: store.completedSession?.id) { oldID, newID in
+            if newID != nil {
+                engagementTask?.cancel()
                 exitPrompt = nil
                 isShowingSounds = false
+            } else if oldID != nil && store.mode == .focus && !store.isRunning && !store.hasStarted {
+                scheduleAfterSessionEngagement()
             }
             syncFocusSound()
+        }
+        .onChange(of: promoOffer.foregroundEvaluationToken) { _, newToken in
+            guard newToken != handledForegroundToken else { return }
+            handledForegroundToken = newToken
+            scheduleForegroundPromoEvaluation()
         }
         .onChange(of: store.settings.soundscape) {
             if !isShowingSounds {
@@ -180,7 +205,11 @@ struct TimerHomeView: View {
             FocusSoundSheet(isFocusing: isActivelyFocusing)
         }
         .fullScreenCover(isPresented: $isShowingPricing) {
-            PricingView(catalogRevision: ContentCatalog.current?.revision)
+            PricingView(catalogRevision: store.catalogRevision)
+        }
+        .sheet(item: $activePromoOffer) { offer in
+            PromoOfferView(offer: offer)
+                .presentationDragIndicator(.visible)
         }
         .sheet(item: $tagSheet) { target in
             FocusTagSheet(target: target)
@@ -190,15 +219,18 @@ struct TimerHomeView: View {
                            badges: store.awards.badges(for: session), preferred: preferredBadge)
         }
         .onOpenURL { url in
+            engagementTask?.cancel()
             sharedSession = nil
             tagSheet = nil
             isShowingSettings = false
             isShowingSounds = false
+            if !pro.isTransacting { activePromoOffer = nil }
             exitPrompt = nil
             isEditingFocus = false
             store.openTimerURL(url)
         }
         .onChange(of: scenePhase, initial: true) { _, newPhase in
+            if newPhase != .active { engagementTask?.cancel() }
             store.updateSceneActivity(isActive: newPhase == .active)
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
@@ -216,6 +248,72 @@ struct TimerHomeView: View {
         store.mode == .focus && store.isRunning && store.completedSession == nil
     }
 
+    private var isIdleForEngagement: Bool {
+        scenePhase == .active
+            && store.mode == .focus
+            && !store.isRunning
+            && !store.hasStarted
+            && store.completedSession == nil
+            && !isShowingSettings
+            && !isShowingSounds
+            && !isShowingPricing
+            && activePromoOffer == nil
+            && tagSheet == nil
+            && sharedSession == nil
+            && exitPrompt == nil
+            && !isEditingFocus
+    }
+
+    private func scheduleAfterSessionEngagement() {
+        engagementTask?.cancel()
+        engagementTask = Task {
+            try? await Task.sleep(for: .milliseconds(750))
+            guard !Task.isCancelled, isIdleForEngagement else { return }
+
+            if await presentPromoOfferIfEligible(moment: .afterSession) {
+                return
+            }
+
+            guard !Task.isCancelled, isIdleForEngagement else { return }
+            let reviewConfig = ContentCatalog.effectiveReviewPrompt(in: ContentCatalog.current)
+            if reviewPrompt.shouldPrompt(completedSessions: store.completedFocusSessions, config: reviewConfig) {
+                reviewPrompt.recordPrompt()
+                promoOffer.markEngagementShownThisCycle()
+                requestReview()
+            }
+        }
+    }
+
+    private func scheduleForegroundPromoEvaluation() {
+        engagementTask?.cancel()
+        engagementTask = Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled, isIdleForEngagement else { return }
+            _ = await presentPromoOfferIfEligible(moment: .onForeground)
+        }
+    }
+
+    private func presentPromoOfferIfEligible(moment: CatalogPromoOffer.TriggerMoment) async -> Bool {
+        let catalog = ContentCatalog.current
+        guard let config = catalog?.promoOffer else { return false }
+        let shouldAttempt = promoOffer.shouldAttempt(
+            config: config,
+            moment: moment,
+            completedSessions: store.completedFocusSessions,
+            isPro: pro.isPro,
+            isPurchasesConfigured: pro.isConfigured,
+            hasProContent: ContentCatalog.hasProContent(in: catalog)
+        )
+        guard shouldAttempt else { return false }
+
+        guard let offer = await pro.loadPromoOffering(for: config) else { return false }
+        guard !Task.isCancelled, isIdleForEngagement, !pro.isPro else { return false }
+
+        promoOffer.recordDisplay(campaignID: config.campaignID)
+        activePromoOffer = offer
+        return true
+    }
+
     private func syncFocusSound() {
         FocusSoundPlayer.shared.sync(soundscape: store.settings.soundscape, isFocusing: isActivelyFocusing)
         appleMusic.sync(isFocusing: isActivelyFocusing)
@@ -229,7 +327,8 @@ struct TimerHomeView: View {
                         theme: candidate,
                         reduceMotion: reduceMotion,
                         isAnimating: store.mode == .focus && scenePhase == .active
-                            && !isShowingSettings && !isShowingSounds && sharedSession == nil && tagSheet == nil
+                            && !isShowingSettings && !isShowingSounds && !isShowingPricing
+                            && activePromoOffer == nil && sharedSession == nil && tagSheet == nil
                             && store.completedSession == nil
                             && (scrolledThemeID == nil || scrolledThemeID == candidate.id)
                     )

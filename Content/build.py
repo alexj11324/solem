@@ -16,6 +16,14 @@ THEME_FIELDS = {"id", "engine", "title", "accent", "speed", "orb"}
 BADGE_FIELDS = {"id", "rule", "target", "title", "caption", "art"}
 ACCESS_VALUES = ("free", "pro")
 FEATURE_KEYS = {"autoStart", "advancedStats", "focusStats", "intervals", "projectInsights", "cloudSync", "appleHealth"}
+REVIEW_PROMPT_FIELDS = {"enabled", "minCompletedSessions", "minDaysSinceInstall", "cooldownDays", "oncePerAppVersion"}
+PROMO_OFFER_REQUIRED = {
+    "enabled", "campaignID", "offeringID", "useMetric", "minUses",
+    "probability", "cooldownHours", "maxDisplays", "triggerMoments",
+}
+PROMO_OFFER_OPTIONAL = {"maxUses", "badgeText", "headline", "subheadline"}
+PROMO_USE_METRICS = ("completedSessions", "appOpens", "either")
+PROMO_TRIGGER_MOMENTS = ("afterSession", "onForeground")
 MAX_ASSET_BYTES = 4 * 1024 * 1024
 MAX_TOTAL_ASSET_BYTES = 40 * 1024 * 1024
 MAX_MANIFEST_BYTES = 512 * 1024
@@ -59,9 +67,52 @@ def is_text(value):
     return isinstance(value, str) and bool(value.strip())
 
 
-def is_catalog_text(value):
+def is_catalog_text(value, max_length=500):
     # Counting Unicode code points gives a conservative bound on Swift characters.
-    return is_text(value) and len(value) <= 500
+    return is_text(value) and len(value) <= max_length
+
+
+def validate_review_prompt(review):
+    require_fields(review, REVIEW_PROMPT_FIELDS, set(), "reviewPrompt")
+    if (not isinstance(review["enabled"], bool)
+            or not isinstance(review["oncePerAppVersion"], bool)
+            or type(review["minCompletedSessions"]) is not int
+            or not 1 <= review["minCompletedSessions"] <= 1000
+            or type(review["minDaysSinceInstall"]) is not int
+            or not 0 <= review["minDaysSinceInstall"] <= 365
+            or type(review["cooldownDays"]) is not int
+            or not 1 <= review["cooldownDays"] <= 3650):
+        raise ValueError("Invalid reviewPrompt configuration")
+
+
+def validate_promo_offer(promo):
+    require_fields(promo, PROMO_OFFER_REQUIRED, PROMO_OFFER_OPTIONAL, "promoOffer")
+    if not isinstance(promo["enabled"], bool):
+        raise ValueError("promoOffer.enabled must be a boolean")
+    for field in ("campaignID", "offeringID"):
+        if not isinstance(promo[field], str) or not KEY.fullmatch(promo[field]):
+            raise ValueError(f"Invalid promoOffer.{field}: {promo[field]!r}")
+    if promo["useMetric"] not in PROMO_USE_METRICS:
+        raise ValueError("promoOffer.useMetric must be completedSessions, appOpens, or either")
+    min_uses = promo["minUses"]
+    max_uses = promo.get("maxUses")
+    probability = promo["probability"]
+    cooldown_hours = promo["cooldownHours"]
+    max_displays = promo["maxDisplays"]
+    moments = promo["triggerMoments"]
+    if (type(min_uses) is not int or not 1 <= min_uses <= 1000
+            or (max_uses is not None and (type(max_uses) is not int or not min_uses <= max_uses <= 10_000))
+            or not is_number(probability) or not 0.0 <= probability <= 1.0
+            or type(cooldown_hours) is not int or not 0 <= cooldown_hours <= 8760
+            or type(max_displays) is not int or not 1 <= max_displays <= 20
+            or not isinstance(moments, list) or not moments
+            or len(set(moments)) != len(moments)
+            or any(m not in PROMO_TRIGGER_MOMENTS for m in moments)):
+        raise ValueError("Invalid promoOffer configuration")
+    for field, limit in (("badgeText", 40), ("headline", 120), ("subheadline", 240)):
+        value = promo.get(field)
+        if value is not None and not is_catalog_text(value, limit):
+            raise ValueError(f"Invalid promoOffer.{field}")
 
 
 def is_number(value):
@@ -189,7 +240,7 @@ def json_bytes(value):
 
 def build(public):
     catalog = json.loads(SOURCE.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
-    require_fields(catalog, {"schema", "themes", "badges", "assets"}, {"features"}, "catalog")
+    require_fields(catalog, {"schema", "themes", "badges", "assets"}, {"features", "reviewPrompt", "promoOffer"}, "catalog")
     if type(catalog["schema"]) is not int or catalog["schema"] != 1:
         raise ValueError("Expected catalog schema 1")
     features = catalog.get("features", {})
@@ -197,6 +248,10 @@ def build(public):
         raise ValueError("Supported feature keys are " + ", ".join(sorted(FEATURE_KEYS)))
     if any(access not in ACCESS_VALUES for access in features.values()):
         raise ValueError("Feature access must be free or pro")
+    if "reviewPrompt" in catalog and catalog["reviewPrompt"] is not None:
+        validate_review_prompt(catalog["reviewPrompt"])
+    if "promoOffer" in catalog and catalog["promoOffer"] is not None:
+        validate_promo_offer(catalog["promoOffer"])
     sources = catalog["assets"]
     if not isinstance(sources, dict) or set(sources) != asset_references(catalog):
         raise ValueError("Asset sources must match the references from themes and badges")

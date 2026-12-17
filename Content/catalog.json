@@ -9,6 +9,28 @@
     "cloudSync": "pro",
     "appleHealth": "pro"
   },
+  "reviewPrompt": {
+    "enabled": true,
+    "minCompletedSessions": 3,
+    "minDaysSinceInstall": 0,
+    "cooldownDays": 90,
+    "oncePerAppVersion": true
+  },
+  "promoOffer": {
+    "enabled": false,
+    "campaignID": "welcome-offer-v1",
+    "offeringID": "promo_offer",
+    "useMetric": "completedSessions",
+    "minUses": 1,
+    "maxUses": 6,
+    "probability": 0.4,
+    "cooldownHours": 72,
+    "maxDisplays": 2,
+    "triggerMoments": [
+      "afterSession",
+      "onForeground"
+    ]
+  },
   "themes": [
     {
       "id": "simplexNoise",
