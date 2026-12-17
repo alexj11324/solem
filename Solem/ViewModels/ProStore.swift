@@ -34,7 +34,18 @@ final class ProStore: ObservableObject {
     @Published private(set) var transaction: Transaction?
     var isTransacting: Bool { transaction != nil }
     @Published var message: String?
+    @Published private var pricingPresentations: Set<UUID> = []
     let trialReminder = TrialReminder()
+
+    var isPricingVisible: Bool { !pricingPresentations.isEmpty }
+
+    func setPricingVisible(_ visible: Bool, id: UUID) {
+        if visible {
+            pricingPresentations.insert(id)
+        } else {
+            pricingPresentations.remove(id)
+        }
+    }
 
     private var eligibleIntroOffers: [String: StoreProductDiscount] = [:]
     private let purchases: Purchases?
@@ -111,18 +122,16 @@ final class ProStore: ObservableObject {
         do {
             let current = try await purchases.offerings().current
             let plans = [current?.annual, current?.monthly, current?.lifetime].compactMap { $0 }
-            var updatedOffers = eligibleIntroOffers
             for plan in plans {
                 let id = plan.storeProduct.productIdentifier
                 if let intro = plan.storeProduct.introductoryDiscount,
                    await isEligibleForIntroOffer(plan, using: purchases) {
-                    updatedOffers[id] = intro
+                    eligibleIntroOffers[id] = intro
                 } else {
-                    updatedOffers.removeValue(forKey: id)
+                    eligibleIntroOffers.removeValue(forKey: id)
                 }
             }
             if plans.isEmpty { logger.error("Current offering has no supported packages") }
-            eligibleIntroOffers = updatedOffers
             packages = plans
         } catch {
             logger.error("Offering retrieval failed (code \((error as NSError).code))")
@@ -150,7 +159,6 @@ final class ProStore: ObservableObject {
                 return nil
             }
 
-            var updatedOffers = eligibleIntroOffers
             var comparisons: [String: PriceComparison] = [:]
             let regularByType = regularPackagesByType(in: offerings.current)
 
@@ -159,10 +167,10 @@ final class ProStore: ObservableObject {
                 let eligibleIntro: StoreProductDiscount?
                 if let intro = package.storeProduct.introductoryDiscount,
                    await isEligibleForIntroOffer(package, using: purchases) {
-                    updatedOffers[productID] = intro
+                    eligibleIntroOffers[productID] = intro
                     eligibleIntro = intro
                 } else {
-                    updatedOffers.removeValue(forKey: productID)
+                    eligibleIntroOffers.removeValue(forKey: productID)
                     eligibleIntro = nil
                 }
 
@@ -175,7 +183,6 @@ final class ProStore: ObservableObject {
                 }
             }
 
-            eligibleIntroOffers = updatedOffers
             return PromoOffering(
                 id: "\(config.campaignID)::\(offering.identifier)",
                 config: config,

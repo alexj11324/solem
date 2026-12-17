@@ -106,8 +106,8 @@ def validate_promo_offer(promo):
             or type(cooldown_hours) is not int or not 0 <= cooldown_hours <= 8760
             or type(max_displays) is not int or not 1 <= max_displays <= 20
             or not isinstance(moments, list) or not moments
-            or len(set(moments)) != len(moments)
-            or any(m not in PROMO_TRIGGER_MOMENTS for m in moments)):
+            or any(not isinstance(m, str) or m not in PROMO_TRIGGER_MOMENTS for m in moments)
+            or len(set(moments)) != len(moments)):
         raise ValueError("Invalid promoOffer configuration")
     for field, limit in (("badgeText", 40), ("headline", 120), ("subheadline", 240)):
         value = promo.get(field)

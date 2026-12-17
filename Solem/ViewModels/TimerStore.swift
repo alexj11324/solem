@@ -30,10 +30,9 @@ final class TimerStore: ObservableObject {
             saveSettings()
             if !hasStarted && !isRunning {
                 remaining = mode.duration(using: settings)
-                if remaining == 0 { repeats = false }
             }
             if isRunning, (oldValue.soundAndHaptics != settings.soundAndHaptics ||
-                (repeats && (oldValue.shortBreakMinutes != settings.shortBreakMinutes ||
+                (isAutoRepeatActive && (oldValue.shortBreakMinutes != settings.shortBreakMinutes ||
                     oldValue.longBreakMinutes != settings.longBreakMinutes ||
                     oldValue.sessionsBeforeLongBreak != settings.sessionsBeforeLongBreak))) {
                 updateNotifications()
@@ -125,7 +124,6 @@ final class TimerStore: ObservableObject {
         isRunning = true
         hasStarted = true
         if mode == .focus && remaining == 0 {
-            repeats = false
             countUpStart = now
         } else {
             endDate = now.addingTimeInterval(remaining)
@@ -162,11 +160,10 @@ final class TimerStore: ObservableObject {
     func setRepeating(_ enabled: Bool) {
         refreshFromClock()
         guard !enabled || canUse(.intervals) else { return }
-        guard repeats != enabled, !enabled || (countUpStart == nil && (mode != .focus || remaining > 0)) else { return }
+        guard repeats != enabled else { return }
         if enabled && mode != .focus && repeatFocusDuration == nil {
             let duration = TimerMode.focus.duration(using: settings)
-            guard duration > 0 else { return }
-            repeatFocusDuration = duration
+            if duration > 0 { repeatFocusDuration = duration }
         }
         repeats = enabled
         updateNotifications()
@@ -202,7 +199,6 @@ final class TimerStore: ObservableObject {
         focusStartedAt = nil
         repeatFocusDuration = nil
         breakSessionID = nil
-        repeats = false
         focusIntervals = nil
         selectedTagID = nil
         mode = .focus
@@ -266,20 +262,19 @@ final class TimerStore: ObservableObject {
     }
 
     @MainActor func useCatalog(_ catalog: ContentCatalog) {
+        let wasRepeating = isAutoRepeatActive
         ContentCatalog.activate(catalog)
         catalogRevision = catalog.revision
+        if wasRepeating != isAutoRepeatActive { updateNotifications() }
         awards = FocusAwards(history: history, total: completedFocusSessions)
         surfaces.publish(display)
     }
 
     func updateProAccess(_ hasProAccess: Bool) {
         guard self.hasProAccess != hasProAccess else { return }
+        let wasRepeating = isAutoRepeatActive
         self.hasProAccess = hasProAccess
-        if !canUse(.intervals) && repeats {
-            repeats = false
-            updateNotifications()
-            persistNow()
-        }
+        if wasRepeating != isAutoRepeatActive { updateNotifications() }
         surfaces.publish(display)
     }
 
@@ -384,6 +379,13 @@ final class TimerStore: ObservableObject {
         (settings.theme.engine.isFocusCurated && canUse(settings.theme))
             ? settings.theme
             : FocusSettings.defaults.theme
+    }
+
+    var isAutoRepeatActive: Bool {
+        AutoRepeatPolicy.isActive(
+            preferred: repeats, allowed: canUse(.intervals), isFocus: mode == .focus,
+            isOpenEnded: countUpStart != nil, countdown: countdownDuration, nextFocus: repeatFocusDuration
+        )
     }
 
     private var countdownDuration: TimeInterval {
@@ -494,7 +496,6 @@ final class TimerStore: ObservableObject {
         var selection = selectedTagID
         if !hasStarted && !isRunning {
             timer.remaining = mode.duration(using: merged.preferences.value)
-            if timer.remaining == 0 { timer.repeats = false }
             if merged.tags.contains(where: { $0.id == selection && $0.isArchived }) { selection = nil }
         }
         saveArchive(TimerArchive(timer: timer, history: updated, projects: merged.tags,
@@ -507,7 +508,7 @@ final class TimerStore: ObservableObject {
         selectedTagID = selection
         let countChanged = completedFocusSessions != merged.total
         completedFocusSessions = merged.total
-        if countChanged && repeats && isRunning { updateNotifications() }
+        if countChanged && isAutoRepeatActive && isRunning { updateNotifications() }
         if let completedKey { completedSession = updated.sessions.first { $0.id == completedKey } }
         preferences = merged.preferences
         if settings != preferences.value { settings = preferences.value }
@@ -534,7 +535,7 @@ final class TimerStore: ObservableObject {
                         content.body = String(localized: "You stayed focused for \(minutes) minutes. Nice work.")
                         count += 1
                     } else {
-                        content.title = self.repeats ? String(localized: "Time to focus") : String(localized: "Ready to focus?")
+                        content.title = self.isAutoRepeatActive ? String(localized: "Time to focus") : String(localized: "Ready to focus?")
                     }
                     if self.settings.soundAndHaptics { content.sound = .default }
                     let delay = deadline.timeIntervalSinceNow
@@ -542,7 +543,7 @@ final class TimerStore: ObservableObject {
                         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
                         center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
                     }
-                    guard self.repeats else { break }
+                    guard self.isAutoRepeatActive else { break }
                     nextMode = nextMode == .focus ? self.breakMode(after: count) : .focus
                     let duration = nextMode == .focus ? focus : nextMode.duration(using: self.settings)
                     deadline = deadline.addingTimeInterval(duration)
@@ -602,7 +603,7 @@ final class TimerStore: ObservableObject {
                                            tagID: selectedTagID, syncID: UUID().uuidString, startedAt: focusStartedAt)
                 let recorded = history.insert(session, total: completedFocusSessions)
                 pendingCompletions.append(recorded)
-                guard repeats, countUpStart == nil else {
+                guard isAutoRepeatActive else {
                     completedSession = recorded
                     resetFocus()
                     break
@@ -612,7 +613,7 @@ final class TimerStore: ObservableObject {
                 nextMode = suggestedBreak
                 duration = nextMode.duration(using: settings)
             } else {
-                guard repeats, let focus = repeatFocusDuration, focus > 0 else {
+                guard isAutoRepeatActive, let focus = repeatFocusDuration else {
                     resetFocus()
                     break
                 }

@@ -15,11 +15,17 @@ struct PromoOfferView: View {
     @State private var selection: String?
     @State private var restoring = false
     @State private var showingRedeemCode = false
+    @State private var presentationID = UUID()
+    @AppStorage("solem.proWelcome.completed.v1") private var hasSeenProWelcome = false
 
     let offer: ProStore.PromoOffering
 
     private var selectedPackage: Package? {
         offer.packages.first { $0.identifier == selection } ?? offer.packages.first
+    }
+
+    private var showsProWelcome: Bool {
+        pro.isPro && !hasSeenProWelcome && !pro.isTransacting
     }
 
     private var cardBackground: Color {
@@ -31,9 +37,36 @@ struct PromoOfferView: View {
     }
 
     var body: some View {
+        Group {
+            if showsProWelcome {
+                ProWelcomeView {
+                    hasSeenProWelcome = true
+                    dismiss()
+                }
+            } else {
+                offerContent
+            }
+        }
+        .interactiveDismissDisabled(pro.isTransacting || showsProWelcome)
+        .offerCodeRedemption(isPresented: $showingRedeemCode) { result in
+            if case .success = result {
+                Task { await pro.syncRedeemedOffer() }
+            }
+        }
+        .onChange(of: pro.isPro && !pro.isTransacting && !restoring && hasSeenProWelcome, initial: true) { _, finished in
+            if finished { dismiss() }
+        }
+        .onAppear { pro.setPricingVisible(true, id: presentationID) }
+        .onDisappear {
+            pro.setPricingVisible(false, id: presentationID)
+            pro.message = nil
+        }
+    }
+
+    private var offerContent: some View {
         let catalog = ContentCatalog.current
         let checkout = !pro.isPro ? selectedPackage : nil
-        NavigationStack {
+        return NavigationStack {
             GeometryReader { proxy in
                 let pinLinks = checkout != nil && typeSize <= .large && proxy.size.height >= 620 && proxy.size.width >= 360
                 ScrollViewReader { scroller in
@@ -107,16 +140,6 @@ struct PromoOfferView: View {
                 }
             }
         }
-        .interactiveDismissDisabled(pro.isTransacting)
-        .offerCodeRedemption(isPresented: $showingRedeemCode) { result in
-            if case .success = result {
-                Task { await pro.syncRedeemedOffer() }
-            }
-        }
-        .onChange(of: pro.isPro && !pro.isTransacting && !restoring, initial: true) { _, finished in
-            if finished { dismiss() }
-        }
-        .onDisappear { pro.message = nil }
     }
 
     private func heroHeader(for package: Package) -> some View {

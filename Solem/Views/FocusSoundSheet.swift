@@ -215,32 +215,8 @@ struct FocusSoundSheet: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 12)
-                Button {
-                    store.tapFeedback()
-                    if isDenied {
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
-                            UIApplication.shared.open(url)
-                        }
-                    } else {
-                        Task { await appleMusic.connect() }
-                    }
-                } label: {
-                    if appleMusic.isLoading {
-                        ProgressView()
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                    } else {
-                        Text(isDenied ? "Open Settings" : "Connect")
-                            .font(.body.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.primary)
-                .foregroundStyle(Color(uiColor: .systemBackground))
-                .clipShape(Capsule())
-                .padding(.top, 6)
+                AppleMusicConnectionButton()
+                    .padding(.top, 6)
             }
             .padding(22)
             .background(

@@ -25,7 +25,7 @@ Weekly comparisons are free. Solem Pro adds custom tags and **Peak focus hours**
 
 ## Auto-repeat
 
-Enable **Settings → Timer → Auto-repeat** and start a timed focus session. Each completed focus counts once. A short or long break starts automatically, followed by another focus. Skip a break to start the next focus immediately. Turn off Auto-repeat to stop after the current phase. Open-ended sessions finish manually.
+Enable **Settings → Timer → Auto-repeat** whenever you want. Your choice stays saved when you select ∞; it takes effect the next time you start a timed focus session. Each completed focus counts once. A short or long break starts automatically, followed by another focus. Skip a break to start the next focus immediately. Turn off Auto-repeat to stop after the current phase. Open-ended sessions finish manually.
 
 ## Sync
 

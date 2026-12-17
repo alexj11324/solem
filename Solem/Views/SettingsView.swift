@@ -336,10 +336,10 @@ struct SettingsView: View {
     }
 
     private var autoRepeatRow: some View {
-        let detail: LocalizedStringKey = isAutoRepeatUnavailable
-            ? "Choose a timed session to use Auto-Repeat."
-            : "Automatically start breaks and your next session without tapping."
         let isProLocked = !store.canUse(.intervals)
+        let detail: LocalizedStringKey = (!isProLocked && isAutoRepeatUnavailable)
+            ? "Auto-Repeat only runs for timed sessions. Your choice is saved for later."
+            : "Automatically start breaks and your next session without tapping."
         return Group {
             if isProLocked {
                 Button {
@@ -381,7 +381,6 @@ struct SettingsView: View {
                     detail: detail,
                     value: Binding(get: { store.repeats }, set: store.setRepeating)
                 )
-                .disabled(isAutoRepeatUnavailable)
             }
         }
     }
@@ -568,7 +567,9 @@ struct SettingsView: View {
         let canSyncCloud = store.canUse(.cloudSync)
         let canSyncHealth = store.canUse(.appleHealth)
         return VStack(alignment: .leading, spacing: 8) {
-            settingsGroup("Sync & Health") {
+            settingsGroup("Apple Services") {
+                AppleMusicConnectionRow()
+                Divider().padding(.leading, 18)
                 if canSyncCloud {
                     syncRow(
                         "iCloud Sync",
