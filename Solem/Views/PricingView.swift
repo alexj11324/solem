@@ -17,7 +17,6 @@ struct PricingView: View {
     @State private var selection: String?
     @State private var attemptedLoad = false
     @State private var restoring = false
-    @State private var showingPlans = false
     @State private var showingRedeemCode = false
     @State private var presentationID = UUID()
     @AppStorage("solem.proWelcome.completed.v1") private var hasSeenProWelcome = false
@@ -50,11 +49,8 @@ struct PricingView: View {
                 Task { await pro.syncRedeemedOffer() }
             }
         }
-        .onChange(of: showingPlans) { _, shown in
-            if !shown { pro.message = nil }
-        }
         .onChange(of: pro.isPro) { _, isPro in
-            if isPro && (restoring || !hasSeenProWelcome) { showingPlans = false }
+            if isPro && (restoring || !hasSeenProWelcome) { pro.message = nil }
         }
         .onChange(of: pro.isPro && !pro.isTransacting && !restoring && hasSeenProWelcome, initial: true) { _, finished in
             if finished { dismiss() }
@@ -65,15 +61,26 @@ struct PricingView: View {
             pro.message = nil
         }
         .task {
-            await pro.loadPlans()
+            if pro.packages.isEmpty || pro.customer == nil {
+                await pro.loadPlans()
+            }
             attemptedLoad = true
         }
+    }
+
+    private var annualSavingsPercent: Int? {
+        guard let annual = pro.packages.first(where: { $0.packageType == .annual }),
+              let monthly = pro.packages.first(where: { $0.packageType == .monthly }),
+              let annualCurrency = annual.storeProduct.currencyCode,
+              annualCurrency == monthly.storeProduct.currencyCode else { return nil }
+        let yearlyAtMonthlyRate = monthly.storeProduct.price * Decimal(12)
+        return ProStore.savingsPercent(regular: yearlyAtMonthlyRate, discounted: annual.storeProduct.price)
     }
 
     private var plansContent: some View {
         let catalog = ContentCatalog.current
         let available = ContentCatalog.hasProContent(in: catalog)
-        let loading = available && !pro.isPro && (pro.isLoading || (pro.packages.isEmpty && !attemptedLoad)) && pro.transaction == nil
+        let loading = available && !pro.isPro && pro.packages.isEmpty && (pro.isLoading || !attemptedLoad) && pro.transaction == nil
         let checkout = available && !pro.isPro && pro.customer != nil ? selectedPackage : nil
         return NavigationStack {
             GeometryReader { proxy in
@@ -91,20 +98,79 @@ struct PricingView: View {
                                     .frame(maxWidth: .infinity, minHeight: max(228, proxy.size.height - 112))
                             } else if pro.customer == nil {
                                 unavailable("Couldn’t check your Solem Pro status.")
-                            } else if checkout != nil {
+                            } else if let checkout {
                                 let pages = previewPages(in: catalog)
                                 if !pages.isEmpty {
-                                    ProFeaturePreview(pages: pages, isCovered: pro.isTransacting || showingPlans,
-                                                      height: min(220, max(170, proxy.size.height * 0.27)))
-                                        .id(catalog?.revision ?? catalogRevision)
-                                        .padding(.bottom, 28)
+                                    ProFeaturePreview(
+                                        pages: pages,
+                                        isCovered: pro.isTransacting,
+                                        height: min(164, max(126, proxy.size.height * 0.22))
+                                    )
+                                    .id(catalog?.revision ?? catalogRevision)
+                                    .padding(.bottom, 16)
                                 }
+
+                                let trialPackage = pro.packages.first { pro.freeTrial(for: $0) != nil }
+                                if let trialPackage,
+                                   let trial = pro.freeTrial(for: trialPackage),
+                                   let duration = trialDuration(for: trialPackage) {
+                                    let isTrialSelected = checkout.identifier == trialPackage.identifier
+                                    Text("How your free trial works")
+                                        .font(.headline)
+                                        .accessibilityAddTraits(.isHeader)
+                                        .padding(.bottom, 6)
+
+                                    TrialTimeline(
+                                        reminder: pro.trialReminder,
+                                        duration: duration,
+                                        offersReminder: trial.subscriptionPeriod.unit != .day ||
+                                            trial.subscriptionPeriod.value * trial.numberOfPeriods > 2,
+                                        price: priceLabel(for: trialPackage)
+                                    )
+                                    .opacity(isTrialSelected ? 1 : 0.38)
+                                    .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isTrialSelected)
+                                    .allowsHitTesting(isTrialSelected)
+                                    .accessibilityHidden(!isTrialSelected)
+                                    .overlay {
+                                        if !isTrialSelected {
+                                            Button {
+                                                store.selectionFeedback()
+                                                pro.message = nil
+                                                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                                                    selection = trialPackage.identifier
+                                                }
+                                            } label: {
+                                                Color.clear.contentShape(Rectangle())
+                                            }
+                                            .buttonStyle(.plain)
+                                            .accessibilityLabel("Select free trial plan")
+                                        }
+                                    }
+                                    .padding(.bottom, 18)
+                                } else {
+                                    Text("Choose your plan")
+                                        .font(.headline)
+                                        .accessibilityAddTraits(.isHeader)
+                                        .padding(.bottom, 12)
+                                }
+
+                                plans
+                                    .padding(.top, 4)
+                                    .padding(.bottom, 12)
+                                    .id(SectionID.plans)
+
+                                if typeSize.isAccessibilitySize {
+                                    purchaseNote(checkout)
+                                        .padding(.bottom, 12)
+                                }
+
                                 FeatureComparison(catalog: catalog)
+                                    .padding(.top, 12)
                                     .padding(.bottom, 20)
                             } else {
                                 unavailable("Plans are currently unavailable.")
                             }
-                            if let message = pro.message, !pro.isPro && !showingPlans {
+                            if let message = pro.message, !pro.isPro {
                                 Text(message)
                                     .font(.subheadline.weight(.medium))
                                     .multilineTextAlignment(.center)
@@ -116,7 +182,7 @@ struct PricingView: View {
                                 legalLinks.frame(maxWidth: .infinity).padding(.bottom, 12)
                             }
                         }
-                        .padding(.top, pro.isPro ? 8 : (checkout == nil ? 16 : 8))
+                        .padding(.top, pro.isPro ? 8 : (checkout == nil ? 16 : 6))
                         .padding(.horizontal, pro.isPro ? 0 : 20)
                         .frame(maxWidth: 540)
                         .frame(maxWidth: .infinity)
@@ -129,11 +195,11 @@ struct PricingView: View {
                             VStack(spacing: 0) {
                                 Divider()
                                 VStack(spacing: 4) {
-                                    overviewContinueArea()
+                                    purchaseArea(checkout)
                                     if pinLinks { legalLinks }
                                 }
                                 .padding(.horizontal, 20)
-                                .padding(.top, 8)
+                                .padding(.top, 4)
                                 .padding(.bottom, pinLinks ? 2 : 10)
                                 .frame(maxWidth: 540)
                             }
@@ -141,7 +207,7 @@ struct PricingView: View {
                         }
                     }
                     .onChange(of: pro.message) {
-                        if pro.message != nil && !pro.isPro && !showingPlans {
+                        if pro.message != nil && !pro.isPro {
                             scroller.scrollTo(SectionID.message, anchor: .bottom)
                         }
                     }
@@ -160,154 +226,6 @@ struct PricingView: View {
                     .disabled(pro.isTransacting)
                 }
             }
-            .navigationDestination(isPresented: $showingPlans) {
-                plansStep(checkout: checkout)
-            }
-        }
-    }
-
-    private func overviewContinueArea() -> some View {
-        Button {
-            store.tapFeedback()
-            pro.message = nil
-            showingPlans = true
-        } label: {
-            Text("See All Plans")
-                .font(.headline)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity, minHeight: 56)
-                .foregroundStyle(Color(uiColor: .systemBackground))
-                .background(Color.primary, in: Capsule())
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(pro.isTransacting || pro.isLoading)
-    }
-
-    private func plansStep(checkout: Package?) -> some View {
-        GeometryReader { proxy in
-            let pinLinks = checkout != nil && typeSize <= .large && proxy.size.height >= 620 && proxy.size.width >= 360
-            ScrollViewReader { scroller in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        if let checkout {
-                            let trialPackage = pro.packages.first { pro.freeTrial(for: $0) != nil }
-                            if let trialPackage,
-                               let trial = pro.freeTrial(for: trialPackage),
-                               let duration = trialDuration(for: trialPackage) {
-                                let isTrialSelected = checkout.identifier == trialPackage.identifier
-                                Text("How your free trial works")
-                                    .font(.title3.weight(.semibold))
-                                    .accessibilityAddTraits(.isHeader)
-                                    .padding(.top, 12)
-                                    .padding(.bottom, 12)
-
-                                TrialTimeline(
-                                    reminder: pro.trialReminder,
-                                    duration: duration,
-                                    offersReminder: trial.subscriptionPeriod.unit != .day ||
-                                        trial.subscriptionPeriod.value * trial.numberOfPeriods > 2,
-                                    price: priceLabel(for: trialPackage)
-                                )
-                                .opacity(isTrialSelected ? 1 : 0.38)
-                                .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isTrialSelected)
-                                .allowsHitTesting(isTrialSelected)
-                                .accessibilityHidden(!isTrialSelected)
-                                .overlay {
-                                    if !isTrialSelected {
-                                        Button {
-                                            store.selectionFeedback()
-                                            pro.message = nil
-                                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
-                                                selection = trialPackage.identifier
-                                            }
-                                        } label: {
-                                            Color.clear.contentShape(Rectangle())
-                                        }
-                                        .buttonStyle(.plain)
-                                        .accessibilityLabel("Select free trial plan")
-                                    }
-                                }
-                                .padding(.bottom, 22)
-                            } else {
-                                Text("Choose your plan")
-                                    .font(.title3.weight(.semibold))
-                                    .accessibilityAddTraits(.isHeader)
-                                    .padding(.top, 12)
-                                    .padding(.bottom, 16)
-                            }
-
-                            plans
-                                .padding(.top, 6)
-                                .padding(.bottom, 16)
-                                .id(SectionID.plans)
-
-                            if typeSize.isAccessibilitySize {
-                                purchaseNote(checkout)
-                                    .padding(.bottom, 8)
-                            }
-                        } else {
-                            unavailable("Plans are currently unavailable.")
-                                .padding(.top, 24)
-                        }
-
-                        if let message = pro.message, !pro.isPro {
-                            Text(message)
-                                .font(.subheadline.weight(.medium))
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
-                                .id(SectionID.message)
-                        }
-
-                        if !pro.isPro && !pinLinks {
-                            legalLinks.frame(maxWidth: .infinity).padding(.bottom, 12)
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                    .frame(maxWidth: 540)
-                    .frame(maxWidth: .infinity)
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if let checkout {
-                        VStack(spacing: 0) {
-                            Divider()
-                            VStack(spacing: 4) {
-                                purchaseArea(checkout)
-                                if pinLinks { legalLinks }
-                            }
-                            .padding(.horizontal, 20)
-                            .padding(.top, 4)
-                            .padding(.bottom, pinLinks ? 2 : 10)
-                            .frame(maxWidth: 540)
-                        }
-                        .background(Color(uiColor: .systemBackground))
-                    }
-                }
-                .onChange(of: pro.message) {
-                    if pro.message != nil && !pro.isPro {
-                        scroller.scrollTo(SectionID.message, anchor: .bottom)
-                    }
-                }
-            }
-        }
-        .navigationTitle("Solem Pro")
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(pro.isTransacting)
-        .toolbarBackground(Color(uiColor: .systemBackground), for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Close", systemImage: "xmark") {
-                    store.tapFeedback()
-                    dismiss()
-                }
-                .disabled(pro.isTransacting)
-            }
         }
     }
 
@@ -325,17 +243,27 @@ struct PricingView: View {
 
     private var plans: some View {
         let subscriptions = pro.packages.filter { $0.packageType != .lifetime }
-        let cards = ForEach(subscriptions, id: \.identifier) { plan in
-            planButton(plan)
-        }
         return VStack(spacing: 12) {
             if !subscriptions.isEmpty {
                 if typeSize >= .xxLarge {
-                    VStack(spacing: 12) { cards }
+                    VStack(spacing: 12) {
+                        ForEach(subscriptions, id: \.identifier) { plan in
+                            planButton(plan)
+                        }
+                    }
                 } else {
                     ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .top, spacing: 12) { cards }
-                        VStack(spacing: 14) { cards }
+                        HStack(alignment: .top, spacing: 12) {
+                            ForEach(subscriptions, id: \.identifier) { plan in
+                                planButton(plan, fillHeight: true)
+                            }
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        VStack(spacing: 14) {
+                            ForEach(subscriptions, id: \.identifier) { plan in
+                                planButton(plan)
+                            }
+                        }
                     }
                 }
             }
@@ -343,7 +271,7 @@ struct PricingView: View {
                 planButton(plan)
             }
         }
-        .disabled(pro.isTransacting || pro.isLoading)
+        .disabled(pro.isTransacting || (pro.isLoading && pro.packages.isEmpty))
     }
 
     private func trialDuration(for package: Package) -> String? {
@@ -399,10 +327,12 @@ struct PricingView: View {
         return Text("\(price) \(period)")
     }
 
-    private func planButton(_ plan: Package) -> some View {
+    private func planButton(_ plan: Package, fillHeight: Bool = false) -> some View {
         let selected = selectedPackage?.identifier == plan.identifier
         let isLifetime = plan.packageType == .lifetime
+        let isAnnual = plan.packageType == .annual
         let trial = trialDuration(for: plan)
+        let savings = isAnnual ? annualSavingsPercent : nil
         let price = plan.storeProduct.localizedPriceString
         let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
         let check = Image(systemName: selected ? "checkmark.circle.fill" : "circle")
@@ -417,7 +347,7 @@ struct PricingView: View {
                 selection = plan.identifier
             }
         } label: {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     planName(plan).font(.body.weight(.medium))
                     Spacer(minLength: 0)
@@ -430,6 +360,11 @@ struct PricingView: View {
                     Text(verbatim: price)
                         .font(.title2.weight(.semibold))
                         .fixedSize(horizontal: false, vertical: true)
+                    if let savings, trial != nil || typeSize >= .xxLarge {
+                        Text("Save \(savings)%")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.secondary)
+                    }
                 } else if typeSize >= .xxLarge {
                     Text("\(price) once").font(.body.weight(.medium))
                 }
@@ -439,9 +374,9 @@ struct PricingView: View {
             }
             .multilineTextAlignment(.leading)
             .padding(.horizontal, 16)
-            .padding(.top, isLifetime ? 14 : 18)
-            .padding(.bottom, 14)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, isLifetime ? 12 : 16)
+            .padding(.bottom, 12)
+            .frame(maxWidth: .infinity, maxHeight: fillHeight ? .infinity : nil, alignment: fillHeight ? .topLeading : .leading)
             .background(proGold.opacity(selected ? 0.10 : 0), in: shape)
             .overlay {
                 shape.strokeBorder(selected ? proGold : Color(uiColor: .separator), lineWidth: selected ? 1.5 : 1)
@@ -449,6 +384,14 @@ struct PricingView: View {
             .overlay(alignment: .top) {
                 if let trial, typeSize < .xxLarge {
                     Text("\(trial) free")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 3)
+                        .background(proGold, in: Capsule())
+                        .offset(y: -badgeOffset)
+                } else if let savings, typeSize < .xxLarge {
+                    Text("Save \(savings)%")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.black)
                         .padding(.horizontal, 10)
@@ -588,7 +531,7 @@ struct PricingView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(pro.isTransacting || pro.isLoading)
+        .disabled(pro.isTransacting || (pro.isLoading && pro.packages.isEmpty))
     }
 }
 
@@ -995,9 +938,9 @@ private struct TrialTimeline: View {
                     }
                 }
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) { content() }
+            VStack(alignment: .leading, spacing: 2) { content() }
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.vertical, 12)
+                .padding(.vertical, 7)
         }
         .fixedSize(horizontal: false, vertical: true)
     }

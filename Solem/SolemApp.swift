@@ -25,7 +25,9 @@ struct SolemApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("solem.onboarding.completed.v10") private var hasCompletedOnboarding = false
+    @AppStorage("solem.onboarding.paywallShown.v1") private var hasShownOnboardingPaywall = false
     @AppStorage("solem.proWelcome.completed.v1") private var hasSeenProWelcome = false
+    @State private var showingOnboardingPaywall = false
 
     private var showsProWelcome: Bool {
         hasCompletedOnboarding && pro.isPro && !pro.isTransacting && !pro.isPricingVisible && !hasSeenProWelcome
@@ -71,9 +73,22 @@ struct SolemApp: App {
                     }
                 } else {
                     OnboardingView {
+                        let shouldShowPaywall = !hasShownOnboardingPaywall
+                            && !pro.isPro
+                            && pro.isConfigured
+                            && ContentCatalog.hasProContent(in: ContentCatalog.current)
+                        if shouldShowPaywall {
+                            hasShownOnboardingPaywall = true
+                        }
                         promoOffer.markOnboardingCompleted()
+                        if shouldShowPaywall {
+                            promoOffer.markEngagementShownThisCycle()
+                        }
                         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.85)) {
                             hasCompletedOnboarding = true
+                        }
+                        if shouldShowPaywall {
+                            showingOnboardingPaywall = true
                         }
                     }
                     .transition(.opacity)
@@ -131,6 +146,9 @@ struct SolemApp: App {
                 }
                 .task(id: scenePhase) {
                     if scenePhase == .active { await pro.refresh() }
+                }
+                .fullScreenCover(isPresented: $showingOnboardingPaywall) {
+                    PricingView(catalogRevision: store.catalogRevision)
                 }
         }
     }

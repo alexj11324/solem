@@ -25,6 +25,7 @@ targets:
     dependencies:
       - package: RevenueCat
         product: RevenueCat
+      - sdk: AdServices.framework
       - target: SolemWidgets
         embed: true
     configFiles:
@@ -47,8 +48,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
         ENABLE_PREVIEWS: YES
-        MARKETING_VERSION: "1.2"
-        CURRENT_PROJECT_VERSION: "9"
+        MARKETING_VERSION: "1.2.1"
+        CURRENT_PROJECT_VERSION: "10"
   SolemWidgets:
     type: app-extension
     platform: iOS
@@ -70,8 +71,8 @@ targets:
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: "1.2"
-        CURRENT_PROJECT_VERSION: "9"
+        MARKETING_VERSION: "1.2.1"
+        CURRENT_PROJECT_VERSION: "10"
 schemes:
   Solem:
     build:

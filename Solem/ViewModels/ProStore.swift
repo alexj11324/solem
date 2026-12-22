@@ -71,6 +71,7 @@ final class ProStore: ObservableObject {
             return
         }
         let configuredPurchases = Purchases.configure(withAPIKey: key)
+        configuredPurchases.attribution.enableAdServicesAttributionTokenCollection()
         purchases = configuredPurchases
         customer = configuredPurchases.cachedCustomerInfo
     }
@@ -261,7 +262,7 @@ final class ProStore: ObservableObject {
         return PriceComparison(regularPriceString: regularProduct.localizedPriceString, savingsPercent: percent)
     }
 
-    private static func savingsPercent(regular: Decimal, discounted: Decimal) -> Int? {
+    static func savingsPercent(regular: Decimal, discounted: Decimal) -> Int? {
         guard regular > 0, discounted >= 0, discounted < regular else { return nil }
         let ratio = NSDecimalNumber(decimal: (regular - discounted) / regular).doubleValue
         guard ratio.isFinite else { return nil }

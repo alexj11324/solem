@@ -57,6 +57,7 @@
 		5C07A28A258B909E1B14BC93 /* FocusTagSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FE04E09A3F686EA3D2F2378 /* FocusTagSheet.swift */; };
 		5C6763DB9C084165886C5DF3 /* cover-pianoNocturne.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 6770F286420A2B428985D035 /* cover-pianoNocturne.jpg */; };
 		5DBF321CCB56A6D27B4519A2 /* ThemeArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61112946919219C7605C0E21 /* ThemeArtwork.swift */; };
+		5DC16D9006DAED0B9F3D64C7 /* AdServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DA5DDD23103C59348628D335 /* AdServices.framework */; };
 		5F7A304DD2F43BD1967C2015 /* FocusAlarmManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6723FBD2734A8D50D9E6C2EB /* FocusAlarmManager.swift */; };
 		66E48F6DA03AEDA20C0EE3EC /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = BD13CC34BCEFA501540DE7F8 /* Localizable.xcstrings */; };
 		67BEF391EF3C6D91381DCF93 /* ThemeShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = BEBB15634C6CAD9F0B64B0A6 /* ThemeShaders.metal */; };
@@ -235,6 +236,7 @@
 		CA6D96F17E67D4F3E3626D8A /* AchievementsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AchievementsView.swift; sourceTree = "<group>"; };
 		D1789718E79B41306A69F0A7 /* MetalThemeBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalThemeBackground.swift; sourceTree = "<group>"; };
 		D9C8E912C8B21BBC8BED87CA /* PaperGemSmoke.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperGemSmoke.png; sourceTree = "<group>"; };
+		DA5DDD23103C59348628D335 /* AdServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AdServices.framework; path = System/Library/Frameworks/AdServices.framework; sourceTree = SDKROOT; };
 		DB4B1A5827175CCEAAC549A0 /* sound-pianoChopin18.m4a */ = {isa = PBXFileReference; path = "sound-pianoChopin18.m4a"; sourceTree = "<group>"; };
 		DC577D71B31B948E1D01301A /* FocusShareView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusShareView.swift; sourceTree = "<group>"; };
 		DD3833F39CCE4AAB3313CA2E /* chime-focus-end.caf */ = {isa = PBXFileReference; path = "chime-focus-end.caf"; sourceTree = "<group>"; };
@@ -251,6 +253,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				135CEC1F5D3DB1B0599D7543 /* RevenueCat in Frameworks */,
+				5DC16D9006DAED0B9F3D64C7 /* AdServices.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -389,6 +392,14 @@
 			path = ThemePreviews;
 			sourceTree = "<group>";
 		};
+		AAD81094B78752A255C9BF73 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				DA5DDD23103C59348628D335 /* AdServices.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		ABB2DFDE6928C20A88A828C7 = {
 			isa = PBXGroup;
 			children = (
@@ -396,6 +407,7 @@
 				1C983B7E10D08C6D8279B145 /* Solem */,
 				CFB70E9D610A4E8803188B26 /* solem */,
 				F8CDAFBA68FD201D63B9D938 /* SolemWidgets */,
+				AAD81094B78752A255C9BF73 /* Frameworks */,
 				E0C46A2545867C9A937B74C3 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -711,7 +723,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Solem/Solem.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Solem/Info.plist;
@@ -725,7 +737,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.alexjiang.Solem;
 				PRODUCT_NAME = Solem;
 				REVENUECAT_PUBLIC_KEY = "$(REVENUECAT_APPLE_KEY)";
@@ -742,7 +754,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Solem/Solem.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Solem/Info.plist;
@@ -756,7 +768,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.alexjiang.Solem;
 				PRODUCT_NAME = Solem;
 				REVENUECAT_PUBLIC_KEY = "$(REVENUECAT_APPLE_KEY)";
@@ -771,7 +783,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = Shared/Solem.entitlements;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SolemWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Solem;
@@ -781,7 +793,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.alexjiang.Solem.widgets;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -859,7 +871,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = Shared/Solem.entitlements;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SolemWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Solem;
@@ -869,7 +881,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.alexjiang.Solem.widgets;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
