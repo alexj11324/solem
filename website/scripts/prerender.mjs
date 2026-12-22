@@ -25,3 +25,25 @@ for (const route of routes) {
   fs.writeFileSync(route.file, html, "utf8");
   console.log(`Prerendered ${route.key} -> ${path.relative(outDir, route.file)} (${html.length} bytes)`);
 }
+
+const staticDir = path.resolve(websiteRoot, "static");
+const requiredStaticFiles = [
+  "robots.txt",
+  "sitemap.xml",
+  "llms.txt",
+  "404.html",
+  "media/iphone-bezel.webp",
+  "media/og-card.png",
+];
+
+for (const fileName of requiredStaticFiles) {
+  const srcPath = path.join(staticDir, fileName);
+  const destPath = path.join(outDir, fileName);
+  if (!fs.existsSync(srcPath)) {
+    throw new Error(`Missing required static SEO/AEO file: ${srcPath}`);
+  }
+  fs.mkdirSync(path.dirname(destPath), { recursive: true });
+  fs.copyFileSync(srcPath, destPath);
+  const size = fs.statSync(destPath).size;
+  console.log(`Copied static ${fileName} -> ${path.relative(outDir, destPath)} (${size} bytes)`);
+}

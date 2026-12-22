@@ -19,6 +19,8 @@
 	<string>Solem saves completed focus time as Mindful Minutes in Apple Health, excluding pauses and breaks.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Solem uses alarms to alert you when a focus session or break finishes, even when your device is muted or in Focus mode.</string>
 	<key>NSAppleMusicUsageDescription</key>
 	<string>Solem connects to Apple Music so you can play focus playlists during your sessions.</string>
 	<key>NSSupportsLiveActivities</key>

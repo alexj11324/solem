@@ -463,20 +463,18 @@ private extension FocusSoundscape {
     }
 }
 
-/// Clean Apple Music symbol badge using standard SF Symbol (no custom app-icon imitation).
+/// Official Apple Music app icon artwork.
 struct AppleMusicIcon: View {
     var size: CGFloat = 24
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
-                .fill(Color.pink.opacity(0.16))
-            Image(systemName: "music.note")
-                .font(.system(size: size * 0.5, weight: .semibold))
-                .foregroundStyle(.pink)
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        Image("AppleMusic")
+            .renderingMode(.original)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous))
+            .accessibilityHidden(true)
     }
 }
 
@@ -490,6 +488,22 @@ struct AppleHealthIcon: View {
             .resizable()
             .scaledToFit()
             .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Official iCloud app icon artwork.
+struct ICloudIcon: View {
+    var size: CGFloat = 24
+
+    var body: some View {
+        Image("iCloud")
+            .renderingMode(.original)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous))
             .accessibilityHidden(true)
     }
 }

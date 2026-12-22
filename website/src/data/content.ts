@@ -34,22 +34,22 @@ export const PRO_PLANS: Record<
     price: "$17.99",
     cadence: "per year",
     badge: "Free trial eligible",
-    desc: "Unlock all 14 curated themes, focus stats, custom tags, Auto-Repeat, iCloud Sync, and Apple Health.",
+    desc: "Unlock all 14 living themes, iOS 26 System Alarm, focus stats, custom tags, Auto-Repeat, iCloud Sync, and Apple Health.",
     perk: "48-hour on-device reminder before trial renewal",
   },
   monthly: {
     price: "$2.99",
     cadence: "per month",
     badge: "Monthly",
-    desc: "Full Solem Pro access billed monthly through the App Store. Cancel anytime in your Apple Account settings.",
+    desc: "Full Solem Pro access billed every month through the App Store. Cancel anytime in your Apple Account settings.",
     perk: "Cancel anytime in your Apple Account settings",
   },
   lifetime: {
     price: "$19.99",
     cadence: "one-time",
     badge: "No subscription",
-    desc: "Pay once and keep every Solem Pro feature and theme—no renewing subscription required.",
-    perk: "Pay once—restore anytime with your Apple Account",
+    desc: "Pay once and keep all Solem Pro features and themes with no renewing subscription.",
+    perk: "Pay once and restore anytime with your Apple Account",
   },
 };
 
@@ -64,19 +64,19 @@ export const FAQ_ITEMS = [
     id: "q2",
     question: "How does iCloud Drive sync work?",
     answer:
-      "With Solem Pro and iCloud Drive enabled on your Apple Account, Solem automatically syncs your completed focus records, tags, and preferences across your iPhone and iPad using your private iCloud storage. An active running timer stays on the device where you started it.",
+      "With Solem Pro and iCloud Drive enabled on your Apple Account, Solem syncs your completed focus records, tags, and preferences across iPhone and iPad using your private iCloud storage. An active running timer stays on the device where you started it.",
   },
   {
     id: "q3",
     question: "How does Apple Health integration work?",
     answer:
-      "With Solem Pro, if you turn on Apple Health in Sync & Health settings and grant permission, Solem saves completed focus sessions as Mindful Minutes, excluding breaks and pauses. Solem never reads your health data.",
+      "With Solem Pro, turn on Apple Health under Apple Services in Settings and grant permission to save completed focus sessions as Mindful Minutes, excluding breaks and pauses. Solem never reads your health data.",
   },
   {
     id: "q4",
     question: "What happens to my tags and history if Solem Pro expires?",
     answer:
-      "Your tags and full session history stay safely on your device. You can keep using the focus timer, all 15 built-in soundscapes, Apple Music, the built-in Work, Study, and Reading tags, and Achievements for free. If you resubscribe later, you’ll regain access to focus stats, iCloud Sync, and custom tags.",
+      "Your tags and full session history stay on your device. You can keep using the focus timer, completion chimes, local notifications, all 15 built-in soundscapes, Apple Music, the built-in Work, Study, and Reading tags, and Achievements for free. Resubscribe later to restore System Alarm, focus stats, iCloud Sync, and custom tags.",
   },
   {
     id: "q5",
@@ -88,6 +88,24 @@ export const FAQ_ITEMS = [
     id: "q6",
     question: "Which devices and system features are supported?",
     answer:
-      "Solem is built natively for iPhone and iPad in both portrait and landscape, including Home Screen and Lock Screen widgets, Dynamic Island Live Activities, iOS 26 Liquid Glass controls, Dynamic Type, VoiceOver, and Reduce Motion.",
+      "Solem runs on iPhone and iPad in portrait and landscape, with Home Screen and Lock Screen widgets, Dynamic Island Live Activities, iOS 26 Liquid Glass controls, Dynamic Type, VoiceOver, and Reduce Motion.",
+  },
+  {
+    id: "q7",
+    question: "How does Solem alert me in Silent or Focus mode?",
+    answer:
+      "With Solem Pro on iOS 26 and later, System Alarm rings full-screen through Silent mode and Focus mode when a timer ends. Completion chimes, local timer notifications, optional daily focus reminders, and the 48-hour trial renewal reminder are included free.",
+  },
+  {
+    id: "q8",
+    question: "Can I use Solem offline, or listen to Apple Music while focusing?",
+    answer:
+      "Yes. Solem works offline with all 15 built-in classical, nature, quiet library, and brown-noise soundscapes bundled in the app for free. Apple Music subscribers can also connect their library to play personal playlists or curated focus playlists during sessions.",
+  },
+  {
+    id: "q9",
+    question: "How does Solem compare to other iOS Pomodoro and focus timers?",
+    answer:
+      "Solem is a native iPhone and iPad focus timer with no account wall and no cross-app tracking. Free users get 5 to 180 minute countdowns, unlimited ∞ count-up sessions, 2 living ambient themes, completion chimes, and 15 offline soundscapes. Solem Pro unlocks all 14 living ambient themes, iOS 26 System Alarm for Silent and Focus mode, Auto-Repeat cycles, focus stats, private iCloud Drive sync, and Apple Health Mindful Minutes, available as Monthly, Yearly, or one-time Lifetime plans.",
   },
 ];

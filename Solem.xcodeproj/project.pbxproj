@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		00B5B5F7D56263C4A88EEA78 /* sound-pianoReverie.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 57AE6D8594F892F51A4DD6BD /* sound-pianoReverie.m4a */; };
+		03CE8C739D64F3B737988995 /* DailyFocusReminder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8460F2EA784CD680B5E44483 /* DailyFocusReminder.swift */; };
 		041E6FD2B56748372C2038AA /* Preview-water.webp in Resources */ = {isa = PBXBuildFile; fileRef = 3A2418AE4119E73F8EE815CF /* Preview-water.webp */; };
 		0589003DACA9D0E05301C7AD /* AppleServiceConnections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97C65211859CC3298369A230 /* AppleServiceConnections.swift */; };
 		0AEA91F3A108FDE427389496 /* cover-acousticSatie.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 0238BD56CEB2D3D8E8A170CE /* cover-acousticSatie.jpg */; };
@@ -38,6 +39,7 @@
 		35AB3FCCF187C4DD7FD6142D /* ContentCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7D8243A00B5E36DC5903F18 /* ContentCatalog.swift */; };
 		36452D7A01C9F7C9BA1B44AC /* sound-pianoSatie.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 6B669D59CA1001C7093CB98A /* sound-pianoSatie.m4a */; };
 		39F36A7932B7ABC58C3A5115 /* sound-acousticSatie.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 5A8B3878BF81348BD231419F /* sound-acousticSatie.m4a */; };
+		3B8EDFD22A0EEE829D1D2C8E /* ProductUpdatesInviteSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3758BC86DD01D5BF8010A3E0 /* ProductUpdatesInviteSheet.swift */; };
 		3B95EC3FFE8E68FC17DB3597 /* PricingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D7E916BDFDB3ABA91F72421 /* PricingView.swift */; };
 		3C4FACACAAFA9B09CD1ECC38 /* ContentCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7D8243A00B5E36DC5903F18 /* ContentCatalog.swift */; };
 		4048A10FE309F7A1D34CDF9E /* TimerDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E65D80F8E5D22EB7450D193 /* TimerDisplay.swift */; };
@@ -47,12 +49,16 @@
 		4A564FDBC0FD35FC974E8047 /* FocusCompletionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 008D6538E0C63824426AF79B /* FocusCompletionView.swift */; };
 		4AB452741C861C0746738469 /* TimerSurfaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86AA123C2FA21DE56A74CF8C /* TimerSurfaces.swift */; };
 		4AB72AD5FE3882F1044DBE7A /* MedalSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 919282230EFC088CD0CB72E1 /* MedalSurface.swift */; };
+		4B6E0867BC32C243AA46ACD6 /* WidgetGuideSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42D6C100A8011FE55A14F6CC /* WidgetGuideSheet.swift */; };
+		4DAC317698113E5AE658E044 /* PushTokenManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DE093CAA40BA1DA17EC6D8A /* PushTokenManager.swift */; };
 		5038044892124DE28B5C1764 /* Preview-halftoneCmyk.webp in Resources */ = {isa = PBXBuildFile; fileRef = 3E595D82F8849901C891B6CB /* Preview-halftoneCmyk.webp */; };
 		54C8E341E8C602D1A9E6B0A5 /* TimerLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2ADD6AE032FAB224F0175EE /* TimerLiveActivity.swift */; };
 		59C329E89554FD0063BDA062 /* TimerDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E65D80F8E5D22EB7450D193 /* TimerDisplay.swift */; };
 		5C07A28A258B909E1B14BC93 /* FocusTagSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FE04E09A3F686EA3D2F2378 /* FocusTagSheet.swift */; };
 		5C6763DB9C084165886C5DF3 /* cover-pianoNocturne.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 6770F286420A2B428985D035 /* cover-pianoNocturne.jpg */; };
 		5DBF321CCB56A6D27B4519A2 /* ThemeArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61112946919219C7605C0E21 /* ThemeArtwork.swift */; };
+		5DC16D9006DAED0B9F3D64C7 /* AdServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DA5DDD23103C59348628D335 /* AdServices.framework */; };
+		5F7A304DD2F43BD1967C2015 /* FocusAlarmManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6723FBD2734A8D50D9E6C2EB /* FocusAlarmManager.swift */; };
 		66E48F6DA03AEDA20C0EE3EC /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = BD13CC34BCEFA501540DE7F8 /* Localizable.xcstrings */; };
 		67BEF391EF3C6D91381DCF93 /* ThemeShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = BEBB15634C6CAD9F0B64B0A6 /* ThemeShaders.metal */; };
 		6D08CC87C54E11EEC19BB38C /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 65B2F25CAEF45EC4D1A7B40A /* InfoPlist.xcstrings */; };
@@ -74,6 +80,7 @@
 		9A5952D4AA0A2A8A413BA20D /* TrialReminder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 976570655A0CBB03D785F4F3 /* TrialReminder.swift */; };
 		9B213659C1022738DB9663AF /* sound-quietLibrary.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 66498F8D5AE2ED70F1D09066 /* sound-quietLibrary.m4a */; };
 		9D4AB0157824E7D9BA423996 /* AppleMusicService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 564E7F753962750A9B41591D /* AppleMusicService.swift */; };
+		9E1F523650F13EBDB0687C3B /* chime-break-end.caf in Resources */ = {isa = PBXBuildFile; fileRef = B4B3279FB977A821ABDC7650 /* chime-break-end.caf */; };
 		9E29554C2393FE96877C6565 /* AchievementsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6D96F17E67D4F3E3626D8A /* AchievementsView.swift */; };
 		9EAF45625D047204E96B76BB /* sound-pianoNocturne.m4a in Resources */ = {isa = PBXBuildFile; fileRef = C99DB931A216876D854C5B2F /* sound-pianoNocturne.m4a */; };
 		A1832C0CD57F1CB7241BA7BA /* sound-brownNoise.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 3675F51A05AD355BCDBAA610 /* sound-brownNoise.m4a */; };
@@ -91,6 +98,7 @@
 		C2BE37BB9965CA6A857091EC /* LiquidGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 623A2AE2FDDB768B2B42917E /* LiquidGlass.swift */; };
 		C2D70F8C0F4BC37974ED5A59 /* sound-pianoClair.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 8C4010F332965529E3D46EAA /* sound-pianoClair.m4a */; };
 		C8C6979BF26C6523D4E4BE23 /* cover-riverStream.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 1D7C75F46FAAED0BD8ABB6B8 /* cover-riverStream.jpg */; };
+		CA66AE2D4B951E39A46DBB06 /* chime-focus-end.caf in Resources */ = {isa = PBXBuildFile; fileRef = DD3833F39CCE4AAB3313CA2E /* chime-focus-end.caf */; };
 		CAF7FA98BE3746B950C1C102 /* PaperHeatmap.png in Resources */ = {isa = PBXBuildFile; fileRef = 96876C42464ECCAF1922B007 /* PaperHeatmap.png */; };
 		CB3A92B4E8862078118A7297 /* sound-rainWindow.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 7B6BA35CCCB9DAC1D5B7C6F3 /* sound-rainWindow.m4a */; };
 		CBEDB852F183093392EDB1B8 /* cover-brownNoise.jpg in Resources */ = {isa = PBXBuildFile; fileRef = BC0BFB43950F238093C66B3C /* cover-brownNoise.jpg */; };
@@ -150,12 +158,14 @@
 		2F7C954D0BB70336F98FCA13 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		2F8FE9D1E1DAA4AA8021D721 /* cover-lightRain.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "cover-lightRain.jpg"; sourceTree = "<group>"; };
 		3675F51A05AD355BCDBAA610 /* sound-brownNoise.m4a */ = {isa = PBXFileReference; path = "sound-brownNoise.m4a"; sourceTree = "<group>"; };
+		3758BC86DD01D5BF8010A3E0 /* ProductUpdatesInviteSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductUpdatesInviteSheet.swift; sourceTree = "<group>"; };
 		3799150A96FA170820CD5367 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		3820474C3AA054109437263B /* Solem.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Solem.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3A2418AE4119E73F8EE815CF /* Preview-water.webp */ = {isa = PBXFileReference; path = "Preview-water.webp"; sourceTree = "<group>"; };
 		3E4341287324EFFC143A1FD2 /* PromoOfferView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromoOfferView.swift; sourceTree = "<group>"; };
 		3E595D82F8849901C891B6CB /* Preview-halftoneCmyk.webp */ = {isa = PBXFileReference; path = "Preview-halftoneCmyk.webp"; sourceTree = "<group>"; };
 		3FE04E09A3F686EA3D2F2378 /* FocusTagSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusTagSheet.swift; sourceTree = "<group>"; };
+		42D6C100A8011FE55A14F6CC /* WidgetGuideSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetGuideSheet.swift; sourceTree = "<group>"; };
 		4334EA7FD49E8C75262822DE /* cover-pianoReverie.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "cover-pianoReverie.jpg"; sourceTree = "<group>"; };
 		45C85B7DFFAB10975A8AE246 /* PaperLiquidMetal.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperLiquidMetal.png; sourceTree = "<group>"; };
 		483F4ACAF53BCB99C1E2FED2 /* cover-campfire.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "cover-campfire.jpg"; sourceTree = "<group>"; };
@@ -170,12 +180,14 @@
 		586EE7F35CB7D5500AE3B961 /* PaperShaders.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = PaperShaders.txt; sourceTree = "<group>"; };
 		588DDA4B5555D1B9E6B62A95 /* SolemApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolemApp.swift; sourceTree = "<group>"; };
 		5A8B3878BF81348BD231419F /* sound-acousticSatie.m4a */ = {isa = PBXFileReference; path = "sound-acousticSatie.m4a"; sourceTree = "<group>"; };
+		5DE093CAA40BA1DA17EC6D8A /* PushTokenManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushTokenManager.swift; sourceTree = "<group>"; };
 		5FAC816523E2CBF19F57F72B /* cover-rainWindow.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "cover-rainWindow.jpg"; sourceTree = "<group>"; };
 		61112946919219C7605C0E21 /* ThemeArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeArtwork.swift; sourceTree = "<group>"; };
 		623A2AE2FDDB768B2B42917E /* LiquidGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidGlass.swift; sourceTree = "<group>"; };
 		630A6EC30753F26216F49031 /* TimerModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerModels.swift; sourceTree = "<group>"; };
 		65B2F25CAEF45EC4D1A7B40A /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		66498F8D5AE2ED70F1D09066 /* sound-quietLibrary.m4a */ = {isa = PBXFileReference; path = "sound-quietLibrary.m4a"; sourceTree = "<group>"; };
+		6723FBD2734A8D50D9E6C2EB /* FocusAlarmManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusAlarmManager.swift; sourceTree = "<group>"; };
 		6770F286420A2B428985D035 /* cover-pianoNocturne.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "cover-pianoNocturne.jpg"; sourceTree = "<group>"; };
 		6B669D59CA1001C7093CB98A /* sound-pianoSatie.m4a */ = {isa = PBXFileReference; path = "sound-pianoSatie.m4a"; sourceTree = "<group>"; };
 		6C1EB74D8CF4DF45A7E96545 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -187,6 +199,7 @@
 		7B6BA35CCCB9DAC1D5B7C6F3 /* sound-rainWindow.m4a */ = {isa = PBXFileReference; path = "sound-rainWindow.m4a"; sourceTree = "<group>"; };
 		8193D9415E37A647716D1928 /* sound-campfire.m4a */ = {isa = PBXFileReference; path = "sound-campfire.m4a"; sourceTree = "<group>"; };
 		8413A31EA43FA0B22CBA2F16 /* PromoOfferManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromoOfferManager.swift; sourceTree = "<group>"; };
+		8460F2EA784CD680B5E44483 /* DailyFocusReminder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyFocusReminder.swift; sourceTree = "<group>"; };
 		848ECDEFE863792E81EFCAE0 /* FocusChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusChart.swift; sourceTree = "<group>"; };
 		86AA123C2FA21DE56A74CF8C /* TimerSurfaces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerSurfaces.swift; sourceTree = "<group>"; };
 		8C4010F332965529E3D46EAA /* sound-pianoClair.m4a */ = {isa = PBXFileReference; path = "sound-pianoClair.m4a"; sourceTree = "<group>"; };
@@ -208,6 +221,7 @@
 		A7546BE8068388587CDA25A6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		ACDBAF99BA6FFAFD112DD178 /* cover-quietLibrary.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "cover-quietLibrary.jpg"; sourceTree = "<group>"; };
 		B2D39A52CE88CA09C229C73B /* FocusSoundSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSoundSheet.swift; sourceTree = "<group>"; };
+		B4B3279FB977A821ABDC7650 /* chime-break-end.caf */ = {isa = PBXFileReference; path = "chime-break-end.caf"; sourceTree = "<group>"; };
 		B8A37C84047A79D0AD61DA49 /* cover-pianoChopin18.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "cover-pianoChopin18.jpg"; sourceTree = "<group>"; };
 		B9402668122466F263CA56CD /* FocusLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusLibrary.swift; sourceTree = "<group>"; };
 		B95370FD6E1E41DF26D7EF9B /* FocusSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSync.swift; sourceTree = "<group>"; };
@@ -222,11 +236,13 @@
 		CA6D96F17E67D4F3E3626D8A /* AchievementsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AchievementsView.swift; sourceTree = "<group>"; };
 		D1789718E79B41306A69F0A7 /* MetalThemeBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalThemeBackground.swift; sourceTree = "<group>"; };
 		D9C8E912C8B21BBC8BED87CA /* PaperGemSmoke.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PaperGemSmoke.png; sourceTree = "<group>"; };
+		DA5DDD23103C59348628D335 /* AdServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AdServices.framework; path = System/Library/Frameworks/AdServices.framework; sourceTree = SDKROOT; };
 		DB4B1A5827175CCEAAC549A0 /* sound-pianoChopin18.m4a */ = {isa = PBXFileReference; path = "sound-pianoChopin18.m4a"; sourceTree = "<group>"; };
 		DC577D71B31B948E1D01301A /* FocusShareView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusShareView.swift; sourceTree = "<group>"; };
+		DD3833F39CCE4AAB3313CA2E /* chime-focus-end.caf */ = {isa = PBXFileReference; path = "chime-focus-end.caf"; sourceTree = "<group>"; };
 		E054847FE8A6BF3D0FE4A72A /* BreakTimerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BreakTimerView.swift; sourceTree = "<group>"; };
 		E4EA3A6B295E7375F3494114 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		EF7BB52666CD6F88AE09F53F /* Purchases.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Purchases.xcconfig; sourceTree = "<group>"; };
+		E7C74172CBEC40DDDC48670A /* Purchases.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Purchases.xcconfig; sourceTree = "<group>"; };
 		F7D8243A00B5E36DC5903F18 /* ContentCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentCatalog.swift; sourceTree = "<group>"; };
 		F95380C23979AEBB161A2707 /* ProStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProStore.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -237,6 +253,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				135CEC1F5D3DB1B0599D7543 /* RevenueCat in Frameworks */,
+				5DC16D9006DAED0B9F3D64C7 /* AdServices.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -259,10 +276,12 @@
 				623A2AE2FDDB768B2B42917E /* LiquidGlass.swift */,
 				2F7C954D0BB70336F98FCA13 /* OnboardingView.swift */,
 				1D7E916BDFDB3ABA91F72421 /* PricingView.swift */,
+				3758BC86DD01D5BF8010A3E0 /* ProductUpdatesInviteSheet.swift */,
 				6C41C3E2B1D8D92E9EDC18F4 /* ProjectComparisonView.swift */,
 				3E4341287324EFFC143A1FD2 /* PromoOfferView.swift */,
 				A1C478ECF6E165CD79A37128 /* SettingsView.swift */,
 				0FB0F385ACC5B522A617144C /* TimerHomeView.swift */,
+				42D6C100A8011FE55A14F6CC /* WidgetGuideSheet.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -293,15 +312,6 @@
 			path = Solem;
 			sourceTree = "<group>";
 		};
-		34B864F7582394CC47D5321C /* solem-pr10 */ = {
-			isa = PBXGroup;
-			children = (
-				EF7BB52666CD6F88AE09F53F /* Purchases.xcconfig */,
-			);
-			name = "solem-pr10";
-			path = .;
-			sourceTree = "<group>";
-		};
 		3D416518042E4BDD790E56A3 /* Models */ = {
 			isa = PBXGroup;
 			children = (
@@ -316,6 +326,7 @@
 		3F6E846DC8EFD7B2AC9103EA /* ViewModels */ = {
 			isa = PBXGroup;
 			children = (
+				8460F2EA784CD680B5E44483 /* DailyFocusReminder.swift */,
 				F95380C23979AEBB161A2707 /* ProStore.swift */,
 				17C78BCA5CFFBD916F34D1A8 /* TimerStore.swift */,
 				86AA123C2FA21DE56A74CF8C /* TimerSurfaces.swift */,
@@ -381,15 +392,33 @@
 			path = ThemePreviews;
 			sourceTree = "<group>";
 		};
+		AAD81094B78752A255C9BF73 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				DA5DDD23103C59348628D335 /* AdServices.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		ABB2DFDE6928C20A88A828C7 = {
 			isa = PBXGroup;
 			children = (
 				7AC473717A1AC73C066C7E76 /* Shared */,
 				1C983B7E10D08C6D8279B145 /* Solem */,
-				34B864F7582394CC47D5321C /* solem-pr10 */,
+				CFB70E9D610A4E8803188B26 /* solem */,
 				F8CDAFBA68FD201D63B9D938 /* SolemWidgets */,
+				AAD81094B78752A255C9BF73 /* Frameworks */,
 				E0C46A2545867C9A937B74C3 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		CFB70E9D610A4E8803188B26 /* solem */ = {
+			isa = PBXGroup;
+			children = (
+				E7C74172CBEC40DDDC48670A /* Purchases.xcconfig */,
+			);
+			name = solem;
+			path = .;
 			sourceTree = "<group>";
 		};
 		E0C46A2545867C9A937B74C3 /* Products */ = {
@@ -406,11 +435,13 @@
 			children = (
 				564E7F753962750A9B41591D /* AppleMusicService.swift */,
 				A1A7C8EF5FC3D1934C4156BC /* CatalogSync.swift */,
+				6723FBD2734A8D50D9E6C2EB /* FocusAlarmManager.swift */,
 				6F018C767C830599DD658955 /* FocusHealth.swift */,
 				8E92DD82FCC0177917E74D89 /* FocusSoundPlayer.swift */,
 				B95370FD6E1E41DF26D7EF9B /* FocusSync.swift */,
 				07C4F40CAA4381665E72E9FC /* ICloudFiles.swift */,
 				8413A31EA43FA0B22CBA2F16 /* PromoOfferManager.swift */,
+				5DE093CAA40BA1DA17EC6D8A /* PushTokenManager.swift */,
 				03E4C3AB4E8DFF1A745DA509 /* ReviewPromptManager.swift */,
 			);
 			path = Services;
@@ -419,6 +450,8 @@
 		F1A48D9F279753E079F94CB8 /* Sounds */ = {
 			isa = PBXGroup;
 			children = (
+				B4B3279FB977A821ABDC7650 /* chime-break-end.caf */,
+				DD3833F39CCE4AAB3313CA2E /* chime-focus-end.caf */,
 				5A8B3878BF81348BD231419F /* sound-acousticSatie.m4a */,
 				3675F51A05AD355BCDBAA610 /* sound-brownNoise.m4a */,
 				8193D9415E37A647716D1928 /* sound-campfire.m4a */,
@@ -559,6 +592,8 @@
 				77D359384F2C314AEA5EFDEB /* Preview-paperTexture.webp in Resources */,
 				041E6FD2B56748372C2038AA /* Preview-water.webp in Resources */,
 				79CDD39BFF3FFD3A6882AF37 /* PrivacyInfo.xcprivacy in Resources */,
+				9E1F523650F13EBDB0687C3B /* chime-break-end.caf in Resources */,
+				CA66AE2D4B951E39A46DBB06 /* chime-focus-end.caf in Resources */,
 				0AEA91F3A108FDE427389496 /* cover-acousticSatie.jpg in Resources */,
 				CBEDB852F183093392EDB1B8 /* cover-brownNoise.jpg in Resources */,
 				7C757747B766AF7DD13B4440 /* cover-campfire.jpg in Resources */,
@@ -616,6 +651,8 @@
 				2239153893BC493B9C6C82E2 /* BreakTimerView.swift in Sources */,
 				AAA311887E990CE620E6954E /* CatalogSync.swift in Sources */,
 				35AB3FCCF187C4DD7FD6142D /* ContentCatalog.swift in Sources */,
+				03CE8C739D64F3B737988995 /* DailyFocusReminder.swift in Sources */,
+				5F7A304DD2F43BD1967C2015 /* FocusAlarmManager.swift in Sources */,
 				733629E398A622E23F539B52 /* FocusChart.swift in Sources */,
 				4A564FDBC0FD35FC974E8047 /* FocusCompletionView.swift in Sources */,
 				355DE3B37C174190B597C445 /* FocusExitSheet.swift in Sources */,
@@ -635,9 +672,11 @@
 				1A0168155E014908BDA19608 /* OnboardingView.swift in Sources */,
 				3B95EC3FFE8E68FC17DB3597 /* PricingView.swift in Sources */,
 				14B6441B89AF3A2E58B5BF79 /* ProStore.swift in Sources */,
+				3B8EDFD22A0EEE829D1D2C8E /* ProductUpdatesInviteSheet.swift in Sources */,
 				83E28293A86FFEED449EB547 /* ProjectComparisonView.swift in Sources */,
 				25EA8B9B5852F45C584AF8C3 /* PromoOfferManager.swift in Sources */,
 				344C94F45BE9DCE404F29804 /* PromoOfferView.swift in Sources */,
+				4DAC317698113E5AE658E044 /* PushTokenManager.swift in Sources */,
 				A305675F83DC8227506ACBD1 /* ReviewPromptManager.swift in Sources */,
 				95CE5682BCF27BF322270954 /* SettingsView.swift in Sources */,
 				482B2C661D354BBB4D1DF06D /* SolemApp.swift in Sources */,
@@ -649,6 +688,7 @@
 				1654255F2728259E5BA57F24 /* TimerStore.swift in Sources */,
 				4AB452741C861C0746738469 /* TimerSurfaces.swift in Sources */,
 				9A5952D4AA0A2A8A413BA20D /* TrialReminder.swift in Sources */,
+				4B6E0867BC32C243AA46ACD6 /* WidgetGuideSheet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -678,12 +718,12 @@
 /* Begin XCBuildConfiguration section */
 		195D96DADF47686AED1AE2AD /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = EF7BB52666CD6F88AE09F53F /* Purchases.xcconfig */;
+			baseConfigurationReference = E7C74172CBEC40DDDC48670A /* Purchases.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Solem/Solem.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 10;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Solem/Info.plist;
@@ -697,7 +737,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.alexjiang.Solem;
 				PRODUCT_NAME = Solem;
 				REVENUECAT_PUBLIC_KEY = "$(REVENUECAT_APPLE_KEY)";
@@ -709,12 +749,12 @@
 		};
 		90AD533D5E8E4986FD62CFC1 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = EF7BB52666CD6F88AE09F53F /* Purchases.xcconfig */;
+			baseConfigurationReference = E7C74172CBEC40DDDC48670A /* Purchases.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Solem/Solem.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 10;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Solem/Info.plist;
@@ -728,7 +768,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.alexjiang.Solem;
 				PRODUCT_NAME = Solem;
 				REVENUECAT_PUBLIC_KEY = "$(REVENUECAT_APPLE_KEY)";
@@ -743,7 +783,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = Shared/Solem.entitlements;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 10;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SolemWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Solem;
@@ -753,7 +793,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.alexjiang.Solem.widgets;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -831,7 +871,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = Shared/Solem.entitlements;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 10;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SolemWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Solem;
@@ -841,7 +881,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.alexjiang.Solem.widgets;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;

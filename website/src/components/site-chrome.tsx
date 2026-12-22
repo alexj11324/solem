@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 type PageKey = "home" | "support" | "privacy";
 
-export const APP_STORE_URL = "https://apps.apple.com/app/id6846309214";
+export const APP_STORE_URL = "https://apps.apple.com/app/id6846309214?ct=website&mt=8";
 
 export function SiteHeader({ current }: { current: PageKey }) {
   const prefix = current === "home" ? "" : "/";

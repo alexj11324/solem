@@ -1,0 +1,46 @@
+# Solem
+
+> Solem is a native iPhone and iPad focus and Pomodoro timer by Aspectly Labs. Open the app and start focusing with no account required and no cross-app tracking.
+
+## Quick Facts
+
+- **Product name:** Solem: Focus & Pomodoro Timer
+- **Developer / Publisher:** Aspectly Labs
+- **Official website:** https://getsolem.com/
+- **App Store:** https://apps.apple.com/app/id6846309214
+- **App Store ID:** 6846309214
+- **Platforms:** iPhone and iPad (iOS 17.0+ and iPadOS 17.0+, with iOS 26 System Alarm and Liquid Glass support)
+- **Category:** Productivity, Health & Fitness
+- **Support & Privacy contact:** support@getsolem.com
+
+## Core Features
+
+- **Flexible timer modes:** Tactile duration ruler for countdown sessions from 5 to 180 minutes, unlimited ∞ count-up mode for open-ended deep work, scheduled breaks, and Auto-Repeat focus/break cycles (Solem Pro).
+- **14 living ambient themes:** Moving light, color, and glass backdrops. 2 themes are free forever (Nocturne Grain, Curl Ink); 12 additional themes unlock with Solem Pro (Amber Sun, Solar Horizon, Dusk, Zen Ripple, Architectural Glass, Tidal Dots, Aurora Silk, Warm Prism, Eclipse Mist, Silk Ribbon, Breathing Halo, Brushed Titanium).
+- **Alerts and reminders:** Completion chimes, local timer notifications, optional daily focus reminders, and an on-device 48-hour reminder before an App Store free trial renews are included free. With Solem Pro on iOS 26+, System Alarm rings full-screen through Silent mode and Focus mode when a session ends.
+- **15 offline soundscapes and Apple Music:** All 15 built-in soundscapes work offline for free, including classical piano and guitar (Clair de Lune, Chopin Nocturnes, Debussy Rêverie, Erik Satie), nature sounds (Light Rain, Rain on Glass, Ocean Waves, Forest Stream, Forest Wind, Fireplace), Quiet Library, and Brown Noise, plus native Apple Music playlist playback for subscribers.
+- **Native iPhone and iPad experience:** Dynamic Island Live Activities, Lock Screen Live Activities, Home Screen and Lock Screen widgets, portrait and landscape layouts, iOS 26 Liquid Glass controls, Dynamic Type, VoiceOver, and Reduce Motion.
+- **Focus stats and 3D achievement medals:** Day, Week, Month, and Year focus trends with time by tag and peak focus hours (Solem Pro), plus 13 collectible 3D achievement medals for sessions, focus hours, daily streaks, and seasonal milestones (all 13 free).
+- **Private iCloud Drive sync and Apple Health (Solem Pro):** With Solem Pro, completed sessions, tags, and preferences sync across iPhone and iPad via your private iCloud Drive (active running timers stay local). Also with Solem Pro, optional write-only Apple Health integration saves completed focus time as Mindful Minutes, excluding breaks and pauses. Solem never reads health data.
+- **Privacy-first, no-account design:** Use Solem without creating an account. Focus history, tags, and achievements stay on your device or your private iCloud Drive and are never uploaded to Aspectly Labs servers, sold, or used for cross-app ad tracking.
+
+## Technical Specifications
+
+- Built with SwiftUI, real-time Metal shaders, iOS 26 AlarmKit (System Alarm in Solem Pro), MusicKit, ActivityKit, WidgetKit, HealthKit (write-only, Solem Pro), and private iCloud Drive sync (Solem Pro).
+
+## Pricing
+
+- **Free ($0 forever):** No account required. Includes countdown (5 to 180 min) and unlimited ∞ count-up timer, completion chimes, local notifications, daily focus reminders, 2 living ambient themes (Nocturne Grain, Curl Ink), all 15 offline soundscapes, Apple Music playlist playback, built-in Work/Study/Reading tags, all 13 achievements, Home and Lock Screen widgets, and Dynamic Island Live Activities.
+- **Solem Pro (Monthly):** $2.99 USD/month (App Store subscription, cancel anytime).
+- **Solem Pro (Yearly):** $17.99 USD/year (App Store subscription, free trial eligible with 48-hour on-device renewal reminder).
+- **Solem Pro (Lifetime):** $19.99 USD one-time purchase (no renewing subscription).
+- **Solem Pro unlocks:** All 14 living ambient themes, iOS 26 System Alarm (rings through Silent and Focus mode), Day/Week/Month/Year focus stats and peak hours, custom focus tags, Auto-Repeat focus and break cycles, private iCloud Drive sync, and Apple Health Mindful Minutes.
+
+*(Prices shown in USD; regional App Store pricing may vary.)*
+
+## Key Pages
+
+- [Home](https://getsolem.com/): Product overview, Chroma film, 14 living themes gallery, achievements, pricing, and FAQ.
+- [Support](https://getsolem.com/support/): Setup help, timer and notification troubleshooting, billing and trial details, and audio credits.
+- [Privacy Policy](https://getsolem.com/privacy/): Privacy disclosures covering on-device storage, iCloud Drive, Apple Health, Apple Music, notifications, RevenueCat purchase verification, and Cloudflare hosting.
+- [App Store Listing](https://apps.apple.com/app/id6846309214): Official iPhone and iPad download page.

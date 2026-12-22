@@ -28,13 +28,19 @@ struct AppleMusicConnectionButton: View {
                     }
                 } label: {
                     if service.isLoading {
-                        ProgressView("Connecting…")
+                        ProgressView()
                             .controlSize(.small)
+                            .accessibilityLabel("Connecting…")
                     } else {
-                        Text(service.authorizationStatus == .denied ? "Open Settings" : "Connect Apple Music")
+                        Text(service.authorizationStatus == .denied ? "Settings" : "Connect")
+                            .lineLimit(1)
                     }
                 }
                 .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .controlSize(.small)
+                .fixedSize()
+                .accessibilityLabel(service.authorizationStatus == .denied ? "Open Settings" : "Connect Apple Music")
                 .disabled(service.isLoading)
             }
         }
@@ -139,36 +145,36 @@ struct ProWelcomeView: View {
                         title: "iCloud Sync",
                         detail: "Sync your history, tags, and settings across devices."
                     ) {
-                        Image(systemName: "icloud")
-                            .font(.title3)
-                            .foregroundStyle(.primary)
+                        ICloudIcon(size: 28)
                     } control: {
-                        VStack(alignment: .leading, spacing: 3) {
-                            if sync.isEnabled {
-                                Text(sync.status)
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                                if sync.canRetry {
-                                    Button("Retry Sync") {
-                                        store.tapFeedback()
-                                        sync.activate()
+                        VStack(alignment: .trailing, spacing: 4) {
+                            Toggle(
+                                "iCloud Sync",
+                                isOn: Binding(
+                                    get: { sync.isEnabled },
+                                    set: { enabled in
+                                        store.selectionFeedback()
+                                        sync.setEnabled(enabled)
                                     }
-                                    .buttonStyle(.bordered)
-                                }
-                                if sync.canResume {
-                                    Button("Sync all local changes to this account") {
-                                        store.tapFeedback()
-                                        sync.resumeAfterAccountChange()
-                                    }
-                                    .buttonStyle(.bordered)
-                                }
-                            } else {
-                                Button("Turn On") {
+                                )
+                            )
+                            .labelsHidden()
+                            .tint(.blue)
+                            if sync.isEnabled && sync.canRetry {
+                                Button("Retry Sync") {
                                     store.tapFeedback()
-                                    sync.setEnabled(true)
+                                    sync.activate()
                                 }
+                                .font(.footnote.weight(.medium))
                                 .buttonStyle(.bordered)
-                                .accessibilityLabel("Turn on iCloud Sync")
+                            }
+                            if sync.isEnabled && sync.canResume {
+                                Button("Sync all local changes to this account") {
+                                    store.tapFeedback()
+                                    sync.resumeAfterAccountChange()
+                                }
+                                .font(.footnote.weight(.medium))
+                                .buttonStyle(.bordered)
                             }
                         }
                         .frame(minHeight: 44)
@@ -182,31 +188,33 @@ struct ProWelcomeView: View {
                     ) {
                         AppleHealthIcon(size: 28)
                     } control: {
-                        VStack(alignment: .leading, spacing: 3) {
-                            if health.isEnabled {
-                                Label("On", systemImage: "checkmark")
-                                    .foregroundStyle(.secondary)
-                            } else if !health.isAvailable {
+                        Group {
+                            if !health.isAvailable {
                                 Text("Unavailable")
+                                    .font(.subheadline)
                                     .foregroundStyle(.secondary)
                             } else if health.isRequesting {
-                                ProgressView("Checking access…")
+                                ProgressView()
                                     .controlSize(.small)
                             } else {
-                                if health.status != String(localized: "Off") {
-                                    Text(health.status)
-                                        .font(.footnote)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Button("Connect") {
-                                    store.tapFeedback()
-                                    Task { await health.enableForOnboarding() }
-                                }
-                                .buttonStyle(.bordered)
-                                .accessibilityLabel("Connect Apple Health")
+                                Toggle(
+                                    "Apple Health",
+                                    isOn: Binding(
+                                        get: { health.isEnabled },
+                                        set: { enabled in
+                                            store.selectionFeedback()
+                                            if enabled {
+                                                Task { await health.enableForOnboarding() }
+                                            } else {
+                                                health.setEnabled(false)
+                                            }
+                                        }
+                                    )
+                                )
+                                .labelsHidden()
+                                .tint(.blue)
                             }
                         }
-                        .font(.subheadline)
                         .frame(minHeight: 44)
                     }
 

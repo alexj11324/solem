@@ -14,6 +14,11 @@ struct TimerHomeView: View {
     @State private var isShowingSettings = false
     @State private var isShowingSounds = false
     @State private var isShowingPricing = false
+    @State private var isShowingWidgetGuide = false
+    @AppStorage("solem.widgetGuide.shown.v1") private var hasShownWidgetGuide = false
+    @State private var isShowingUpdatesInvite = false
+    @AppStorage("solem.updatesInvite.shown.v1") private var hasShownUpdatesInvite = false
+    @AppStorage("solem.onboarding.paywallShown.v1") private var hasShownOnboardingPaywall = false
     @State private var activePromoOffer: ProStore.PromoOffering?
     @State private var engagementTask: Task<Void, Never>?
     @State private var handledForegroundToken = 0
@@ -205,6 +210,12 @@ struct TimerHomeView: View {
         .sheet(isPresented: $isShowingSounds) {
             FocusSoundSheet(isFocusing: isActivelyFocusing)
         }
+        .sheet(isPresented: $isShowingWidgetGuide) {
+            WidgetGuideSheet()
+        }
+        .sheet(isPresented: $isShowingUpdatesInvite) {
+            ProductUpdatesInviteSheet()
+        }
         .fullScreenCover(isPresented: $isShowingPricing) {
             PricingView(catalogRevision: store.catalogRevision)
         }
@@ -225,6 +236,8 @@ struct TimerHomeView: View {
             tagSheet = nil
             isShowingSettings = false
             isShowingSounds = false
+            isShowingWidgetGuide = false
+            isShowingUpdatesInvite = false
             if !pro.isTransacting { activePromoOffer = nil }
             exitPrompt = nil
             isEditingFocus = false
@@ -258,6 +271,8 @@ struct TimerHomeView: View {
             && !isShowingSettings
             && !isShowingSounds
             && !isShowingPricing
+            && !isShowingWidgetGuide
+            && !isShowingUpdatesInvite
             && !pro.isPricingVisible
             && !(pro.isPro && !hasSeenProWelcome)
             && activePromoOffer == nil
@@ -278,6 +293,28 @@ struct TimerHomeView: View {
             }
 
             guard !Task.isCancelled, isIdleForEngagement else { return }
+            if !hasShownOnboardingPaywall && !pro.isPro && pro.isConfigured
+                && ContentCatalog.hasProContent(in: ContentCatalog.current)
+                && store.completedFocusSessions >= 1 {
+                hasShownOnboardingPaywall = true
+                promoOffer.markEngagementShownThisCycle()
+                isShowingPricing = true
+                return
+            }
+
+            if !hasShownWidgetGuide && store.completedFocusSessions >= 1 {
+                hasShownWidgetGuide = true
+                isShowingWidgetGuide = true
+                return
+            }
+
+            if !hasShownUpdatesInvite && !PushTokenManager.shared.marketingOptIn && store.completedFocusSessions >= 1 {
+                hasShownUpdatesInvite = true
+                isShowingUpdatesInvite = true
+                return
+            }
+
+            guard !Task.isCancelled, isIdleForEngagement else { return }
             let reviewConfig = ContentCatalog.effectiveReviewPrompt(in: ContentCatalog.current)
             if reviewPrompt.shouldPrompt(completedSessions: store.completedFocusSessions, config: reviewConfig) {
                 reviewPrompt.recordPrompt()
@@ -292,7 +329,15 @@ struct TimerHomeView: View {
         engagementTask = Task {
             try? await Task.sleep(for: .milliseconds(600))
             guard !Task.isCancelled, isIdleForEngagement else { return }
-            _ = await presentPromoOfferIfEligible(moment: .onForeground)
+            if await presentPromoOfferIfEligible(moment: .onForeground) {
+                return
+            }
+            guard !Task.isCancelled, isIdleForEngagement else { return }
+            if !hasShownUpdatesInvite && !PushTokenManager.shared.marketingOptIn
+                && (store.completedFocusSessions >= 1 || hasShownWidgetGuide) {
+                hasShownUpdatesInvite = true
+                isShowingUpdatesInvite = true
+            }
         }
     }
 
@@ -331,6 +376,7 @@ struct TimerHomeView: View {
                         reduceMotion: reduceMotion,
                         isAnimating: store.mode == .focus && scenePhase == .active
                             && !isShowingSettings && !isShowingSounds && !isShowingPricing
+                            && !isShowingWidgetGuide && !isShowingUpdatesInvite
                             && activePromoOffer == nil && sharedSession == nil && tagSheet == nil
                             && store.completedSession == nil
                             && (scrolledThemeID == nil || scrolledThemeID == candidate.id)
@@ -424,10 +470,35 @@ struct TimerHomeView: View {
         .accessibilityHint("Opens the soundscape and Apple Music picker.")
     }
 
+    private var showsProToolbarButton: Bool {
+        !pro.isPro && pro.isConfigured && ContentCatalog.hasProContent(in: ContentCatalog.current)
+    }
+
+    private var proToolbarButton: some View {
+        Button {
+            store.tapFeedback()
+            isShowingPricing = true
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "sun.max.fill")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(theme.isDark ? solemProGold : Color(red: 0.85, green: 0.36, blue: 0.21))
+                Text("Pro")
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+            }
+            .frame(minHeight: 30)
+            .contentShape(Rectangle())
+        }
+        .timerButtonStyle(shape: .capsule, theme: theme)
+        .accessibilityLabel("Solem Pro pricing")
+        .accessibilityIdentifier("toolbarPro")
+    }
+
     private var focusToolbar: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             if !store.hasStarted {
-                tagButton.frame(maxWidth: 200, alignment: .leading)
+                tagButton.frame(maxWidth: 180, alignment: .leading)
             } else if let tag = store.tag(for: store.selectedTagID) {
                 HStack(spacing: 7) {
                     Image(systemName: "tag")
@@ -437,13 +508,18 @@ struct TimerHomeView: View {
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
                 .solemGlassEffect(in: Capsule(), theme: theme)
-                .frame(maxWidth: 200, alignment: .leading)
+                .frame(maxWidth: 180, alignment: .leading)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Focus tag")
                 .accessibilityValue(tag.displayName)
             }
             Spacer(minLength: 0)
+            if showsProToolbarButton {
+                proToolbarButton
+                    .layoutPriority(1)
+            }
             repeatButton
+                .layoutPriority(1)
             Button(action: openSettings) {
                 Image(systemName: "slider.horizontal.3")
                     .font(.title3.weight(.medium))
@@ -452,6 +528,7 @@ struct TimerHomeView: View {
             }
             .timerButtonStyle(shape: .circle, theme: theme)
             .accessibilityLabel("Settings")
+            .layoutPriority(1)
         }
         .controlSize(.large)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)

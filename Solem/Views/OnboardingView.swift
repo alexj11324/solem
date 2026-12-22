@@ -3,6 +3,7 @@ import UserNotifications
 
 struct OnboardingView: View {
     @EnvironmentObject private var store: TimerStore
+    @EnvironmentObject private var pro: ProStore
     @ObservedObject private var appleMusic = AppleMusicService.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -99,6 +100,9 @@ struct OnboardingView: View {
             let settings = await UNUserNotificationCenter.current().notificationSettings()
             notificationStatus = settings.authorizationStatus
             await appleMusic.refreshIfAuthorized()
+            if pro.isConfigured && !pro.isPro && (pro.packages.isEmpty || pro.customer == nil) {
+                await pro.loadPlans()
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }

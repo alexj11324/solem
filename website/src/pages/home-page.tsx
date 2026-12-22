@@ -43,23 +43,23 @@ import {
 const DETAILS = [
   {
     icon: Smartphone,
-    title: "iPhone & iPad native",
-    body: "Portrait and landscape layouts built with SwiftUI, Metal, and iOS 26 Liquid Glass controls.",
+    title: "Native iPhone and iPad app",
+    body: "Runs in portrait and landscape on iPhone and iPad with iOS 26 Liquid Glass controls.",
   },
   {
     icon: Cloud,
     title: "Private iCloud Sync",
-    body: "With Solem Pro, your focus history, tags, and settings sync automatically across devices through your private iCloud Drive.",
+    body: "With Solem Pro, your focus history, tags, and settings sync across iPhone and iPad through your private iCloud Drive.",
   },
   {
     icon: Heart,
     title: "Apple Health Mindful Minutes",
-    body: "Optionally save completed focus time to Apple Health, excluding breaks and pauses. Solem never reads your health data.",
+    body: "With Solem Pro, save completed focus time to Apple Health, excluding breaks and pauses. Solem never reads your health data.",
   },
   {
     icon: Repeat,
-    title: "Optional breaks & Auto-Repeat",
-    body: "Pair countdown sessions with breaks and Auto-Repeat cycles—without breaking your flow.",
+    title: "Breaks and Auto-Repeat",
+    body: "Pair countdown sessions with scheduled breaks, or unlock Auto-Repeat cycles with Solem Pro for back-to-back study or work blocks.",
   },
   {
     icon: Accessibility,
@@ -68,14 +68,14 @@ const DETAILS = [
   },
   {
     icon: Bell,
-    title: "Respectful alerts & reminders",
-    body: "Customizable timer alerts plus an on-device reminder 48 hours before an App Store free trial renews.",
+    title: "Alerts and reminders",
+    body: "Completion chimes, local timer notifications, daily focus reminders, and a 48-hour trial reminder come free. Solem Pro adds iOS 26 System Alarm to ring through Silent and Focus mode.",
   },
 ];
 
 const FREE_PERKS = [
   "Countdown (5–180 min) and unlimited ∞ count-up",
-  "2 curated live themes (Nocturne Grain & Curl Ink)",
+  "2 live ambient themes (Nocturne Grain & Curl Ink)",
   "All 15 built-in classical and ambient soundscapes",
   "Apple Music playlist playback during focus sessions",
   "Work, Study, and Reading tags plus all 13 achievements",
@@ -92,7 +92,7 @@ function ThemeTile({ theme }: { theme: ThemeItem }) {
           height={747}
           loading="lazy"
           decoding="async"
-          alt={`${theme.title} real-time Metal shader theme`}
+          alt={`${theme.title} living ambient theme`}
           className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
       </div>
@@ -119,14 +119,28 @@ function AppScreen({ name, alt, className, eager = false }: {
   eager?: boolean;
 }) {
   return (
-    <img
-      src={`/media/screenshots/${name}.webp`}
-      width={660}
-      height={1434}
-      alt={alt}
-      loading={eager ? "eager" : "lazy"}
-      className={`solem-screen ${className}`}
-    />
+    <div className={`solem-device ${className}`}>
+      <div className="solem-device-screen">
+        <img
+          src={`/media/screenshots/${name}.webp`}
+          width={660}
+          height={1434}
+          alt={alt}
+          loading={eager ? "eager" : "lazy"}
+          decoding={eager ? "sync" : "async"}
+        />
+      </div>
+      <img
+        src="/media/iphone-bezel.webp"
+        width={800}
+        height={1655}
+        alt=""
+        aria-hidden="true"
+        loading={eager ? "eager" : "lazy"}
+        decoding={eager ? "sync" : "async"}
+        className="solem-device-bezel"
+      />
+    </div>
   );
 }
 
@@ -167,9 +181,10 @@ export function HomePage() {
           <h1 className="text-balance text-[clamp(1.75rem,9vw,4.25rem)] leading-[1.05] font-semibold tracking-[-0.055em]">
             Make time for focus.
           </h1>
-          <p className="mx-auto mt-4 max-w-lg text-base leading-relaxed text-balance text-muted-foreground sm:text-lg">
-            A focus timer for iPhone and iPad.{" "}
-            <span className="block">Set a time limit or count up.</span>
+          <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-balance text-muted-foreground sm:text-lg">
+            A quiet Pomodoro and focus timer for iPhone and iPad. Living ambient
+            themes, 15 offline soundscapes, and Apple Music, with no account
+            required.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-4">
             <a href={APP_STORE_URL} className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -364,10 +379,10 @@ export function HomePage() {
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                 <div className="max-w-2xl">
                   <p className="text-sm font-medium text-zinc-400">
-                    14 Curated Themes
+                    14 Living Ambient Themes
                   </p>
                   <h2 className="mt-2 text-balance text-3xl font-semibold tracking-[-0.03em] text-white sm:text-4xl">
-                    Every mood, rendered live.
+                    Every mood, in motion.
                   </h2>
                   <p className="mt-3 text-base leading-relaxed text-zinc-400">
                     Swipe on the timer to switch themes. Nocturne Grain and Curl
@@ -455,14 +470,14 @@ export function HomePage() {
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
               <p className="text-sm font-medium text-muted-foreground">
-                Native Craft
+                Details
               </p>
               <h2 className="mt-2 text-balance text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
                 Native from the first frame.
               </h2>
               <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-                No accounts, no cross-app tracking, and no web views—just
-                thoughtful iOS and iPadOS craftsmanship.
+                Open the app and start focusing. Solem runs on iPhone and iPad
+                with no account wall and no cross-app tracking.
               </p>
             </div>
 
@@ -500,8 +515,8 @@ export function HomePage() {
               </h2>
               <p className="mt-3 text-base leading-relaxed text-muted-foreground">
                 Start focusing for free without an account. Upgrade to Solem Pro
-                for all 14 curated themes, focus stats, custom tags, Auto-Repeat,
-                iCloud Sync, and Apple Health.
+                for all 14 living themes, iOS 26 System Alarm, focus stats,
+                custom tags, Auto-Repeat, iCloud Sync, and Apple Health.
               </p>
 
               <div className="mt-6 flex justify-center">
@@ -594,7 +609,11 @@ export function HomePage() {
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 size-4 shrink-0 text-white" />
-                      <span>All 14 curated live themes</span>
+                      <span>All 14 living ambient themes</span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <Check className="mt-0.5 size-4 shrink-0 text-white" />
+                      <span>iOS 26 System Alarm (rings through Silent &amp; Focus mode)</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 size-4 shrink-0 text-white" />
@@ -650,8 +669,8 @@ export function HomePage() {
                   Common questions.
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                  Clear answers on privacy, iCloud Drive sync, Apple Health, and
-                  Solem Pro.
+                  Clear answers on alerts, offline soundscapes, privacy, iCloud
+                  Drive sync, Apple Health, and Solem Pro.
                 </p>
                 <div className="mt-5">
                   <Button variant="outline" size="sm" asChild>
