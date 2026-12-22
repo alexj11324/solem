@@ -32,6 +32,7 @@ final class TimerStore: ObservableObject {
                 remaining = mode.duration(using: settings)
             }
             if isRunning, (oldValue.soundAndHaptics != settings.soundAndHaptics ||
+                oldValue.useSystemAlarm != settings.useSystemAlarm ||
                 (isAutoRepeatActive && (oldValue.shortBreakMinutes != settings.shortBreakMinutes ||
                     oldValue.longBreakMinutes != settings.longBreakMinutes ||
                     oldValue.sessionsBeforeLongBreak != settings.sessionsBeforeLongBreak))) {
@@ -519,34 +520,75 @@ final class TimerStore: ObservableObject {
     private func updateNotifications() {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: Self.notificationIDs)
+        Task { @MainActor in
+            FocusAlarmManager.shared.cancelActiveAlarm()
+        }
         guard let endDate else { return }
-        center.requestAuthorization(options: [.alert, .sound]) { [weak self] granted, _ in
-            DispatchQueue.main.async {
-                guard let self, granted, self.endDate == endDate else { return }
-                var deadline = endDate
-                var nextMode = self.mode
-                var count = self.completedFocusSessions
-                let focus = self.repeatFocusDuration ?? self.countdownDuration
-                for id in Self.notificationIDs {
-                    let content = UNMutableNotificationContent()
-                    if nextMode == .focus {
-                        content.title = String(localized: "Focus complete")
-                        let minutes = Int(focus / 60)
-                        content.body = String(localized: "You stayed focused for \(minutes) minutes. Nice work.")
-                        count += 1
-                    } else {
-                        content.title = self.isAutoRepeatActive ? String(localized: "Time to focus") : String(localized: "Ready to focus?")
+
+        let targetEndDate = endDate
+        let shouldUseAlarm = settings.useSystemAlarm
+        let currentMode = mode
+        let accentColor = effectiveTheme.accent
+        let playSound = settings.soundAndHaptics
+
+        Task { @MainActor [weak self] in
+            guard let self, self.endDate == targetEndDate else { return }
+            var alarmScheduled = false
+            if shouldUseAlarm {
+                let delay = targetEndDate.timeIntervalSinceNow
+                if delay > 1 {
+                    alarmScheduled = await FocusAlarmManager.shared.scheduleCountdown(
+                        duration: delay,
+                        mode: currentMode,
+                        tintColor: accentColor,
+                        playSound: playSound
+                    )
+                }
+            }
+            guard self.endDate == targetEndDate else {
+                if alarmScheduled { FocusAlarmManager.shared.cancelActiveAlarm() }
+                return
+            }
+
+            center.requestAuthorization(options: [.alert, .sound]) { [weak self] granted, _ in
+                DispatchQueue.main.async {
+                    if granted {
+                        Task { @MainActor in
+                            await PushTokenManager.shared.registerIfAuthorized()
+                        }
                     }
-                    if self.settings.soundAndHaptics { content.sound = .default }
-                    let delay = deadline.timeIntervalSinceNow
-                    if delay > 1 {
-                        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
-                        center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+                    guard let self, granted, self.endDate == targetEndDate else { return }
+                    var deadline = targetEndDate
+                    var nextMode = self.mode
+                    var count = self.completedFocusSessions
+                    let focus = self.repeatFocusDuration ?? self.countdownDuration
+                    for (index, id) in Self.notificationIDs.enumerated() {
+                        let skipFirstForAlarm = alarmScheduled && index == 0
+                        if !skipFirstForAlarm {
+                            let content = UNMutableNotificationContent()
+                            if nextMode == .focus {
+                                content.title = String(localized: "Focus complete")
+                                let minutes = Int(focus / 60)
+                                content.body = String(localized: "You stayed focused for \(minutes) minutes. Nice work.")
+                            } else {
+                                content.title = self.isAutoRepeatActive ? String(localized: "Time to focus") : String(localized: "Ready to focus?")
+                            }
+                            if self.settings.soundAndHaptics {
+                                let soundName = nextMode == .focus ? "chime-focus-end.caf" : "chime-break-end.caf"
+                                content.sound = UNNotificationSound(named: UNNotificationSoundName(soundName))
+                            }
+                            let delay = deadline.timeIntervalSinceNow
+                            if delay > 1 {
+                                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
+                                center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+                            }
+                        }
+                        if nextMode == .focus { count += 1 }
+                        guard self.isAutoRepeatActive else { break }
+                        nextMode = nextMode == .focus ? self.breakMode(after: count) : .focus
+                        let duration = nextMode == .focus ? focus : nextMode.duration(using: self.settings)
+                        deadline = deadline.addingTimeInterval(duration)
                     }
-                    guard self.isAutoRepeatActive else { break }
-                    nextMode = nextMode == .focus ? self.breakMode(after: count) : .focus
-                    let duration = nextMode == .focus ? focus : nextMode.duration(using: self.settings)
-                    deadline = deadline.addingTimeInterval(duration)
                 }
             }
         }
@@ -639,15 +681,18 @@ final class TimerStore: ObservableObject {
         if isRunning && ticker == nil { startTicker() }
         updateSchedule(at: now)
         if reason == .timerElapsed || (finishingFocus && reason == .finishedByUser) {
-            completionFeedback()
+            completionFeedback(for: finishingFocus ? .focus : .shortBreak)
         }
         return true
     }
 
-    private func completionFeedback() {
+    private func completionFeedback(for finishedMode: TimerMode) {
         guard settings.soundAndHaptics else { return }
         let generator = UINotificationFeedbackGenerator()
         generator.notificationOccurred(.success)
+        Task { @MainActor in
+            FocusSoundPlayer.shared.playCompletionChime(for: finishedMode)
+        }
     }
 
     private func saveSettings() {

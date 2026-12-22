@@ -1,6 +1,70 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "NSAlarmKitUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem verwendet Wecker, um dich am Ende einer Fokussitzung oder Pause zu benachrichtigen – selbst im Stumm- oder Fokusmodus."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem uses alarms to alert you when a focus session or break finishes, even when your device is muted or in Focus mode."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem usa alarmas para avisarte cuando termina una sesión de enfoque o descanso, incluso en silencio o modo Concentración."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem utilise les alarmes pour vous avertir à la fin d’une session ou d’une pause, même en mode Silence ou Concentration."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem usa le sveglie per avvisarti al termine di una sessione o pausa, anche in modalità Silenzioso o Full Immersion."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消音モードや集中モード中でも、集中セッションや休憩の終了をお知らせするため、Solemはアラーム機能を使用します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "무음 또는 집중 모드에서도 집중 세션이나 휴식이 끝날 때 알려드리기 위해 Solem이 알람 기능을 사용합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Solem usa alarmes para avisar quando uma sessão de foco ou pausa termina, mesmo no modo Silencioso ou Foco."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem 使用系统闹钟在专注或休息结束时提醒你，即使设备处于静音或专注模式也能及时收到提示。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solem 使用系統鬧鐘在專注或休息結束時提醒你，即使裝置處於靜音或專注模式也能即時收到提示。"
+          }
+        }
+      }
+    },
     "NSAppleMusicUsageDescription": {
       "localizations": {
         "de": {

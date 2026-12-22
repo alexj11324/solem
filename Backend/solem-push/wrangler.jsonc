@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "solem-push",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-21",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "solem-push-db",
+      "database_id": "2e6afc8f-def2-4d81-b36b-142f503c50be"
+    }
+  ]
+}

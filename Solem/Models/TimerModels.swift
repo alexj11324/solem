@@ -458,6 +458,7 @@ struct FocusSettings: Codable, Equatable {
     var soundscape = FocusSoundscape.off
     var theme = SolemTheme.nocturneGrain
     var keepScreenOnDuringFocus = true
+    var useSystemAlarm = true
 
     static let defaults = FocusSettings()
 
@@ -475,6 +476,8 @@ struct FocusSettings: Codable, Equatable {
         theme = try values.decode(SolemTheme.self, forKey: .theme)
         keepScreenOnDuringFocus = try values.decodeIfPresent(Bool.self, forKey: .keepScreenOnDuringFocus)
             ?? Self.defaults.keepScreenOnDuringFocus
+        useSystemAlarm = try values.decodeIfPresent(Bool.self, forKey: .useSystemAlarm)
+            ?? Self.defaults.useSystemAlarm
     }
 }
 

@@ -56,6 +56,9 @@ struct SettingsView: View {
     @EnvironmentObject private var pro: ProStore
     @EnvironmentObject private var sync: FocusSync
     @EnvironmentObject private var health: FocusHealth
+    @EnvironmentObject private var dailyReminder: DailyFocusReminder
+    @ObservedObject private var alarmManager = FocusAlarmManager.shared
+    @ObservedObject private var pushTokens = PushTokenManager.shared
     @Environment(\.self) private var environment
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -65,23 +68,10 @@ struct SettingsView: View {
     @State private var editingDuration: DurationField?
     @State private var showingThemes = false
     @State private var showingPricing = false
+    @State private var showingWidgetGuide = false
 
     private var theme: SolemTheme { store.effectiveTheme }
-    private var switchTint: Color {
-        let accent = theme.accent
-        guard colorScheme == .dark && !theme.isDark else { return accent }
-
-        // Keep the theme hue and enough contrast for the white switch thumb.
-        var track = accent.resolve(in: environment)
-        let luminance = 0.2126 * track.linearRed + 0.7152 * track.linearGreen + 0.0722 * track.linearBlue
-        let maximumLuminance: Float = 0.27
-        guard luminance > maximumLuminance else { return accent }
-        let scale = maximumLuminance / luminance
-        track.linearRed *= scale
-        track.linearGreen *= scale
-        track.linearBlue *= scale
-        return Color(track)
-    }
+    private var switchTint: Color { .blue }
 
     private var isAutoRepeatUnavailable: Bool {
         store.countUpStart != nil || (!store.hasStarted && store.settings.focusMinutes == 0)
@@ -153,6 +143,27 @@ struct SettingsView: View {
                         detail: "Prevent Auto-Lock so your timer stays visible while you focus.",
                         value: $store.settings.keepScreenOnDuringFocus
                     )
+                    if alarmManager.isSupported {
+                        systemAlarmRow
+                    }
+                    dailyReminderRows
+                    preferenceRow(
+                        "Product Updates & Offers",
+                        detail: "Occasional alerts for new themes, features, and special offers.",
+                        value: Binding(
+                            get: { pushTokens.marketingOptIn },
+                            set: { enabled in Task { await pushTokens.setMarketingOptIn(enabled) } }
+                        )
+                    )
+                    Button {
+                        store.tapFeedback()
+                        showingWidgetGuide = true
+                    } label: {
+                        navigationRow(
+                            "Home Screen Widget",
+                            detail: "Keep your timer and daily streak one glance away."
+                        )
+                    }
                 }
 
                 syncSection
@@ -234,12 +245,101 @@ struct SettingsView: View {
         .sheet(isPresented: $showingThemes) {
             ThemePicker(catalogRevision: ContentCatalog.current?.revision, selectedTheme: theme)
         }
+        .sheet(isPresented: $showingWidgetGuide) {
+            WidgetGuideSheet()
+        }
         .tint(.primary)
     }
 
     private func open(_ page: Destination) {
         store.tapFeedback()
         destination = page
+    }
+
+    private var systemAlarmRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            preferenceRow(
+                "System Alarm",
+                detail: "Ring through Silent and Focus mode when a timer finishes.",
+                value: Binding(
+                    get: { store.settings.useSystemAlarm },
+                    set: { enabled in
+                        if !enabled {
+                            store.settings.useSystemAlarm = false
+                            alarmManager.cancelActiveAlarm()
+                            return
+                        }
+                        Task {
+                            let granted = await alarmManager.requestAuthorization()
+                            store.settings.useSystemAlarm = granted
+                        }
+                    }
+                )
+            )
+            if alarmManager.authorizationDenied {
+                permissionSettingsHint("Allow Alarms in iOS Settings to enable System Alarm.")
+            }
+        }
+    }
+
+    private var dailyReminderRows: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            preferenceRow(
+                "Daily Focus Reminder",
+                detail: "A gentle daily nudge to start a quiet focus session.",
+                value: Binding(
+                    get: { dailyReminder.isEnabled },
+                    set: { enabled in
+                        Task { await dailyReminder.setEnabled(enabled) }
+                    }
+                )
+            )
+            if dailyReminder.isEnabled {
+                Divider().padding(.leading, 18)
+                HStack {
+                    Text("Reminder Time")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    DatePicker(
+                        "Reminder Time",
+                        selection: Binding(
+                            get: { dailyReminder.reminderTime },
+                            set: { date in Task { await dailyReminder.setTime(date) } }
+                        ),
+                        displayedComponents: .hourAndMinute
+                    )
+                    .labelsHidden()
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 12)
+                .frame(minHeight: 54)
+            }
+            if dailyReminder.permissionDenied {
+                permissionSettingsHint("Allow Notifications in iOS Settings to receive daily reminders.")
+            }
+        }
+    }
+
+    private func permissionSettingsHint(_ message: LocalizedStringKey) -> some View {
+        HStack(spacing: 10) {
+            Text(message)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Open Settings") {
+                store.tapFeedback()
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            }
+            .font(.footnote.weight(.medium))
+            .buttonStyle(.plain)
+            .foregroundStyle(.primary)
+        }
+        .padding(.horizontal, 18)
+        .padding(.bottom, 12)
     }
 
     private var proBanner: some View {
@@ -569,14 +669,16 @@ struct SettingsView: View {
         return VStack(alignment: .leading, spacing: 8) {
             settingsGroup("Apple Services") {
                 AppleMusicConnectionRow()
-                Divider().padding(.leading, 18)
+                Divider().padding(.leading, 60)
                 if canSyncCloud {
                     syncRow(
                         "iCloud Sync",
                         detail: "Automatically sync your focus history, tags, and settings across all your devices.",
                         status: sync.canRetry ? nil : sync.status,
                         isOn: Binding(get: { sync.isEnabled }, set: sync.setEnabled)
-                    )
+                    ) {
+                        ICloudIcon(size: 28)
+                    }
                     if sync.canRetry {
                         let retryLayout = typeSize.isAccessibilitySize
                             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
@@ -630,33 +732,44 @@ struct SettingsView: View {
                         store.tapFeedback()
                         showingPricing = true
                     } label: {
-                        navigationRow(
-                            "iCloud Sync",
-                            detail: "Automatically sync your focus history, tags, and settings across all your devices.",
-                            showsProBadge: true
-                        )
+                        HStack(spacing: 12) {
+                            ICloudIcon(size: 28)
+                                .frame(width: 30, height: 32)
+                            navigationRow(
+                                "iCloud Sync",
+                                detail: "Automatically sync your focus history, tags, and settings across all your devices.",
+                                showsProBadge: true
+                            )
+                        }
                     }
                     .accessibilityValue("Solem Pro required")
                 }
 
+                Divider().padding(.leading, 60)
                 if canSyncHealth {
                     syncRow(
                         "Apple Health",
                         detail: "Automatically save completed focus sessions as Mindful Minutes.",
                         status: health.status,
                         isOn: Binding(get: { health.isEnabled }, set: health.setEnabled)
-                    )
+                    ) {
+                        AppleHealthIcon(size: 28)
+                    }
                     .disabled(!health.isAvailable || health.isRequesting)
                 } else {
                     Button {
                         store.tapFeedback()
                         showingPricing = true
                     } label: {
-                        navigationRow(
-                            "Apple Health",
-                            detail: "Automatically save completed focus sessions as Mindful Minutes.",
-                            showsProBadge: true
-                        )
+                        HStack(spacing: 12) {
+                            AppleHealthIcon(size: 28)
+                                .frame(width: 30, height: 32)
+                            navigationRow(
+                                "Apple Health",
+                                detail: "Automatically save completed focus sessions as Mindful Minutes.",
+                                showsProBadge: true
+                            )
+                        }
                     }
                     .accessibilityValue("Solem Pro required")
                 }
@@ -668,56 +781,62 @@ struct SettingsView: View {
         }
     }
 
-    private func syncRow(
+    private func syncRow<Icon: View>(
         _ title: LocalizedStringKey,
         detail: LocalizedStringKey,
         status: String?,
-        isOn: Binding<Bool>
+        isOn: Binding<Bool>,
+        @ViewBuilder icon: () -> Icon
     ) -> some View {
         let message = status == String(localized: "On") || status == String(localized: "Off") ? nil : status
         let stacked = typeSize.isAccessibilitySize
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
                              : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
-        return layout {
-            Button {
-                isOn.wrappedValue.toggle()
-                store.selectionFeedback()
-            } label: {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(title)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.primary)
+        return HStack(alignment: stacked ? .top : .center, spacing: 12) {
+            icon()
+                .frame(width: 30, height: 32)
+                .accessibilityHidden(true)
+            layout {
+                Button {
+                    isOn.wrappedValue.toggle()
+                    store.selectionFeedback()
+                } label: {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(title)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        if let message {
+                            Text(message)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .lineSpacing(2)
+                        } else {
+                            Text(detail)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .lineSpacing(2)
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .multilineTextAlignment(.leading)
+                .accessibilityHidden(true)
+
+                Toggle(isOn: isOn) {
                     if let message {
-                        Text(message)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .lineSpacing(2)
+                        Text("\(Text(title)), \(message)")
                     } else {
-                        Text(detail)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .lineSpacing(2)
+                        Text(title)
                     }
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .contentShape(Rectangle())
+                .labelsHidden()
+                .tint(switchTint)
+                .accessibilityHint(detail)
+                .fixedSize()
             }
-            .buttonStyle(.plain)
-            .multilineTextAlignment(.leading)
-            .accessibilityHidden(true)
-
-            Toggle(isOn: isOn) {
-                if let message {
-                    Text("\(Text(title)), \(message)")
-                } else {
-                    Text(title)
-                }
-            }
-            .labelsHidden()
-            .tint(switchTint)
-            .accessibilityHint(detail)
-            .fixedSize()
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 15)

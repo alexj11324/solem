@@ -32,7 +32,7 @@ export function PrivacyPage() {
             </p>
             <p className="mt-4 text-xs text-muted-foreground">
               Last updated{" "}
-              <time dateTime="2026-12-13">December 13, 2026</time>
+              <time dateTime="2026-12-21">December 21, 2026</time>
             </p>
           </div>
         </section>
@@ -126,12 +126,34 @@ export function PrivacyPage() {
                     Apple Music library data.
                   </p>
                   <p>
-                    With your permission, Solem schedules timer alerts and trial
-                    reminders on your device. If your free trial is set to renew
-                    and more than 48 hours remain, Solem uses the trial end date
-                    to schedule a reminder for 48 hours before it ends. You can
-                    turn off notifications and Live Activities in your device
-                    settings.
+                    With your permission, Solem schedules local timer alerts,
+                    optional daily focus reminders, system countdown alarms
+                    (AlarmKit on iOS 26+), and trial reminders on your device.
+                    If your free trial is set to renew and more than 48 hours
+                    remain, Solem uses the trial end date to schedule a reminder
+                    for 48 hours before it ends. You can turn off notifications,
+                    alarms, and Live Activities in your device settings.
+                  </p>
+                  <p>
+                    Starting in Solem 1.2, if you grant notification permission,
+                    Solem registers your Apple Push Notification service (APNs)
+                    device token with Aspectly Labs’ Cloudflare Workers and D1
+                    service so we can deliver app notifications. Alongside the
+                    device token, Solem sends your app environment, preferred
+                    language/locale, time zone, app and OS version, Solem Pro
+                    membership status, total completed session count, and your
+                    in-app{" "}
+                    <strong className="font-medium text-foreground">
+                      Product Updates &amp; Offers
+                    </strong>{" "}
+                    preference. This preference is off by default; granting iOS
+                    notification permission does not opt you in to promotional
+                    notifications. Promotional notifications are sent only to
+                    devices with that in-app toggle enabled, and turning it off
+                    in Solem Settings excludes your device from promotional
+                    pushes. Solem does not link your device token to your name
+                    or email address and does not use it to track you across
+                    other companies’ apps or websites.
                   </p>
                   <p>
                     If enabled, Live Activities can show your current timer on

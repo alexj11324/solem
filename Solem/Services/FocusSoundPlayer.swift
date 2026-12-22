@@ -21,6 +21,7 @@ final class FocusSoundPlayer: ObservableObject {
     }
 
     private var player: AVAudioPlayer?
+    private var chimePlayer: AVAudioPlayer?
     private var currentSoundscape: FocusSoundscape = .off
     private var activeSoundscape: FocusSoundscape = .off
     private var isFocusingActive = false
@@ -177,6 +178,29 @@ final class FocusSoundPlayer: ObservableObject {
                 self?.player = nil
                 try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             }
+        }
+    }
+
+    /// Plays a gentle resonant chime when a focus session or break completes in the foreground.
+    func playCompletionChime(for finishedMode: TimerMode) {
+        let resource = finishedMode == .focus ? "chime-focus-end" : "chime-break-end"
+        guard let url = Bundle.main.url(forResource: resource, withExtension: "caf") else { return }
+
+        // If no ambient soundscape is playing, mix politely so we don't interrupt Apple Music or other audio.
+        if player == nil || player?.isPlaying == false {
+            let session = AVAudioSession.sharedInstance()
+            try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers, .duckOthers])
+            try? session.setActive(true)
+        }
+
+        do {
+            let next = try AVAudioPlayer(contentsOf: url)
+            next.volume = 0.85
+            next.prepareToPlay()
+            next.play()
+            chimePlayer = next
+        } catch {
+            // Fail gracefully without interrupting timer UX.
         }
     }
 

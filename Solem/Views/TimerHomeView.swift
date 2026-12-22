@@ -14,6 +14,8 @@ struct TimerHomeView: View {
     @State private var isShowingSettings = false
     @State private var isShowingSounds = false
     @State private var isShowingPricing = false
+    @State private var isShowingWidgetGuide = false
+    @AppStorage("solem.widgetGuide.shown.v1") private var hasShownWidgetGuide = false
     @State private var activePromoOffer: ProStore.PromoOffering?
     @State private var engagementTask: Task<Void, Never>?
     @State private var handledForegroundToken = 0
@@ -205,6 +207,9 @@ struct TimerHomeView: View {
         .sheet(isPresented: $isShowingSounds) {
             FocusSoundSheet(isFocusing: isActivelyFocusing)
         }
+        .sheet(isPresented: $isShowingWidgetGuide) {
+            WidgetGuideSheet()
+        }
         .fullScreenCover(isPresented: $isShowingPricing) {
             PricingView(catalogRevision: store.catalogRevision)
         }
@@ -225,6 +230,7 @@ struct TimerHomeView: View {
             tagSheet = nil
             isShowingSettings = false
             isShowingSounds = false
+            isShowingWidgetGuide = false
             if !pro.isTransacting { activePromoOffer = nil }
             exitPrompt = nil
             isEditingFocus = false
@@ -258,6 +264,7 @@ struct TimerHomeView: View {
             && !isShowingSettings
             && !isShowingSounds
             && !isShowingPricing
+            && !isShowingWidgetGuide
             && !pro.isPricingVisible
             && !(pro.isPro && !hasSeenProWelcome)
             && activePromoOffer == nil
@@ -274,6 +281,13 @@ struct TimerHomeView: View {
             guard !Task.isCancelled, isIdleForEngagement else { return }
 
             if await presentPromoOfferIfEligible(moment: .afterSession) {
+                return
+            }
+
+            guard !Task.isCancelled, isIdleForEngagement else { return }
+            if !hasShownWidgetGuide && store.completedFocusSessions >= 1 {
+                hasShownWidgetGuide = true
+                isShowingWidgetGuide = true
                 return
             }
 
@@ -331,6 +345,7 @@ struct TimerHomeView: View {
                         reduceMotion: reduceMotion,
                         isAnimating: store.mode == .focus && scenePhase == .active
                             && !isShowingSettings && !isShowingSounds && !isShowingPricing
+                            && !isShowingWidgetGuide
                             && activePromoOffer == nil && sharedSession == nil && tagSheet == nil
                             && store.completedSession == nil
                             && (scrolledThemeID == nil || scrolledThemeID == candidate.id)
