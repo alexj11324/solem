@@ -16,6 +16,8 @@ struct TimerHomeView: View {
     @State private var isShowingPricing = false
     @State private var isShowingWidgetGuide = false
     @AppStorage("solem.widgetGuide.shown.v1") private var hasShownWidgetGuide = false
+    @State private var isShowingUpdatesInvite = false
+    @AppStorage("solem.updatesInvite.shown.v1") private var hasShownUpdatesInvite = false
     @State private var activePromoOffer: ProStore.PromoOffering?
     @State private var engagementTask: Task<Void, Never>?
     @State private var handledForegroundToken = 0
@@ -210,6 +212,9 @@ struct TimerHomeView: View {
         .sheet(isPresented: $isShowingWidgetGuide) {
             WidgetGuideSheet()
         }
+        .sheet(isPresented: $isShowingUpdatesInvite) {
+            ProductUpdatesInviteSheet()
+        }
         .fullScreenCover(isPresented: $isShowingPricing) {
             PricingView(catalogRevision: store.catalogRevision)
         }
@@ -231,6 +236,7 @@ struct TimerHomeView: View {
             isShowingSettings = false
             isShowingSounds = false
             isShowingWidgetGuide = false
+            isShowingUpdatesInvite = false
             if !pro.isTransacting { activePromoOffer = nil }
             exitPrompt = nil
             isEditingFocus = false
@@ -265,6 +271,7 @@ struct TimerHomeView: View {
             && !isShowingSounds
             && !isShowingPricing
             && !isShowingWidgetGuide
+            && !isShowingUpdatesInvite
             && !pro.isPricingVisible
             && !(pro.isPro && !hasSeenProWelcome)
             && activePromoOffer == nil
@@ -291,6 +298,12 @@ struct TimerHomeView: View {
                 return
             }
 
+            if !hasShownUpdatesInvite && !PushTokenManager.shared.marketingOptIn && store.completedFocusSessions >= 1 {
+                hasShownUpdatesInvite = true
+                isShowingUpdatesInvite = true
+                return
+            }
+
             guard !Task.isCancelled, isIdleForEngagement else { return }
             let reviewConfig = ContentCatalog.effectiveReviewPrompt(in: ContentCatalog.current)
             if reviewPrompt.shouldPrompt(completedSessions: store.completedFocusSessions, config: reviewConfig) {
@@ -306,7 +319,15 @@ struct TimerHomeView: View {
         engagementTask = Task {
             try? await Task.sleep(for: .milliseconds(600))
             guard !Task.isCancelled, isIdleForEngagement else { return }
-            _ = await presentPromoOfferIfEligible(moment: .onForeground)
+            if await presentPromoOfferIfEligible(moment: .onForeground) {
+                return
+            }
+            guard !Task.isCancelled, isIdleForEngagement else { return }
+            if !hasShownUpdatesInvite && !PushTokenManager.shared.marketingOptIn
+                && (store.completedFocusSessions >= 1 || hasShownWidgetGuide) {
+                hasShownUpdatesInvite = true
+                isShowingUpdatesInvite = true
+            }
         }
     }
 
@@ -345,7 +366,7 @@ struct TimerHomeView: View {
                         reduceMotion: reduceMotion,
                         isAnimating: store.mode == .focus && scenePhase == .active
                             && !isShowingSettings && !isShowingSounds && !isShowingPricing
-                            && !isShowingWidgetGuide
+                            && !isShowingWidgetGuide && !isShowingUpdatesInvite
                             && activePromoOffer == nil && sharedSession == nil && tagSheet == nil
                             && store.completedSession == nil
                             && (scrolledThemeID == nil || scrolledThemeID == candidate.id)

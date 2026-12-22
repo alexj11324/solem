@@ -13,6 +13,7 @@ final class PushTokenManager: ObservableObject {
     private static let endpoint = URL(string: "https://solem-push.orvilo-preview.workers.dev/v1/devices")!
     private static let lastSignatureKey = "solem.push.lastSignature.v3"
     private static let lastUploadDateKey = "solem.push.lastUploadDate.v3"
+    private static let lastTokenHexKey = "solem.push.lastTokenHex.v1"
     private static let marketingOptInKey = "solem.push.marketingOptIn.v1"
     private static let reuploadInterval: TimeInterval = 24 * 60 * 60
 
@@ -24,6 +25,7 @@ final class PushTokenManager: ObservableObject {
 
     private init() {
         marketingOptIn = UserDefaults.standard.bool(forKey: Self.marketingOptInKey)
+        currentTokenHex = UserDefaults.standard.string(forKey: Self.lastTokenHexKey)
     }
 
     func setMarketingOptIn(_ enabled: Bool) async {
@@ -76,6 +78,7 @@ final class PushTokenManager: ObservableObject {
         let hexToken = deviceToken.map { String(format: "%02x", $0) }.joined()
         guard hexToken.count >= 64 else { return }
         currentTokenHex = hexToken
+        UserDefaults.standard.set(hexToken, forKey: Self.lastTokenHexKey)
         upload(hexToken: hexToken)
     }
 
