@@ -120,6 +120,7 @@ enum CatalogFeature: String, CaseIterable, Sendable {
     case projectInsights
     case cloudSync
     case appleHealth
+    case systemAlarm
 }
 
 struct CatalogTheme: Decodable, Sendable {
@@ -255,7 +256,7 @@ struct ContentCatalog: Decodable, Sendable {
         // First launch and catalogs from before a feature shipped use the same defaults.
         switch feature {
         case .autoStart: return false
-        case .advancedStats, .focusStats, .intervals, .projectInsights, .cloudSync, .appleHealth: return true
+        case .advancedStats, .focusStats, .intervals, .projectInsights, .cloudSync, .appleHealth, .systemAlarm: return true
         }
     }
 

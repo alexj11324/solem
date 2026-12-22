@@ -257,27 +257,64 @@ struct SettingsView: View {
     }
 
     private var systemAlarmRow: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            preferenceRow(
-                "System Alarm",
-                detail: "Ring through Silent and Focus mode when a timer finishes.",
-                value: Binding(
-                    get: { store.settings.useSystemAlarm },
-                    set: { enabled in
-                        if !enabled {
-                            store.settings.useSystemAlarm = false
-                            alarmManager.cancelActiveAlarm()
-                            return
+        let isProLocked = !store.canUse(.systemAlarm)
+        return Group {
+            if isProLocked {
+                Button {
+                    store.tapFeedback()
+                    showingPricing = true
+                } label: {
+                    HStack(alignment: .center, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack(spacing: 7) {
+                                Text("System Alarm")
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                                proBadge
+                            }
+                            Text("Ring through Silent and Focus mode when a timer finishes.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .lineSpacing(2)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        Task {
-                            let granted = await alarmManager.requestAuthorization()
-                            store.settings.useSystemAlarm = granted
-                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
                     }
-                )
-            )
-            if alarmManager.authorizationDenied {
-                permissionSettingsHint("Allow Alarms in iOS Settings to enable System Alarm.")
+                    .multilineTextAlignment(.leading)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 16)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    preferenceRow(
+                        "System Alarm",
+                        detail: "Ring through Silent and Focus mode when a timer finishes.",
+                        value: Binding(
+                            get: { store.settings.useSystemAlarm },
+                            set: { enabled in
+                                if !enabled {
+                                    store.settings.useSystemAlarm = false
+                                    alarmManager.cancelActiveAlarm()
+                                    return
+                                }
+                                Task {
+                                    let granted = await alarmManager.requestAuthorization()
+                                    store.settings.useSystemAlarm = granted
+                                }
+                            }
+                        )
+                    )
+                    if alarmManager.authorizationDenied {
+                        permissionSettingsHint("Allow Alarms in iOS Settings to enable System Alarm.")
+                    }
+                }
             }
         }
     }

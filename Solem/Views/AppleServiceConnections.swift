@@ -28,13 +28,19 @@ struct AppleMusicConnectionButton: View {
                     }
                 } label: {
                     if service.isLoading {
-                        ProgressView("Connecting…")
+                        ProgressView()
                             .controlSize(.small)
+                            .accessibilityLabel("Connecting…")
                     } else {
-                        Text(service.authorizationStatus == .denied ? "Open Settings" : "Connect Apple Music")
+                        Text(service.authorizationStatus == .denied ? "Settings" : "Connect")
+                            .lineLimit(1)
                     }
                 }
                 .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .controlSize(.small)
+                .fixedSize()
+                .accessibilityLabel(service.authorizationStatus == .denied ? "Open Settings" : "Connect Apple Music")
                 .disabled(service.isLoading)
             }
         }

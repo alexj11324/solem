@@ -218,6 +218,9 @@ struct PromoOfferView: View {
         if ContentCatalog.requiresPro(.intervals, in: catalog) {
             items.append(("repeat", String(localized: "Auto-Repeat")))
         }
+        if FocusAlarmManager.shared.isSupported && ContentCatalog.requiresPro(.systemAlarm, in: catalog) {
+            items.append(("alarm.fill", String(localized: "System Alarm")))
+        }
 
         return Group {
             if !items.isEmpty {

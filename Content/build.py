@@ -15,7 +15,7 @@ KEY = re.compile(r"[A-Za-z0-9_-]{1,96}")
 THEME_FIELDS = {"id", "engine", "title", "accent", "speed", "orb"}
 BADGE_FIELDS = {"id", "rule", "target", "title", "caption", "art"}
 ACCESS_VALUES = ("free", "pro")
-FEATURE_KEYS = {"autoStart", "advancedStats", "focusStats", "intervals", "projectInsights", "cloudSync", "appleHealth"}
+FEATURE_KEYS = {"autoStart", "advancedStats", "focusStats", "intervals", "projectInsights", "cloudSync", "appleHealth", "systemAlarm"}
 REVIEW_PROMPT_FIELDS = {"enabled", "minCompletedSessions", "minDaysSinceInstall", "cooldownDays", "oncePerAppVersion"}
 PROMO_OFFER_REQUIRED = {
     "enabled", "campaignID", "offeringID", "useMetric", "minUses",

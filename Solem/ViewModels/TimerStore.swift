@@ -264,9 +264,10 @@ final class TimerStore: ObservableObject {
 
     @MainActor func useCatalog(_ catalog: ContentCatalog) {
         let wasRepeating = isAutoRepeatActive
+        let wasUsingAlarm = isSystemAlarmActive
         ContentCatalog.activate(catalog)
         catalogRevision = catalog.revision
-        if wasRepeating != isAutoRepeatActive { updateNotifications() }
+        if wasRepeating != isAutoRepeatActive || wasUsingAlarm != isSystemAlarmActive { updateNotifications() }
         awards = FocusAwards(history: history, total: completedFocusSessions)
         surfaces.publish(display)
     }
@@ -274,9 +275,14 @@ final class TimerStore: ObservableObject {
     func updateProAccess(_ hasProAccess: Bool) {
         guard self.hasProAccess != hasProAccess else { return }
         let wasRepeating = isAutoRepeatActive
+        let wasUsingAlarm = isSystemAlarmActive
         self.hasProAccess = hasProAccess
-        if wasRepeating != isAutoRepeatActive { updateNotifications() }
+        if wasRepeating != isAutoRepeatActive || wasUsingAlarm != isSystemAlarmActive { updateNotifications() }
         surfaces.publish(display)
+    }
+
+    var isSystemAlarmActive: Bool {
+        settings.useSystemAlarm && canUse(.systemAlarm)
     }
 
     func canUse(_ feature: CatalogFeature) -> Bool {
@@ -526,7 +532,7 @@ final class TimerStore: ObservableObject {
         guard let endDate else { return }
 
         let targetEndDate = endDate
-        let shouldUseAlarm = settings.useSystemAlarm
+        let shouldUseAlarm = isSystemAlarmActive
         let currentMode = mode
         let accentColor = effectiveTheme.accent
         let playSound = settings.soundAndHaptics

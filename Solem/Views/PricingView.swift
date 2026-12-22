@@ -610,6 +610,14 @@ struct ProBenefitsView: View {
                 subtitle: String(localized: "Automatically start breaks and your next session.")
             ))
         }
+        if FocusAlarmManager.shared.isSupported && ContentCatalog.requiresPro(.systemAlarm, in: catalog) {
+            items.append(BenefitItem(
+                id: "systemAlarm",
+                symbol: "alarm.fill",
+                title: String(localized: "System Alarm"),
+                subtitle: String(localized: "Ring through Silent and Focus mode when a timer finishes.")
+            ))
+        }
         return items
     }
 
@@ -840,7 +848,10 @@ private struct FeatureComparison: View {
                 customTags ? ("Custom Tags", "tag", true) : nil,
                 ("iCloud Sync", "icloud", ContentCatalog.requiresPro(.cloudSync, in: catalog)),
                 ("Apple Health", "heart", ContentCatalog.requiresPro(.appleHealth, in: catalog)),
-                ("Auto-Repeat", "repeat", ContentCatalog.requiresPro(.intervals, in: catalog))
+                ("Auto-Repeat", "repeat", ContentCatalog.requiresPro(.intervals, in: catalog)),
+                FocusAlarmManager.shared.isSupported
+                    ? ("System Alarm", "alarm", ContentCatalog.requiresPro(.systemAlarm, in: catalog))
+                    : nil
             ].compactMap { $0 }
             let ordered = items.filter { !$0.isProOnly } + items.filter { $0.isProOnly }
             ForEach(Array(ordered.enumerated()), id: \.offset) { _, item in
