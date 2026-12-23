@@ -44,11 +44,17 @@ Audited against `.agents/product-marketing.md`, `solem-appstore-copy`, `app-stor
 • Rappel quotidien : Choisissez une heure fixe pour lancer votre séance de concentration.
 • Guide des widgets : Étapes claires dans les Réglages pour ajouter vos widgets sur l'écran d'accueil.
 
-## es-ES / es-MX
+## es-ES
 • Alarma del sistema (Solem Pro): Alertas a pantalla completa en iOS 26 que suenan incluso en modo Silencio y Concentración.
 • Tonos de finalización: Sonidos suaves al terminar cada sesión de enfoque y descanso.
 • Recordatorio diario: Elige una hora fija para empezar tu sesión de enfoque.
 • Guía de widgets: Pasos claros en Ajustes para añadir widgets a la pantalla de inicio.
+
+## es-MX
+• Alarma del sistema (Solem Pro): Alertas a pantalla completa en iOS 26 que suenan incluso en modo Silencio y Enfoque.
+• Tonos de finalización: Sonidos suaves al terminar cada sesión de enfoque y descanso.
+• Recordatorio diario: Elige una hora fija para empezar tu sesión de enfoque.
+• Guía de widgets: Pasos claros en Configuración para agregar widgets a la pantalla de inicio.
 
 ## it
 • Sveglia di sistema (Solem Pro): Avvisi a schermo intero su iOS 26 che suonano anche in modalità Silenzioso e Full Immersion.
