@@ -149,6 +149,8 @@ struct SolemApp: App {
                 }
                 .fullScreenCover(isPresented: $showingOnboardingPaywall) {
                     PricingView(catalogRevision: store.catalogRevision)
+                        .environmentObject(store)
+                        .environmentObject(pro)
                 }
         }
     }
