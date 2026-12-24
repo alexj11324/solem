@@ -49,7 +49,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         ENABLE_PREVIEWS: YES
         MARKETING_VERSION: "1.2.1"
-        CURRENT_PROJECT_VERSION: "10"
+        CURRENT_PROJECT_VERSION: "11"
   SolemWidgets:
     type: app-extension
     platform: iOS
@@ -72,7 +72,7 @@ targets:
         SKIP_INSTALL: YES
         TARGETED_DEVICE_FAMILY: "1,2"
         MARKETING_VERSION: "1.2.1"
-        CURRENT_PROJECT_VERSION: "10"
+        CURRENT_PROJECT_VERSION: "11"
 schemes:
   Solem:
     build:
