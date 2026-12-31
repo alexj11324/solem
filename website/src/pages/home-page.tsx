@@ -1,4 +1,5 @@
 import * as React from "react";
+import { GUIDES, guidePath } from "@/data/guides";
 import {
   Accessibility,
   ArrowUpRight,
@@ -701,6 +702,15 @@ export function HomePage() {
                   ))}
                 </Accordion>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="border-t border-border/80 bg-white py-14 sm:py-16" id="focus-guides">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <h2 className="text-3xl font-semibold tracking-[-0.03em]">Focus guides</h2>
+            <div className="mt-6 grid gap-4 sm:grid-cols-3">
+              {GUIDES.map(guide => <a key={guide.slug} href={guidePath(guide.slug)} className="rounded-xl border border-border p-5 text-sm font-medium hover:bg-secondary"><span className="block">{guide.h1}</span><span className="mt-2 block text-muted-foreground">{guide.description}</span></a>)}
             </div>
           </div>
         </section>

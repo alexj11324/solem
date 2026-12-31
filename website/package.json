@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "rm -rf ../Content/Site/assets && vite build && vite build --ssr src/entry-server.tsx --outDir .ssr && node scripts/prerender.mjs && rm -rf .ssr",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:guides": "node --test scripts/test-guides.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

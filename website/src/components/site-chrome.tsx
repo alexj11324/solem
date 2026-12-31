@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
-type PageKey = "home" | "support" | "privacy";
+type PageKey = "home" | "support" | "privacy" | "guide";
 
 export const APP_STORE_URL = "https://apps.apple.com/app/id6846309214?ct=website&mt=8";
 

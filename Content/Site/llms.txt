@@ -44,3 +44,9 @@
 - [Support](https://getsolem.com/support/): Setup help, timer and notification troubleshooting, billing and trial details, and audio credits.
 - [Privacy Policy](https://getsolem.com/privacy/): Privacy disclosures covering on-device storage, iCloud Drive, Apple Health, Apple Music, notifications, RevenueCat purchase verification, and Cloudflare hosting.
 - [App Store Listing](https://apps.apple.com/app/id6846309214): Official iPhone and iPad download page.
+
+- [Use a Pomodoro timer offline on iPhone and iPad](https://getsolem.com/offline-pomodoro-timer/): Start a 5–180 minute focus session without internet or a Solem account. Learn which timer, soundscape and sync features work offline.
+
+- [A Pomodoro timer on your Home Screen and Lock Screen](https://getsolem.com/pomodoro-timer-widgets/): Add the free Solem Timer widget on iPhone or iPad and follow active sessions through Live Activities and compatible iPhone Dynamic Island.
+
+- [Hear a Pomodoro timer when your iPhone is on Silent](https://getsolem.com/pomodoro-timer-silent-mode/): Understand free timer notifications, Focus settings, and Solem Pro System Alarm on iOS 26+ so you can choose the right completion alert.
