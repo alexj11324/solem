@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { GUIDE_OUTPUT_MARKER, pruneGeneratedGuides } from "./guide-output.mjs";
+import { fileURLToPath } from "node:url";
+import { GUIDES, findGuide, guidePath } from "../src/data/guides.ts";
+
+const site = fileURLToPath(new URL("../../Content/Site/", import.meta.url));
+const origin = "https://getsolem.com";
+const read = name => fs.readFileSync(path.join(site, name), "utf8");
+const home = read("index.html"), sitemap = read("sitemap.xml"), llms = read("llms.txt");
+const escape = text => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+const count = (str, term) => str.split(term).length - 1;
+
+test("every finite guide has unique metadata, server-rendered text and discoverable navigation", () => {
+  assert.equal(GUIDES.length,3);
+  for (const key of ["slug","title","h1","description"]) assert.equal(new Set(GUIDES.map(g=>g[key])).size,GUIDES.length);
+  for (const guide of GUIDES) {
+    const href = guidePath(guide.slug), url = origin+href, html=read(`${guide.slug}/index.html`);
+    assert.equal(findGuide(href),guide);
+    assert.equal(count(html, `<link rel="canonical" href="${url}" />`),1);
+    assert.equal(count(html,"<h1 "),1);
+    assert.ok(html.includes(escape(guide.title)));
+    assert.ok(html.includes(escape(guide.description)));
+    assert.ok(html.includes(guide.h1));
+    assert.ok(html.includes(guide.lead));
+    for (const section of guide.sections) assert.ok(html.includes(escape(section.heading)));
+    for (const ref of guide.references) assert.ok(html.includes(`href="${escape(ref.url)}"`));
+    assert.ok(html.includes("https://apps.apple.com/app/id6846309214?ct=website&amp;mt=8"));
+    assert.ok(home.includes(`href="${href}"`));
+    assert.equal(count(sitemap,`<loc>${url}</loc>`),1);
+    assert.equal(count(llms,`(${url})`),1);
+    assert.doesNotMatch(html,/<!--(?:app-html|guide-meta)-->/);
+    assert.doesNotMatch(html,/rel="alternate"/);
+    const ld=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+    const [article,breadcrumb]=ld["@graph"];
+    assert.equal(article["@type"],"Article");
+    assert.equal(article.url,url); assert.equal(article.headline,guide.h1);
+    assert.equal(article.description,guide.description);
+    assert.equal(article.datePublished,guide.published);
+    assert.equal(article.dateModified,guide.lastModified);
+    assert.ok(html.includes(GUIDE_OUTPUT_MARKER));
+    assert.equal(breadcrumb.itemListElement[1].item,url);
+    assert.equal(breadcrumb.itemListElement[1].name,guide.h1);
+    for(const other of GUIDES.filter(g=>g.slug!==guide.slug)) assert.ok(html.includes(`href="${guidePath(other.slug)}"`));
+    for (const asset of html.matchAll(/(?:src|href)="(\/assets\/[^"?#]+|\/media\/[^"?#]+)"/g)) assert.ok(fs.existsSync(path.join(site,asset[1])),asset[1]);
+  }
+});
+
+test("unknown routes have no generated page; legacy static SEO and product routes are preserved",()=>{
+  assert.equal(findGuide("/unregistered-guide/"),undefined);
+  assert.equal(fs.existsSync(path.join(site,"guide-template.html")),false);
+  assert.equal(fs.existsSync(path.join(site,"unregistered-guide/index.html")),false);
+  assert.match(read("404.html"),/noindex/);
+  assert.match(read("robots.txt"),/Sitemap: https:\/\/getsolem.com\/sitemap.xml/);
+  for(const [name,url] of [["index.html",`${origin}/`],["support/index.html",`${origin}/support/`],["privacy/index.html",`${origin}/privacy/`]]) {
+    assert.ok(read(name).includes(`href="${url}"`));
+    assert.equal(count(sitemap,`<loc>${url}</loc>`),1);
+  }
+  assert.equal(count(sitemap,"<loc>"),6);
+  assert.match(sitemap,/<loc>https:\/\/getsolem.com\/support\/<\/loc>\s*<lastmod>2026-12-22<\/lastmod>/);
+  assert.match(read("pomodoro-timer-silent-mode/index.html"),/Solem Pro on iOS 26 or later/);
+  assert.match(read("offline-pomodoro-timer/index.html"),/A running timer stays on the device/);
+  assert.match(read("offline-pomodoro-timer/index.html"),/Choose the Work, Study, or Reading tag if desired, then tap Play\./);
+  assert.match(read("pomodoro-timer-widgets/index.html"),/compatible iPhone models/);
+});
+
+
+test("removed or renamed guides stop existing without pruning unrelated routes",()=>{
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "solem-guide-prune-"));
+  try {
+    const put = (slug, body) => { fs.mkdirSync(path.join(temp,slug)); fs.writeFileSync(path.join(temp,slug,"index.html"),body); };
+    put("obsolete-guide", GUIDE_OUTPUT_MARKER); put("retained-guide", GUIDE_OUTPUT_MARKER);
+    put("support", "real support"); put("privacy", "real privacy");
+    put("other-guide", GUIDE_OUTPUT_MARKER); fs.writeFileSync(path.join(temp,"other-guide","unrelated.txt"),"keep");
+    pruneGeneratedGuides(temp,new Set(["retained-guide"]));
+    assert.equal(fs.existsSync(path.join(temp,"obsolete-guide/index.html")),false);
+    assert.equal(fs.existsSync(path.join(temp,"obsolete-guide")),false);
+    assert.equal(fs.readFileSync(path.join(temp,"retained-guide/index.html"),"utf8"),GUIDE_OUTPUT_MARKER);
+    assert.equal(fs.readFileSync(path.join(temp,"support/index.html"),"utf8"),"real support");
+    assert.equal(fs.readFileSync(path.join(temp,"privacy/index.html"),"utf8"),"real privacy");
+    assert.equal(fs.existsSync(path.join(temp,"other-guide/index.html")),false);
+    assert.equal(fs.readFileSync(path.join(temp,"other-guide/unrelated.txt"),"utf8"),"keep");
+  } finally { fs.rmSync(temp,{recursive:true,force:true}); }
+});

@@ -20,6 +20,7 @@ export default defineConfig({
         main: path.resolve(import.meta.dirname, "index.html"),
         privacy: path.resolve(import.meta.dirname, "privacy/index.html"),
         support: path.resolve(import.meta.dirname, "support/index.html"),
+        guides: path.resolve(import.meta.dirname, "guide-template.html"),
       },
     },
   },
