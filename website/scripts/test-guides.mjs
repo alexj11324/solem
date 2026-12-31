@@ -5,7 +5,7 @@ import path from "node:path";
 import os from "node:os";
 import { GUIDE_OUTPUT_MARKER, pruneGeneratedGuides } from "./guide-output.mjs";
 import { fileURLToPath } from "node:url";
-import { GUIDES, findGuide, guidePath } from "../src/data/guides.ts";
+import { GUIDES, ZH_GUIDES, findGuide, guidePath } from "../src/data/guides.ts";
 
 const site = fileURLToPath(new URL("../../Content/Site/", import.meta.url));
 const origin = "https://getsolem.com";
@@ -33,7 +33,7 @@ test("every finite guide has unique metadata, server-rendered text and discovera
     assert.equal(count(sitemap,`<loc>${url}</loc>`),1);
     assert.equal(count(llms,`(${url})`),1);
     assert.doesNotMatch(html,/<!--(?:app-html|guide-meta)-->/);
-    assert.doesNotMatch(html,/rel="alternate"/);
+    if(guide.slug==="pomodoro-timer-silent-mode")assert.doesNotMatch(html,/rel="alternate"/);else assert.equal(count(html,'rel="alternate"'),3);
     const ld=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
     const [article,breadcrumb]=ld["@graph"];
     assert.equal(article["@type"],"Article");
@@ -59,7 +59,7 @@ test("unknown routes have no generated page; legacy static SEO and product route
     assert.ok(read(name).includes(`href="${url}"`));
     assert.equal(count(sitemap,`<loc>${url}</loc>`),1);
   }
-  assert.equal(count(sitemap,"<loc>"),6);
+  assert.equal(count(sitemap,"<loc>"),9);
   assert.match(sitemap,/<loc>https:\/\/getsolem.com\/support\/<\/loc>\s*<lastmod>2026-12-22<\/lastmod>/);
   assert.match(read("pomodoro-timer-silent-mode/index.html"),/Solem Pro on iOS 26 or later/);
   assert.match(read("offline-pomodoro-timer/index.html"),/A running timer stays on the device/);
@@ -84,4 +84,50 @@ test("removed or renamed guides stop existing without pruning unrelated routes",
     assert.equal(fs.existsSync(path.join(temp,"other-guide/index.html")),false);
     assert.equal(fs.readFileSync(path.join(temp,"other-guide/unrelated.txt"),"utf8"),"keep");
   } finally { fs.rmSync(temp,{recursive:true,force:true}); }
+});
+
+test("Traditional Chinese is a finite real paired locale, not an English or legal fallback",()=>{
+  const zhHome=read("zh-Hant/index.html");
+  assert.match(zhHome,/<html lang="zh-Hant">/);
+  assert.match(zhHome,/Solem，極簡番茄鐘與專注計時器/);
+  assert.match(zhHome,/美國 App Store 美元參考價格/);
+  assert.match(zhHome,/US\$17\.99/);
+  assert.match(zhHome,/<meta name="description" content="免費在 iPhone/);
+  assert.match(zhHome,/<meta property="og:url" content="https:\/\/getsolem.com\/zh-Hant\//);
+  assert.match(zhHome,/<meta name="twitter:title" content="Solem｜/);
+  assert.equal(count(sitemap,'<xhtml:link rel="alternate"'),18);
+  assert.match(zhHome,/支援（英文）/);
+  assert.match(zhHome,/隱私權（英文）/);
+  assert.match(zhHome,/hrefLang="en" lang="en"/i);
+  assert.doesNotMatch(zhHome,/Make time for focus|Generous free tier/);
+  for(const [enPath,zhPath] of [["/","/zh-Hant/"],...ZH_GUIDES.map(g=>[guidePath(g.slug),guidePath(g.slug,"zh-Hant")])]){
+    const en=read(enPath.slice(1)+"index.html"),zh=read(zhPath.slice(1)+"index.html");
+    for(const html of [en,zh]){
+      assert.equal(count(html, 'rel="alternate"'),3);
+      assert.ok(html.includes(`hreflang="en" href="${origin+enPath}"`));
+      assert.ok(html.includes(`hreflang="zh-Hant" href="${origin+zhPath}"`));
+      assert.ok(html.includes(`hreflang="x-default" href="${origin+enPath}"`));
+    }
+    assert.ok(zh.includes(`rel="canonical" href="${origin+zhPath}"`));
+    assert.ok(zh.includes('"inLanguage":"zh-Hant"'));
+    assert.equal(count(sitemap,`<loc>${origin+zhPath}</loc>`),1);
+    assert.equal(count(llms,`(${origin+zhPath})`),1);
+  }
+  for(const g of ZH_GUIDES){
+    const href=guidePath(g.slug,"zh-Hant"),html=read(href.slice(1)+"index.html");
+    assert.equal(findGuide(href),g);
+    assert.ok(zhHome.includes(`href="${href}"`));
+    assert.ok(html.includes(g.h1));
+    for(const section of g.sections){assert.ok(html.includes(escape(section.heading)));for(const paragraph of section.paragraphs)assert.ok(html.includes(escape(paragraph)));}
+    assert.ok(html.includes(`href="${guidePath(g.slug)}"`));
+  }
+  for(const missing of ["zh-Hant/pomodoro-timer-silent-mode/index.html","zh-Hant/support/index.html","zh-Hant/privacy/index.html","zh-Hans/index.html","zh-Hant/unknown/index.html"]){
+    assert.equal(fs.existsSync(path.join(site,missing)),false,missing);
+  }
+  assert.equal(findGuide("/zh-hant/offline-pomodoro-timer/"),undefined);
+  assert.ok(fs.readdirSync(site).includes("zh-Hant"));
+  for(const unpaired of ["support/index.html","privacy/index.html","pomodoro-timer-silent-mode/index.html"]){
+    assert.doesNotMatch(read(unpaired),/rel="alternate"/);
+    assert.ok(read(unpaired).includes('href="/zh-Hant/"'));
+  }
 });

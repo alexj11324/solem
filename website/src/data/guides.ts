@@ -1,6 +1,8 @@
+import { localizedGuidePath, type Locale } from "./locale.ts";
 // Reviewed original editorial guides; no web timer or request-time generation.
 export interface Guide {
   slug: string;
+  locale?: Locale;
   title: string;
   h1: string;
   description: string;
@@ -60,7 +62,38 @@ export const GUIDES = [
 ] as const satisfies readonly Guide[];
 
 export type GuideSlug = typeof GUIDES[number]["slug"];
-export const guidePath = (slug: GuideSlug) => `/${slug}/`;
+export const ZH_GUIDES = [
+  {
+    locale: "zh-Hant", slug: "offline-pomodoro-timer",
+    title: "離線番茄鐘：iPhone、iPad 不用登入也能專注｜Solem",
+    h1: "如何在 iPhone 和 iPad 離線使用番茄鐘？",
+    description: "Solem 免費提供離線 5 至 180 分鐘倒數、正計時與 15 種內建聲景。不用註冊，了解哪些功能需要網路，以及如何在通勤或圖書館開始專注。",
+    lead: "在圖書館、通勤途中或飛機上，不一定有穩定的網路。安裝 Solem 後，不用註冊帳號就能在 iPhone 或 iPad 進行番茄鐘倒數、開啟不限時正計時，或播放 15 種免費內建聲景。",
+    published:"2026-12-31",lastModified:"2026-12-31",
+    sections:[
+      {heading:"出門前先準備一個番茄鐘",paragraphs:["先下載並開啟 Solem。若習慣番茄工作法，可先設定 25 分鐘、完成後安排短休息；讀書、寫報告或閱讀也可以依實際需要改變長度。"],steps:["點一下計時器，以刻度尺選擇 5 至 180 分鐘；想不限時閱讀時，可選 ∞ 正計時。","選擇內建雨聲、棕噪音或鋼琴曲，也可以保持安靜。","如有需要，先選工作、學習或閱讀標籤，再點播放開始計時。"]},
+      {heading:"沒網路還能使用哪些功能？",paragraphs:["計時器、內建聲景及完成的專注紀錄都可在裝置上運作。免費版也提供完成提示音、本機通知與小工具。通知能否響起仍取決於裝置的音量、通知及專注模式設定。","Solem Pro 用戶可在連線時使用私人 iCloud Drive 同步已完成的紀錄、標籤和偏好設定；正在進行的計時留在開始計時的裝置，不會即時移到另一台裝置。"]},
+      {heading:"哪些功能仍然需要網路？",paragraphs:["下載 App、驗證或回復購買、更新可下載的內容和 iCloud 同步都需要網路。Apple Music 串流也需要有效訂閱與網路；若想在離線時穩定播放，請選 App 內建的聲景。","出發前可短暫關閉 Wi-Fi 和行動數據，試一次五分鐘倒數，確認音量與通知設定。離線計時可用不代表 App 永遠不會連線。"]}
+    ],
+    references:[{label:"Apple：在 iPhone 或 iPad 使用飛航模式",url:"https://support.apple.com/zh-tw/108785"},{label:"Apple：在 iPhone 上離線聆聽音樂",url:"https://support.apple.com/zh-tw/guide/iphone/iph0cff2d191/ios"},{label:"Solem 隱私權政策（英文）",url:"/privacy/"}]
+  },
+  {
+    locale:"zh-Hant",slug:"pomodoro-timer-widgets",
+    title:"iPhone 番茄鐘小工具、鎖定畫面及動態島｜Solem",
+    h1:"將 Solem 番茄鐘加入 iPhone 和 iPad 小工具",
+    description:"免費加入 Solem 計時器小工具，在主畫面、鎖定畫面快速開始或查看專注計時；相容 iPhone 型號支援動態島即時動態。",
+    lead:"準備讀書時，不必先翻找 App。Solem 提供免費的主畫面與鎖定畫面小工具，可快速開啟計時或查看目前進度。計時開始後，支援的裝置還可透過鎖定畫面的即時動態，以及相容 iPhone 的動態島查看時間。",
+    published:"2026-12-31",lastModified:"2026-12-31",
+    sections:[
+      {heading:"在主畫面加入 Solem 計時器小工具",paragraphs:["先安裝並開啟 Solem 一次，再將小工具放在常用筆記或閱讀 App 旁；鎖定畫面的小工具適合只需要簡短查看資訊時。"],steps:["按住主畫面空白處，進入編輯模式並開啟小工具選單，搜尋「Solem 計時器」。","選擇裝置支援的尺寸，加入小工具後拖到方便開始專注的位置。","若要使用鎖定畫面小工具，按住鎖定畫面，點一下「自訂」，在有空間的小工具區域加入 Solem 計時器。"]},
+      {heading:"計時開始後，用即時動態查看進度",paragraphs:["在 Solem 開始一個 5 至 180 分鐘倒數。計時期間，相容系統可在鎖定畫面顯示即時動態。具動態島的 iPhone 也能在動態島查看進度；沒有動態島的 iPhone 和 iPad 可使用裝置支援的小工具與鎖定畫面功能。","小工具和即時動態各有用途：開始讀書前用小工具快速開啟計時，開始後用即時動態查看剩餘時間。即使 Solem Pro 開啟 iCloud 同步，進行中的計時仍留在原裝置。"]},
+      {heading:"找不到小工具或即時動態怎麼辦？",paragraphs:["先打開 Solem 並開始一次計時，再查看小工具選單。確認裝置設定中已允許 Solem 的即時動態。可顯示的尺寸、鎖定畫面和動態島功能取決於裝置型號與系統設定。","小工具是查看計時的入口，並不等於鬧鐘權限。若需要聲音提醒，請確認 Solem 和 iOS 的通知、音量與系統級鬧鐘提醒設定；系統級鬧鐘提醒僅限 iOS 26 或更新版本的 Solem Pro 用戶，且須啟用並授權。"]}
+    ],
+    references:[{label:"Apple：如何在 iPhone 上加入和編輯小工具",url:"https://support.apple.com/zh-tw/118610"},{label:"Apple：從鎖定畫面取用功能",url:"https://support.apple.com/zh-tw/guide/iphone/iphcd5c65ccf/ios"},{label:"Solem 計時與通知支援（英文）",url:"/support/#timer-notifications"}]
+  }
+] as const satisfies readonly Guide[];
+export const guidesForLocale = (locale: Locale): readonly Guide[] => locale === "en" ? GUIDES : ZH_GUIDES;
+export const guidePath = (slug: string, locale: Locale = "en") => localizedGuidePath(slug, locale);
 export function findGuide(path: string): Guide | undefined {
-  return GUIDES.find(guide => guidePath(guide.slug) === path);
+  return [...GUIDES,...ZH_GUIDES].find(guide => guidePath(guide.slug, "locale" in guide ? guide.locale : "en") === path);
 }

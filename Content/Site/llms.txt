@@ -45,8 +45,14 @@
 - [Privacy Policy](https://getsolem.com/privacy/): Privacy disclosures covering on-device storage, iCloud Drive, Apple Health, Apple Music, notifications, RevenueCat purchase verification, and Cloudflare hosting.
 - [App Store Listing](https://apps.apple.com/app/id6846309214): Official iPhone and iPad download page.
 
+- [Solem 繁體中文首頁](https://getsolem.com/zh-Hant/): iPhone 與 iPad 番茄鐘、方案、離線聲景與小工具。
+
 - [Use a Pomodoro timer offline on iPhone and iPad](https://getsolem.com/offline-pomodoro-timer/): Start a 5–180 minute focus session without internet or a Solem account. Learn which timer, soundscape and sync features work offline.
 
 - [A Pomodoro timer on your Home Screen and Lock Screen](https://getsolem.com/pomodoro-timer-widgets/): Add the free Solem Timer widget on iPhone or iPad and follow active sessions through Live Activities and compatible iPhone Dynamic Island.
 
 - [Hear a Pomodoro timer when your iPhone is on Silent](https://getsolem.com/pomodoro-timer-silent-mode/): Understand free timer notifications, Focus settings, and Solem Pro System Alarm on iOS 26+ so you can choose the right completion alert.
+
+- [如何在 iPhone 和 iPad 離線使用番茄鐘？](https://getsolem.com/zh-Hant/offline-pomodoro-timer/): Solem 免費提供離線 5 至 180 分鐘倒數、正計時與 15 種內建聲景。不用註冊，了解哪些功能需要網路，以及如何在通勤或圖書館開始專注。
+
+- [將 Solem 番茄鐘加入 iPhone 和 iPad 小工具](https://getsolem.com/zh-Hant/pomodoro-timer-widgets/): 免費加入 Solem 計時器小工具，在主畫面、鎖定畫面快速開始或查看專注計時；相容 iPhone 型號支援動態島即時動態。
