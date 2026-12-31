@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
+import { Menu } from "lucide-react";
 import { alternateFor, homePath, translate, type Locale } from "@/data/locale";
 
 type PageKey = "home" | "support" | "privacy" | "guide";
@@ -37,7 +38,7 @@ export function SiteHeader({ current, locale = "en", guideSlug }: ChromeProps) {
         {t("Skip to content","跳至主要內容")}
       </a>
       <header className="sticky top-0 z-40 border-b border-border/80 bg-white">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8">
           <a
             href={homePath(locale)}
             aria-label={t("Solem home","Solem 首頁")}
@@ -54,7 +55,7 @@ export function SiteHeader({ current, locale = "en", guideSlug }: ChromeProps) {
           </a>
 
           <nav
-            className="hidden items-center gap-1 md:flex"
+            className="hidden items-center gap-1 lg:flex"
             aria-label={t("Main navigation","主要導航")}
           >
             {navItems.map((item) => (
@@ -79,7 +80,15 @@ export function SiteHeader({ current, locale = "en", guideSlug }: ChromeProps) {
             ))}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <details className="lg:hidden">
+              <summary aria-label={t("Open navigation","開啟導航")} className="grid size-10 cursor-pointer list-none place-items-center rounded-md hover:bg-secondary [&::-webkit-details-marker]:hidden">
+                <Menu aria-hidden="true" className="size-5" />
+              </summary>
+              <nav aria-label={t("Mobile navigation","行動版導航")} className="absolute top-14 right-3 z-50 flex w-56 max-w-[calc(100vw-1.5rem)] flex-col rounded-lg border border-border bg-white p-2 shadow-lg sm:right-6">
+                {navItems.map(item=><a key={item.href} href={item.href} hrefLang={item.href.startsWith("/support/") || item.href.startsWith("/privacy/") ? "en" : undefined} aria-current={item.active?"page":undefined} onClick={event=>event.currentTarget.closest("details")?.removeAttribute("open")} className="flex min-h-11 items-center rounded px-3 text-sm font-medium text-foreground hover:bg-secondary">{item.label}</a>)}
+              </nav>
+            </details>
             <LocaleLink current={current} locale={locale} guideSlug={guideSlug} />
             <Button size="sm" className="h-10 rounded-full px-3 sm:px-4" asChild>
               <a href={APP_STORE_URL} aria-label={t("Download Solem on the App Store","在 App Store 下載 Solem")}>{t("Download","下載")}</a>

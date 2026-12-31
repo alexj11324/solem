@@ -221,7 +221,7 @@ export function HomePage({ locale = "en" }: { locale?: Locale }) {
               className="hidden w-[28%] sm:block"
             />
           </div>
-          {locale === "zh-Hant" && <p className="mt-3 text-xs text-muted-foreground">產品圖片為既有實機介面示意；App 支援繁體中文。</p>}
+          {locale === "zh-Hant" && <p className="mt-3 text-xs text-muted-foreground">畫面為既有英文版 App 截圖；App 支援繁體中文。</p>}
         </section>
 
         <section id="features" className="scroll-mt-14 bg-white py-16 sm:py-24">
