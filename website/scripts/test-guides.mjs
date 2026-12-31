@@ -63,6 +63,7 @@ test("unknown routes have no generated page; legacy static SEO and product route
   assert.match(sitemap,/<loc>https:\/\/getsolem.com\/support\/<\/loc>\s*<lastmod>2026-12-22<\/lastmod>/);
   assert.match(read("pomodoro-timer-silent-mode/index.html"),/Solem Pro on iOS 26 or later/);
   assert.match(read("offline-pomodoro-timer/index.html"),/A running timer stays on the device/);
+  assert.match(read("offline-pomodoro-timer/index.html"),/Choose the Work, Study, or Reading tag if desired, then tap Play\./);
   assert.match(read("pomodoro-timer-widgets/index.html"),/compatible iPhone models/);
 });
 
