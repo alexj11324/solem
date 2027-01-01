@@ -44,6 +44,9 @@
   </url>
   <url>
     <loc>https://getsolem.com/pomodoro-timer-silent-mode/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://getsolem.com/pomodoro-timer-silent-mode/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://getsolem.com/zh-Hant/pomodoro-timer-silent-mode/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://getsolem.com/pomodoro-timer-silent-mode/" />
     <lastmod>2026-12-31</lastmod>
   </url>
   <url>
@@ -59,5 +62,12 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://getsolem.com/zh-Hant/pomodoro-timer-widgets/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://getsolem.com/pomodoro-timer-widgets/" />
     <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://getsolem.com/zh-Hant/pomodoro-timer-silent-mode/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://getsolem.com/pomodoro-timer-silent-mode/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://getsolem.com/zh-Hant/pomodoro-timer-silent-mode/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://getsolem.com/pomodoro-timer-silent-mode/" />
+    <lastmod>2027-01-01</lastmod>
   </url>
 </urlset>

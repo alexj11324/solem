@@ -56,3 +56,5 @@
 - [如何在 iPhone 和 iPad 離線使用番茄鐘？](https://getsolem.com/zh-Hant/offline-pomodoro-timer/): Solem 免費提供離線 5 至 180 分鐘倒數、正計時與 15 種內建聲景。不用註冊，了解哪些功能需要網路，以及如何在通勤或圖書館開始專注。
 
 - [將 Solem 番茄鐘加入 iPhone 和 iPad 小工具](https://getsolem.com/zh-Hant/pomodoro-timer-widgets/): 免費加入 Solem 計時器小工具，在主畫面、鎖定畫面快速開始或查看專注計時；相容 iPhone 型號支援動態島即時動態。
+
+- [iPhone 開啟靜音或專注模式，番茄鐘怎麼響？](https://getsolem.com/zh-Hant/pomodoro-timer-silent-mode/): Solem 免費提供計時完成提示音和本機通知。了解 iPhone 靜音與專注模式的差異，以及 iOS 26 以上 Solem Pro 系統級鬧鐘提醒的設定和授權。
