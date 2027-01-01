@@ -90,6 +90,20 @@ export const ZH_GUIDES = [
       {heading:"找不到小工具或即時動態怎麼辦？",paragraphs:["先打開 Solem 並開始一次計時，再查看小工具選單。確認裝置設定中已允許 Solem 的即時動態。可顯示的尺寸、鎖定畫面和動態島功能取決於裝置型號與系統設定。","小工具是查看計時的入口，並不等於鬧鐘權限。若需要聲音提醒，請確認 Solem 和 iOS 的通知、音量與系統級鬧鐘提醒設定；系統級鬧鐘提醒僅限 iOS 26 或更新版本的 Solem Pro 用戶，且須啟用並授權。"]}
     ],
     references:[{label:"Apple：如何在 iPhone 上加入和編輯小工具",url:"https://support.apple.com/zh-tw/118610"},{label:"Apple：從鎖定畫面取用功能",url:"https://support.apple.com/zh-tw/guide/iphone/iphcd5c65ccf/ios"},{label:"Solem 計時與通知支援（英文）",url:"/support/#timer-notifications"}]
+  },
+  {
+    locale:"zh-Hant",slug:"pomodoro-timer-silent-mode",
+    title:"iPhone 番茄鐘靜音時沒響？專注模式與鬧鐘設定｜Solem",
+    h1:"iPhone 開啟靜音或專注模式，番茄鐘怎麼響？",
+    description:"Solem 免費提供計時完成提示音和本機通知。了解 iPhone 靜音與專注模式的差異，以及 iOS 26 以上 Solem Pro 系統級鬧鐘提醒的設定和授權。",
+    lead:"讀書時開啟 iPhone 的靜音或專注模式，可能錯過番茄鐘結束的提醒。Solem 的免費完成提示音和本機通知會受到裝置設定影響。若希望靜音時也能聽見倒數結束，iOS 26 或更新版本的 Solem Pro 提供系統級鬧鐘提醒，須先啟用並授權。",
+    published:"2027-01-01",lastModified:"2027-01-01",
+    sections:[
+      {heading:"先確認免費的計時提醒",paragraphs:["靜音模式會影響一般通知的聲音；專注模式可限制哪些 App 的通知能送達。即使允許 Solem 通知，也不代表靜音時一定會響。若剛好正在圖書館讀書，可依當下是否方便出聲來選擇提醒方式。"],steps:["開啟 iPhone 的「設定」，找到 Solem 的通知設定，確認已允許通知。","在 Solem 的設定中，開啟「聲音與觸感」，檢查計時完成提示音。","前往 iPhone 的「設定」→「專注模式」，檢查目前使用的模式是否允許 Solem 通知。使用平常的音量和模式試一次短倒數。"]},
+      {heading:"靜音時想聽見倒數結束：設定系統級鬧鐘提醒",paragraphs:["iOS 26 或更新版本的 Solem Pro 提供系統級鬧鐘提醒。倒數結束時可顯示全螢幕系統鬧鐘，設計上可在靜音與專注模式下響鈴。這項功能不包含在免費版，且需要裝置支援和你的授權。"],steps:["開啟 Solem 的設定，找到「系統級鬧鐘提醒」。若已訂閱或購買 Solem Pro，可開啟這項功能。","當 iOS 詢問鬧鐘權限時，選擇允許。先前若曾拒絕，請到裝置設定中允許 Solem 使用鬧鐘，再回 App 開啟。","保持平常使用的靜音或專注模式，設定一次短倒數，確認提醒符合需要後再開始較長的專注時段。"]},
+      {heading:"選擇適合讀書環境的提醒",paragraphs:["若使用較舊的支援系統版本，或尚未授權系統鬧鐘，Solem 仍可使用一般完成提示音和本機通知；是否實際響起取決於裝置設定。想讓專注模式管理打擾時，可保留一般通知；需要更明確的結束提醒時，再選擇 Pro 的系統鬧鐘。","手機關機等情況無法保證收到提醒。如果設定後仍未收到通知，請參考下方 Solem 支援說明。"]}
+    ],
+    references:[{label:"Apple：允許或靜音專注模式的通知",url:"https://support.apple.com/zh-tw/guide/iphone/iph21d43af5b/ios"},{label:"Apple：調整 iPhone 的音量與靜音模式",url:"https://support.apple.com/zh-tw/guide/iphone/iph81c7fd7d1/ios"},{label:"Solem 計時與通知支援（英文）",url:"/support/#timer-notifications"},{label:"Solem Pro 功能",url:"/zh-Hant/#pricing"}]
   }
 ] as const satisfies readonly Guide[];
 export const guidesForLocale = (locale: Locale): readonly Guide[] => locale === "en" ? GUIDES : ZH_GUIDES;

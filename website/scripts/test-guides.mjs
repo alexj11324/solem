@@ -33,7 +33,7 @@ test("every finite guide has unique metadata, server-rendered text and discovera
     assert.equal(count(sitemap,`<loc>${url}</loc>`),1);
     assert.equal(count(llms,`(${url})`),1);
     assert.doesNotMatch(html,/<!--(?:app-html|guide-meta)-->/);
-    if(guide.slug==="pomodoro-timer-silent-mode")assert.doesNotMatch(html,/rel="alternate"/);else assert.equal(count(html,'rel="alternate"'),3);
+    assert.equal(count(html,'rel="alternate"'),3);
     const ld=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
     const [article,breadcrumb]=ld["@graph"];
     assert.equal(article["@type"],"Article");
@@ -59,7 +59,7 @@ test("unknown routes have no generated page; legacy static SEO and product route
     assert.ok(read(name).includes(`href="${url}"`));
     assert.equal(count(sitemap,`<loc>${url}</loc>`),1);
   }
-  assert.equal(count(sitemap,"<loc>"),9);
+  assert.equal(count(sitemap,"<loc>"),10);
   assert.match(sitemap,/<loc>https:\/\/getsolem.com\/support\/<\/loc>\s*<lastmod>2026-12-22<\/lastmod>/);
   assert.match(read("pomodoro-timer-silent-mode/index.html"),/Solem Pro on iOS 26 or later/);
   assert.match(read("offline-pomodoro-timer/index.html"),/A running timer stays on the device/);
@@ -95,7 +95,7 @@ test("Traditional Chinese is a finite real paired locale, not an English or lega
   assert.match(zhHome,/<meta name="description" content="免費在 iPhone/);
   assert.match(zhHome,/<meta property="og:url" content="https:\/\/getsolem.com\/zh-Hant\//);
   assert.match(zhHome,/<meta name="twitter:title" content="Solem｜/);
-  assert.equal(count(sitemap,'<xhtml:link rel="alternate"'),18);
+  assert.equal(count(sitemap,'<xhtml:link rel="alternate"'),24);
   assert.match(zhHome,/支援（英文）/);
   assert.match(zhHome,/隱私權（英文）/);
   assert.match(zhHome,/hrefLang="en" lang="en"/i);
@@ -121,13 +121,42 @@ test("Traditional Chinese is a finite real paired locale, not an English or lega
     for(const section of g.sections){assert.ok(html.includes(escape(section.heading)));for(const paragraph of section.paragraphs)assert.ok(html.includes(escape(paragraph)));}
     assert.ok(html.includes(`href="${guidePath(g.slug)}"`));
   }
-  for(const missing of ["zh-Hant/pomodoro-timer-silent-mode/index.html","zh-Hant/support/index.html","zh-Hant/privacy/index.html","zh-Hans/index.html","zh-Hant/unknown/index.html"]){
+  for(const missing of ["zh-Hant/support/index.html","zh-Hant/privacy/index.html","zh-Hans/index.html","zh-Hant/unknown/index.html"]){
     assert.equal(fs.existsSync(path.join(site,missing)),false,missing);
   }
   assert.equal(findGuide("/zh-hant/offline-pomodoro-timer/"),undefined);
   assert.ok(fs.readdirSync(site).includes("zh-Hant"));
-  for(const unpaired of ["support/index.html","privacy/index.html","pomodoro-timer-silent-mode/index.html"]){
+  for(const unpaired of ["support/index.html","privacy/index.html"]){
     assert.doesNotMatch(read(unpaired),/rel="alternate"/);
     assert.ok(read(unpaired).includes('href="/zh-Hant/"'));
   }
+});
+
+test("the new Traditional Chinese silent guide distinguishes ordinary alerts from authorized Pro alarms",()=>{
+  const route="/zh-Hant/pomodoro-timer-silent-mode/",html=read(route.slice(1)+"index.html");
+  const guide=findGuide(route);
+  assert.ok(guide);
+  assert.equal(ZH_GUIDES.length,3);
+  assert.match(html,/免費完成提示音和本機通知會受到裝置設定影響/);
+  assert.match(html,/不代表靜音時一定會響/);
+  assert.match(html,/iOS 26 或更新版本的 Solem Pro/);
+  assert.match(html,/須先啟用並授權/);
+  assert.match(html,/不包含在免費版/);
+  assert.match(html,/尚未授權系統鬧鐘/);
+  assert.match(html,/手機關機等情況無法保證收到提醒/);
+  const [article,breadcrumb]=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])["@graph"];
+  assert.equal(article.headline,guide.h1);
+  assert.equal(article.description,guide.description);
+  assert.equal(article.datePublished,"2027-01-01");
+  assert.equal(article.dateModified,"2027-01-01");
+  assert.equal(breadcrumb.itemListElement[0].item,origin+"/zh-Hant/");
+  assert.equal(breadcrumb.itemListElement[1].item,origin+route);
+  assert.ok(html.includes('href="/zh-Hant/#pricing"'));
+  assert.ok(html.includes('href="/support/#timer-notifications" hrefLang="en"'));
+  for(const ref of guide.references)assert.ok(html.includes(`href="${escape(ref.url)}"`));
+  for(const other of ZH_GUIDES.filter(g=>g.slug!==guide.slug)) {
+    assert.ok(html.includes(`href="${guidePath(other.slug,"zh-Hant")}"`));
+    assert.ok(read(guidePath(other.slug,"zh-Hant").slice(1)+"index.html").includes(`href="${route}"`));
+  }
+  assert.ok(html.includes("https://apps.apple.com/app/id6846309214?ct=website&amp;mt=8"));
 });
