@@ -59,6 +59,21 @@ export const GUIDES = [
     ],
     references: [{ label: "Apple: allow or silence notifications for a Focus", url: "https://support.apple.com/en-mt/guide/iphone/iph21d43af5b/ios" }, { label: "Solem timer and notification support", url: "/support/#timer-notifications" }, { label: "Solem Pro features", url: "/#pricing" }],
   },
+  {
+    slug: "pomodoro-timer-25-5-vs-50-10",
+    title: "25/5 vs 50/10 Pomodoro Timer on iPhone | Solem",
+    h1: "25/5 vs 50/10: choose your Pomodoro rhythm",
+    description: "Compare 25-minute and 50-minute study blocks, plan your breaks and set either routine in Solem for iPhone and iPad.",
+    lead: "A 25/5 Pomodoro means 25 minutes of work and five minutes of rest. A 50/10 routine doubles both. In Solem for iPhone and iPad, you can set either countdown for free and choose the break durations that fit your schedule.",
+    published: "2027-01-02",
+    lastModified: "2027-01-02",
+    sections: [
+      { heading: "Compare a two-hour study block", paragraphs: ["Four 25/5 rounds occupy 120 minutes: 100 minutes of focus and 20 minutes of breaks. Two 50/10 rounds give you the same totals with fewer interruptions. These examples count the final short break and exclude any longer break. If you stop after the final focus period, subtract that final break.", "Try 25/5 when you want frequent checkpoints for problem sets or exam revision. Choose 50/10 when one chapter or a writing task needs a longer stretch. Neither schedule guarantees better results. Adjust the length if you find yourself waiting for the timer instead of working."] },
+      { heading: "Set your focus and break lengths", paragraphs: ["You can change the duration of a timed session from 5 to 180 minutes. Solem also lets you set short breaks from 1 to 60 minutes, long breaks from 1 to 120 minutes and a cycle of 1 to 12 focus sessions."], steps: ["In Solem Settings, under Pomodoro, open Focus Session. Choose 25 minutes or use the stepper to reach 50 minutes, then tap Done.", "Set Short Break to 5 or 10 minutes. Choose Pomodoro Cycle and Long Break to decide when you want a longer rest. The default is four sessions before a 15-minute long break.", "Return to the timer, select a tag if desired and tap Play. With the free app, start the suggested break when you finish a focus session and start the next focus block when ready."] },
+      { heading: "Repeat a cycle without tapping", paragraphs: ["Solem Pro includes Auto-Repeat for timed focus sessions. In Settings, turn it on under Pomodoro to start breaks and the following focus sessions without tapping at each change. The long break replaces the short break at your chosen cycle boundary, so account for that when planning your total time.", "For open-ended reading, choose the unlimited timer instead. It counts up until you finish; Auto-Repeat does not run in this mode."] },
+    ],
+    references: [{ label: "Solem on the App Store", url: "https://apps.apple.com/us/app/solem-focus-pomodoro-timer/id6846309214" }, { label: "Solem free and Pro features", url: "/#pricing" }],
+  },
 ] as const satisfies readonly Guide[];
 
 export type GuideSlug = typeof GUIDES[number]["slug"];
@@ -104,7 +119,22 @@ export const ZH_GUIDES = [
       {heading:"選擇適合讀書環境的提醒",paragraphs:["若使用較舊的支援系統版本，或尚未授權系統鬧鐘，Solem 仍可使用一般完成提示音和本機通知；是否實際響起取決於裝置設定。想讓專注模式管理打擾時，可保留一般通知；需要更明確的結束提醒時，再選擇 Pro 的系統鬧鐘。","手機關機等情況無法保證收到提醒。如果設定後仍未收到通知，請參考下方 Solem 支援說明。"]}
     ],
     references:[{label:"Apple：允許或靜音專注模式的通知",url:"https://support.apple.com/zh-tw/guide/iphone/iph21d43af5b/ios"},{label:"Apple：調整 iPhone 的音量與靜音模式",url:"https://support.apple.com/zh-tw/guide/iphone/iph81c7fd7d1/ios"},{label:"Solem 計時與通知支援（英文）",url:"/support/#timer-notifications"},{label:"Solem Pro 功能",url:"/zh-Hant/#pricing"}]
-  }
+  },
+  {
+    locale: "zh-Hant", slug: "pomodoro-timer-25-5-vs-50-10",
+    title: "番茄鐘 25/5 還是 50/10？iPhone 讀書計時設定｜Solem",
+    h1: "番茄鐘 25 分鐘還是 50 分鐘？選擇讀書節奏",
+    description: "比較 25 分鐘專注、5 分鐘休息與 50 分鐘專注、10 分鐘休息的讀書安排，了解 Solem 在 iPhone 和 iPad 的自訂番茄鐘設定。",
+    lead: "25/5 番茄鐘是一段 25 分鐘專注加 5 分鐘休息，50/10 則將兩段時間都拉長一倍。在 iPhone 或 iPad 上，Solem 免費提供這兩種長度的倒數，也可以依照自己的行程調整休息時間。",
+    published: "2027-01-02",
+    lastModified: "2027-01-02",
+    sections: [
+      { heading: "兩小時讀書時間，怎麼分配？", paragraphs: ["四輪 25/5 共 120 分鐘，其中專注 100 分鐘、休息 20 分鐘。兩輪 50/10 的專注與休息總時間相同，但切換次數較少。這個例子含最後一次短暫休息，尚未計入長休息。如果最後一段專注結束就收工，可以扣掉最後一次休息。", "複習考試或分批解題時，可以先試 25/5。閱讀整個章節、寫報告時，若希望減少中途切換，可試 50/10。兩種安排都不保證提升效率；若常在等時間結束而不是繼續工作，就調整時長。"] },
+      { heading: "自訂番茄鐘與休息時長", paragraphs: ["Solem 可將專注倒數設為 5 至 180 分鐘、短暫休息設為 1 至 60 分鐘、長休息設為 1 至 120 分鐘，並指定每完成 1 至 12 次專注後進行一次長休息。"], steps: ["開啟 Solem 的「設定」，在「番茄鐘」中點選「番茄鐘時長」。選 25 分鐘，或用加減按鈕調到 50 分鐘，再點「完成」。", "將「短暫休息」設為 5 或 10 分鐘。在「番茄鐘循環」和「長休息」設定長休息的頻率及時長；預設為每完成四次專注後休息 15 分鐘。", "回到計時畫面，需要的話先選標籤，再點播放。免費版完成專注後可手動開始建議的休息，準備好了再開始下一段專注。"] },
+      { heading: "不用每次都按開始：設定自動循環", paragraphs: ["Solem Pro 支援倒數專注的「自動循環」，可到「設定」的「番茄鐘」內開啟，每段專注和休息結束後便會接續計時。達到設定的循環次數時，長休息會取代短暫休息；規劃總時間時請把這段時間算進去。", "若想不限時閱讀，可改用不限時正計時，直到自己按下完成為止。這個模式不會執行自動循環。"] },
+    ],
+    references: [{ label: "Solem App Store 台灣頁面", url: "https://apps.apple.com/tw/app/id6846309214" }, { label: "Solem 免費版與 Pro 功能", url: "/zh-Hant/#pricing" }],
+  },
 ] as const satisfies readonly Guide[];
 export const guidesForLocale = (locale: Locale): readonly Guide[] => locale === "en" ? GUIDES : ZH_GUIDES;
 export const guidePath = (slug: string, locale: Locale = "en") => localizedGuidePath(slug, locale);
