@@ -15,7 +15,7 @@ const escape = text => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").rep
 const count = (str, term) => str.split(term).length - 1;
 
 test("every finite guide has unique metadata, server-rendered text and discoverable navigation", () => {
-  assert.equal(GUIDES.length,3);
+  assert.equal(GUIDES.length,4);
   for (const key of ["slug","title","h1","description"]) assert.equal(new Set(GUIDES.map(g=>g[key])).size,GUIDES.length);
   for (const guide of GUIDES) {
     const href = guidePath(guide.slug), url = origin+href, html=read(`${guide.slug}/index.html`);
@@ -59,7 +59,7 @@ test("unknown routes have no generated page; legacy static SEO and product route
     assert.ok(read(name).includes(`href="${url}"`));
     assert.equal(count(sitemap,`<loc>${url}</loc>`),1);
   }
-  assert.equal(count(sitemap,"<loc>"),10);
+  assert.equal(count(sitemap,"<loc>"),12);
   assert.match(sitemap,/<loc>https:\/\/getsolem.com\/support\/<\/loc>\s*<lastmod>2026-12-22<\/lastmod>/);
   assert.match(read("pomodoro-timer-silent-mode/index.html"),/Solem Pro on iOS 26 or later/);
   assert.match(read("offline-pomodoro-timer/index.html"),/A running timer stays on the device/);
@@ -95,7 +95,7 @@ test("Traditional Chinese is a finite real paired locale, not an English or lega
   assert.match(zhHome,/<meta name="description" content="免費在 iPhone/);
   assert.match(zhHome,/<meta property="og:url" content="https:\/\/getsolem.com\/zh-Hant\//);
   assert.match(zhHome,/<meta name="twitter:title" content="Solem｜/);
-  assert.equal(count(sitemap,'<xhtml:link rel="alternate"'),24);
+  assert.equal(count(sitemap,'<xhtml:link rel="alternate"'),30);
   assert.match(zhHome,/支援（英文）/);
   assert.match(zhHome,/隱私權（英文）/);
   assert.match(zhHome,/hrefLang="en" lang="en"/i);
@@ -136,7 +136,7 @@ test("the new Traditional Chinese silent guide distinguishes ordinary alerts fro
   const route="/zh-Hant/pomodoro-timer-silent-mode/",html=read(route.slice(1)+"index.html");
   const guide=findGuide(route);
   assert.ok(guide);
-  assert.equal(ZH_GUIDES.length,3);
+  assert.equal(ZH_GUIDES.length,4);
   assert.match(html,/免費完成提示音和本機通知會受到裝置設定影響/);
   assert.match(html,/不代表靜音時一定會響/);
   assert.match(html,/iOS 26 或更新版本的 Solem Pro/);
@@ -159,4 +159,17 @@ test("the new Traditional Chinese silent guide distinguishes ordinary alerts fro
     assert.ok(read(guidePath(other.slug,"zh-Hant").slice(1)+"index.html").includes(`href="${route}"`));
   }
   assert.ok(html.includes("https://apps.apple.com/app/id6846309214?ct=website&amp;mt=8"));
+});
+
+test("25/5 and 50/10 use real timed settings and distinguish the free manual flow from Pro repeat", () => {
+  const en = read("pomodoro-timer-25-5-vs-50-10/index.html");
+  const zh = read("zh-Hant/pomodoro-timer-25-5-vs-50-10/index.html");
+  assert.match(en, /100 minutes of focus and 20 minutes of breaks/);
+  assert.match(en, /exclude any longer break/);
+  assert.match(en, /With the free app, start the suggested break/);
+  assert.match(en, /Solem Pro includes Auto-Repeat for timed focus sessions/);
+  assert.match(en, /Auto-Repeat does not run in this mode/);
+  assert.match(zh, /免費版完成專注後可手動開始建議的休息/);
+  assert.match(zh, /Solem Pro 支援倒數專注的「自動循環」/);
+  assert.match(zh, /這個模式不會執行自動循環/);
 });
